@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.hospital.dto.UpdateHospitalDto;
-import com.healthcare.backend.hospital.dto.createHospitalDto;
+import com.healthcare.backend.hospital.dto.CreateHospitalDto;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.service.HospitalService;
 
@@ -31,7 +31,7 @@ public class HospitalController {
     }
 
     @PostMapping("/add")
-    public ResponseEntity<Hospital> addHospital(@RequestBody createHospitalDto request) {
+    public ResponseEntity<Hospital> addHospital(@RequestBody CreateHospitalDto request) {
         
         Hospital response = hospitalService.createHospital(request);
         

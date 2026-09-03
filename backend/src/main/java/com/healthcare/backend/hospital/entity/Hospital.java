@@ -3,6 +3,9 @@ package com.healthcare.backend.hospital.entity;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import com.healthcare.backend.common.entity.Address;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 
@@ -50,23 +53,22 @@ public class Hospital {
     @Column(nullable=false)
     private HospitalStatus status;
 
+    @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @UpdateTimestamp
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
     public Hospital(String name, String registrationNo, 
         String phone, String email, Address address,
-        HospitalStatus status, LocalDateTime createdAt,
-        LocalDateTime updatedAt ){
+        HospitalStatus status){
             this.name = name;
             this.registrationNo = registrationNo;
             this.phone = phone;
             this.email = email;
             this.address = address;
             this.status = status;
-            this.createdAt = createdAt;
-            this.updatedAt = updatedAt;
         }
 }

@@ -1,12 +1,11 @@
 package com.healthcare.backend.hospital.service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.hospital.dto.UpdateHospitalDto;
-import com.healthcare.backend.hospital.dto.createHospitalDto;
+import com.healthcare.backend.hospital.dto.CreateHospitalDto;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
@@ -20,7 +19,7 @@ public class HospitalService {
         this.hospitalRepository = hospitalRepository;
     }
 
-    public Hospital createHospital(createHospitalDto request){
+    public Hospital createHospital(CreateHospitalDto request){
 
         if(hospitalRepository.findByEmailAndStatus(request.getEmail(), HospitalStatus.ACTIVE).isPresent()){
             throw new RuntimeException("Hospital with this email already exists.");
@@ -32,9 +31,7 @@ public class HospitalService {
             request.getPhone(),
             request.getEmail(),
             request.getAddress(),
-            HospitalStatus.ACTIVE,
-            LocalDateTime.now(),
-            LocalDateTime.now()
+            HospitalStatus.ACTIVE
         );
         
         hospitalRepository.save(hospital);
