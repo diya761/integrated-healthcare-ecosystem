@@ -1,6 +1,8 @@
 package com.healthcare.backend.hospital.entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -8,15 +10,19 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import com.healthcare.backend.common.entity.Address;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
+import com.healthcare.backend.role.entity.Role;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
@@ -27,7 +33,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "hospitals", uniqueConstraints = @UniqueConstraint(columnNames = {"name", "email"}))
+@Table(name = "hospitals", uniqueConstraints = @UniqueConstraint(columnNames = { "name", "email" }))
 public class Hospital {
 
     @Id
@@ -50,7 +56,7 @@ public class Hospital {
     private Address address;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable=false)
+    @Column(nullable = false)
     private HospitalStatus status;
 
     @CreationTimestamp
@@ -61,14 +67,20 @@ public class Hospital {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    public Hospital(String name, String registrationNo, 
-        String phone, String email, Address address,
-        HospitalStatus status){
-            this.name = name;
-            this.registrationNo = registrationNo;
-            this.phone = phone;
-            this.email = email;
-            this.address = address;
-            this.status = status;
-        }
+    @OneToMany(mappedBy = "hospital",
+                cascade = CascadeType.ALL,
+                fetch = FetchType.LAZY
+    )
+    private List<Role> roles = new ArrayList<>();
+
+    public Hospital(String name, String registrationNo,
+            String phone, String email, Address address,
+            HospitalStatus status) {
+        this.name = name;
+        this.registrationNo = registrationNo;
+        this.phone = phone;
+        this.email = email;
+        this.address = address;
+        this.status = status;
+    }
 }

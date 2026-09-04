@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.role.dto.AddRoleDto;
-import com.healthcare.backend.role.entity.Role;
+import com.healthcare.backend.role.dto.RoleResponseDto;
 import com.healthcare.backend.role.service.RoleService;
 
 import org.springframework.http.ResponseEntity;
@@ -23,9 +23,9 @@ public class RoleController {
     }
 
     @PostMapping("/add")
-    public ResponseEntity<Role> addRole(@RequestBody AddRoleDto request) {
+    public ResponseEntity<RoleResponseDto> addRole(@RequestBody AddRoleDto request) {
 
-        Role response = roleService.createRole(request);
+        RoleResponseDto response = roleService.createRole(request);
         
         return ResponseEntity.ok(response);
     }
