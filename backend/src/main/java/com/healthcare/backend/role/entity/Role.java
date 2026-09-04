@@ -29,13 +29,13 @@ public class Role {
     private UUID id;
 
     @Column(nullable = false, unique = true)
-    private String roleName;
+    private String name;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hospital_id")
     private Hospital hospital;
 
-    public Role(String roleName){
-        this.roleName = roleName;
+    public Role(String name){
+        this.name = name;
     }
 }

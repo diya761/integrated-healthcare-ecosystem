@@ -10,7 +10,7 @@ import lombok.Setter;
 public class RoleResponseDto {
 
     private UUID id;
-    private String roleName;
+    private String name;
     private UUID hospitalId;
     private String hospitalName;
 

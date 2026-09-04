@@ -21,16 +21,16 @@ public class RoleService {
 
     public RoleResponseDto createRole(AddRoleDto request){
 
-        if(roleRepository.findByRoleName(request.getRoleName()).isPresent()){
+        if(roleRepository.findByName(request.getName()).isPresent()){
             throw new RuntimeException("Duplicate role cannot be created.");
         }
 
         Role role = new Role();
-        role.setRoleName(request.getRoleName());
+        role.setName(request.getName());
 
         RoleResponseDto roleResponseDto = new RoleResponseDto();
         roleResponseDto.setId(role.getId());
-        roleResponseDto.setRoleName(role.getRoleName());
+        roleResponseDto.setName(role.getName());
 
         if(request.getHospitalId() != null){
             role.setHospital(hospitalRepository

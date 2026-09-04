@@ -15,7 +15,7 @@ import lombok.Setter;
 public class AddRoleDto {
 
     @NotNull
-    private String roleName;
+    private String name;
 
     private UUID hospitalId;
 }
