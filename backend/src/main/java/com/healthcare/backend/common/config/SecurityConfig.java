@@ -9,9 +9,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -27,6 +28,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
+@EnableWebSecurity
+@EnableMethodSecurity 
 public class SecurityConfig {
 
     @Bean
@@ -45,16 +48,19 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationManager authenticationManager(
-            DaoAuthenticationProvider authenticationProvider) {
-        return new ProviderManager(authenticationProvider);
+            HttpSecurity http) {
+        return http.getSharedObject(org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder.class)
+                .build();
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity httpSecurity,
-            JwtAuthenticationConverter jwtAuthenticationConverter) {
+            JwtAuthenticationConverter jwtAuthenticationConverter,
+            DaoAuthenticationProvider authenticationProvider) {
 
         httpSecurity.csrf(csrf -> csrf.disable())
+                .authenticationProvider(authenticationProvider) 
                 .authorizeHttpRequests(auth -> 
                     auth.requestMatchers("/user/register", "/auth/login").permitAll()
                         .anyRequest().authenticated())
@@ -70,7 +76,9 @@ public class SecurityConfig {
         JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
         authoritiesConverter.setAuthoritiesClaimName(
                 "authorities");
-        authoritiesConverter.setAuthorityPrefix("");
+        
+        authoritiesConverter.setAuthorityPrefix(""); 
+
         JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
         authenticationConverter
                 .setJwtGrantedAuthoritiesConverter(

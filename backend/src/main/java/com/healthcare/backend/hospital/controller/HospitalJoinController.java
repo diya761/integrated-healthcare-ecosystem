@@ -7,7 +7,11 @@ import com.healthcare.backend.hospital.dto.HospitalJoinDto;
 import com.healthcare.backend.hospital.dto.HospitalJoinResponseDto;
 import com.healthcare.backend.hospital.service.HospitalJoinService;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -22,12 +26,25 @@ public class HospitalJoinController {
         this.hospitalJoinService = hospitalJoinService;
     }
 
-    @PostMapping
-    public ResponseEntity<HospitalJoinResponseDto> joinHospital(@RequestBody HospitalJoinDto request) {
+    @PostMapping("/approve/{requestId}")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
+    public ResponseEntity<HospitalJoinResponseDto> joinHospitalApproved(
+                                @PathVariable UUID requestId) {
         
-        HospitalJoinResponseDto response = hospitalJoinService.joinHospital(request);
+        HospitalJoinResponseDto response = hospitalJoinService.joinHospital(requestId);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/request")
+    // Any authenticated system user can submit a join request to any hospital
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<String> joinHospitalRequest(@RequestBody HospitalJoinDto request) {
+        System.out.println("Entered request...............");
+        
+        hospitalJoinService.joinHospitalRequest(request);
+
+        return ResponseEntity.ok("Hospital Join request sent to Hospital Admin");
     }
     
 

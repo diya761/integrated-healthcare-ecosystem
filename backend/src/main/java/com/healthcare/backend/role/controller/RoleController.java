@@ -8,6 +8,7 @@ import com.healthcare.backend.role.dto.RoleResponseDto;
 import com.healthcare.backend.role.service.RoleService;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -23,6 +24,7 @@ public class RoleController {
     }
 
     @PostMapping("/add")
+    @PreAuthorize("@hospitalSecurity.hasHospitalRole(#request.hospitalId, 'ROLE_HOSPITAL_ADMIN')")
     public ResponseEntity<RoleResponseDto> addRole(@RequestBody AddRoleDto request) {
 
         RoleResponseDto response = roleService.createRole(request);

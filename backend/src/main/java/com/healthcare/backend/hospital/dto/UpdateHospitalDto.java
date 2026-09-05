@@ -1,7 +1,6 @@
 package com.healthcare.backend.hospital.dto;
 
 import com.healthcare.backend.common.entity.Address;
-import com.healthcare.backend.hospital.enums.HospitalStatus;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +22,4 @@ public class UpdateHospitalDto {
 
     @NotNull
     private Address address;
-
-    @NotNull
-    private HospitalStatus status;
 }

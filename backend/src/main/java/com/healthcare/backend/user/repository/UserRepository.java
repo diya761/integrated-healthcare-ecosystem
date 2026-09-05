@@ -4,6 +4,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.healthcare.backend.user.entity.Users;
 
@@ -11,4 +13,16 @@ import com.healthcare.backend.user.entity.Users;
 public interface UserRepository extends JpaRepository<Users, UUID>{
 
     Optional<Users> findByEmail(String email);
+
+    Boolean existsByEmail(String email);
+
+    @Query("""
+            SELECT u FROM Users u 
+            LEFT JOIN FETCH u.identities i 
+            LEFT JOIN FETCH i.role 
+            LEFT JOIN FETCH i.hospital 
+            WHERE u.email = :email
+        """)
+    Optional<Users> findByEmailWithIdentities(@Param("email") String email);
+
 }

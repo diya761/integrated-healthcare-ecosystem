@@ -13,6 +13,8 @@ public interface HospitalRepository extends JpaRepository<Hospital, UUID> {
 
     Optional<Hospital> findByNameAndStatus(String name, HospitalStatus status);
 
+    Optional<Hospital> findByIdAndStatus(UUID id, HospitalStatus status);
+
     Optional<Hospital> findByEmailAndStatus(String email, HospitalStatus status);
 
     Optional<List<Hospital> > findByStatus(HospitalStatus status);

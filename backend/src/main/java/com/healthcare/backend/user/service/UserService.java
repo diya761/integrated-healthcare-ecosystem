@@ -46,6 +46,7 @@ public class UserService {
 
         userRepository.save(user);
         userProfileRepository.save(profile);
+        
 
         return new RegisterResponseDto("User registered successfully.");
 

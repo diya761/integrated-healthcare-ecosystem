@@ -1,0 +1,54 @@
+package com.healthcare.backend.hospital.entity;
+
+import java.util.UUID;
+import java.time.LocalDateTime;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
+import com.healthcare.backend.user.entity.Users;
+import com.healthcare.backend.department.entity.Department;
+import com.healthcare.backend.hospital.enums.HospitalJoinRequestStatus;
+import com.healthcare.backend.laborartory.entity.Laboratory;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "hospital_join_requests")
+public class HospitalJoinRequest {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "hospital_id", nullable = false)
+    private Hospital hospital;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private Users user;
+
+    // Stores the raw requested role name string, validated upon approval
+    @Column(name = "requested_role_name", nullable = false)
+    private String requestedRoleName;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id")
+    private Department department;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lab_id")
+    private Laboratory lab;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private HospitalJoinRequestStatus status = HospitalJoinRequestStatus.PENDING;
+
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+}

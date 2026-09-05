@@ -13,8 +13,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class HospitalJoinDto {
 
-    @NotNull
-    private String hospitalName;
+    private UUID hospitalId;
 
     @NotNull
     private UUID userId;

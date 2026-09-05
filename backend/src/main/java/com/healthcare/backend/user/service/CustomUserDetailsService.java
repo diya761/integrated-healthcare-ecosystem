@@ -22,7 +22,7 @@ public class CustomUserDetailsService implements UserDetailsService{
     public UserDetails loadUserByUsername(String email) 
         throws UsernameNotFoundException {
 
-        Users user = userRepository.findByEmail(email)
+        Users user = userRepository.findByEmailWithIdentities(email)
                         .orElseThrow(() -> new UsernameNotFoundException(
                             "User not found.")); 
 

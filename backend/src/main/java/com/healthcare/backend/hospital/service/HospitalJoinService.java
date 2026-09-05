@@ -1,5 +1,10 @@
 package com.healthcare.backend.hospital.service;
 
+import java.util.UUID;
+
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.department.entity.Department;
@@ -7,9 +12,12 @@ import com.healthcare.backend.department.repository.DepartmentRepository;
 import com.healthcare.backend.hospital.dto.HospitalJoinDto;
 import com.healthcare.backend.hospital.dto.HospitalJoinResponseDto;
 import com.healthcare.backend.hospital.entity.Hospital;
+import com.healthcare.backend.hospital.entity.HospitalJoinRequest;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
+import com.healthcare.backend.hospital.enums.HospitalJoinRequestStatus;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
+import com.healthcare.backend.hospital.repository.HospitalJoinRequestRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.laborartory.entity.Laboratory;
 import com.healthcare.backend.laborartory.repository.LaboratoryRepository;
@@ -27,11 +35,13 @@ public class HospitalJoinService {
     private LaboratoryRepository laboratoryRepository;
     private UserRepository userRepository;
     private RoleRepository roleRepository;
+    private HospitalJoinRequestRepository hospitalJoinRequestRepository;
+
 
     public HospitalJoinService(HospitalJoinRepository hospitalJoinRepository,
             HospitalRepository hospitalRepository, DepartmentRepository departmentRepository,
             LaboratoryRepository laboratoryRepository, UserRepository userRepository,
-            RoleRepository roleRepository
+            RoleRepository roleRepository, HospitalJoinRequestRepository hospitalJoinRequestRepository
     ){
         this.hospitalJoinRepository = hospitalJoinRepository;
         this.hospitalRepository = hospitalRepository;
@@ -39,53 +49,117 @@ public class HospitalJoinService {
         this.laboratoryRepository = laboratoryRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.hospitalJoinRequestRepository = hospitalJoinRequestRepository;
     }
 
 
-    public HospitalJoinResponseDto joinHospital(HospitalJoinDto request){
+    public HospitalJoinResponseDto joinHospital(UUID requestId){
 
-        Hospital hospital = hospitalRepository.
-                                findByNameAndStatus(request.getHospitalName(), HospitalStatus.ACTIVE)
-                                .orElseThrow(() -> new RuntimeException("No such hospital exists"));
-        Users user = userRepository.
-                                findById(request.getUserId())
-                                .orElseThrow(() -> new RuntimeException("No such user exists"));
-        
-        // Checking if requested role exists in the requested hospital
-        Role role = roleRepository.
-                                findByNameAndHospital(request.getRoleName(), hospital)
-                                .orElseThrow(() -> new RuntimeException("No such role exists"));
-        
-        HospitalUsersIdentity result = new HospitalUsersIdentity();
-        result.setHospital(hospital);
-        result.setUser(user);
-        result.setRole(role);
+        HospitalJoinRequest pendingRequest = hospitalJoinRequestRepository
+                                    .findById(requestId)
+                                    .orElseThrow(() -> 
+                                    new RuntimeException("No such request exists."));
 
-
-        if(request.getLabName() != null){
-            Laboratory lab = laboratoryRepository
-                                .findByName(request.getLabName())
-                                .orElseThrow(() -> new RuntimeException("No such lab exists"));;
-            result.setLab(lab);
-        }
-        
-        if(request.getDepartmentName() != null){
-            Department department = departmentRepository
-                                .findByName(request.getDepartmentName())
-                                .orElseThrow(() -> new RuntimeException("No such department exists"));;
-            result.setDepartment(department);
+        if (!HospitalJoinRequestStatus.PENDING.equals(pendingRequest.getStatus())) {
+            throw new IllegalStateException("This request has already been processed. Current status: " + pendingRequest.getStatus());
         }
 
-        hospitalJoinRepository.save(result);
+        Hospital hospital = pendingRequest.getHospital();
+        if (hospital.getStatus() != HospitalStatus.ACTIVE) {
+            throw new IllegalStateException("Cannot onboard user. Target hospital is currently inactive.");
+        }
 
-        HospitalJoinResponseDto response = new HospitalJoinResponseDto(
-            result.getId(),
-            result.getHospital().getName(),
-            result.getRole().getName(),
-            "User successfully joined the hospital."
+        Role role = roleRepository.findByNameAndHospital(pendingRequest.getRequestedRoleName(), hospital)
+                .orElseThrow(() -> new RuntimeException("The requested role '" + pendingRequest.getRequestedRoleName() + "' is not configured for this hospital."));
+
+        HospitalUsersIdentity identity = new HospitalUsersIdentity();
+
+        identity.setHospital(hospital);
+        identity.setUser(pendingRequest.getUser());
+        identity.setRole(role);
+        identity.setDepartment(pendingRequest.getDepartment());
+        identity.setLab(pendingRequest.getLab());
+
+        HospitalUsersIdentity savedIdentity = hospitalJoinRepository.save(identity);
+        pendingRequest.setStatus(HospitalJoinRequestStatus.APPROVED);
+        hospitalJoinRequestRepository.save(pendingRequest);
+        
+
+        return new HospitalJoinResponseDto(
+            savedIdentity.getId(),
+            hospital.getName(),
+            role.getName(),
+            "Pending application approved successfully. User is now active."
         );
+    }
 
-        return response;
+
+    public void joinHospitalRequest(HospitalJoinDto request) {
+        
+        // Extract the currently authenticated user session
+        Authentication authentication = 
+                SecurityContextHolder.getContext().getAuthentication();
+        
+        if (authentication == null) {
+            throw new AccessDeniedException("Unauthenticated access attempt.");
+        }
+        
+        // 🌟 FIX: Safely extract the verified email from the stateless JWT Principal
+        String currentSessionUserEmail;
+        if (authentication.getPrincipal() instanceof org.springframework.security.oauth2.jwt.Jwt jwt) {
+            currentSessionUserEmail = jwt.getSubject(); // Pulls the email from the token's 'sub' claim
+        } else {
+            throw new AccessDeniedException("Invalid authentication principal type.");
+        }
+
+        // 🌟 FIX: Fetch the database-managed user context by their email
+        Users currentUser = userRepository.findByEmailWithIdentities(currentSessionUserEmail)
+                .orElseThrow(() -> new AccessDeniedException("No matching database user profile found."));
+
+        UUID currentSessionUserId = currentUser.getId();
+
+        // Ensure that the user profile creating the request matches the request target
+        if (!currentSessionUserId.equals(request.getUserId())) {
+            throw new AccessDeniedException(
+                "You cannot submit a join request for a different user account."
+            );
+        }
+
+        if (request.getHospitalId() == null) {
+            throw new IllegalArgumentException("Target hospital context is required.");
+        }
+
+        // Prevent duplicate applications 
+        boolean alreadyApplied = hospitalJoinRequestRepository.existsByHospitalIdAndUserIdAndStatus(
+                request.getHospitalId(), currentSessionUserId, HospitalJoinRequestStatus.PENDING
+        );
+        if (alreadyApplied) {
+            throw new IllegalStateException("An active application request is already pending for this hospital.");
+        }
+
+        // Validate that the target institution exists and is currently operational
+        Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
+                .orElseThrow(() -> new RuntimeException("Target hospital does not exist or is currently inactive."));
+
+        HospitalJoinRequest joinRequest = new HospitalJoinRequest();
+        joinRequest.setHospital(hospital);
+        joinRequest.setUser(currentUser); // 🌟 FIX: Use the managed user entity fetched above
+        joinRequest.setRequestedRoleName(request.getRoleName());
+
+        if (request.getDepartmentName() != null && !request.getDepartmentName().isBlank()) {
+            Department department = departmentRepository.findByNameAndHospital(request.getDepartmentName(), hospital)
+                    .orElseThrow(() -> new RuntimeException("Requested department does not exist in this hospital."));
+            joinRequest.setDepartment(department);
+        }
+
+        if (request.getLabName() != null && !request.getLabName().isBlank()) {
+            Laboratory lab = laboratoryRepository.findByNameAndHospital(request.getLabName(), hospital)
+                    .orElseThrow(() -> new RuntimeException("Requested laboratory does not exist in this hospital."));
+            joinRequest.setLab(lab);
+        }
+
+        hospitalJoinRequestRepository.save(joinRequest);
+        System.out.println(">>> [SUCCESS] Request saved to database successfully.");
     }
 
 }
