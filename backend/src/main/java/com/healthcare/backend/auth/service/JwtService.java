@@ -31,7 +31,9 @@ public class JwtService {
                 .filter(auth -> auth != null)
                 .map(auth -> auth.getAuthority())
                 .toList();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        
+        
+                JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .issuedAt(now)
                 .expiresAt(
@@ -46,6 +48,7 @@ public class JwtService {
 
         Jwt jwt = jwtEncoder.encode(
                 JwtEncoderParameters.from(claims));
+                
         return jwt.getTokenValue();
     }
 }

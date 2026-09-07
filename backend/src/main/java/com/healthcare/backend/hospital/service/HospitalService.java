@@ -3,8 +3,6 @@ package com.healthcare.backend.hospital.service;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.hospital.dto.UpdateHospitalDto;
@@ -30,13 +28,6 @@ public class HospitalService {
     }
 
     public Hospital createHospital(CreateHospitalDto request){
-
-        Authentication authentication = 
-                SecurityContextHolder.getContext().getAuthentication();
-    
-        
-        String currentSessionUserEmail = authentication.getName();
-        System.out.println(currentSessionUserEmail + "================================");
 
         if(hospitalRepository.findByEmailAndStatus(request.getEmail(), HospitalStatus.ACTIVE).isPresent()){
             throw new RuntimeException("Hospital with this email already exists.");

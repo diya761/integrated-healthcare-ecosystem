@@ -2,7 +2,10 @@ package com.healthcare.backend.role.service;
 
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
+import com.healthcare.backend.rolepermission.dto.PermissionSetRequestDto;
+import com.healthcare.backend.rolepermission.service.RolePermissionService;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -15,12 +18,14 @@ import com.healthcare.backend.role.repository.RoleRepository;
 @Service
 public class RoleService {
 
+    private final RolePermissionService rolePermissionService;
     private final HospitalRepository hospitalRepository;
     private RoleRepository roleRepository;
 
-    public RoleService(RoleRepository roleRepository, HospitalRepository hospitalRepository){
+    public RoleService(RoleRepository roleRepository, HospitalRepository hospitalRepository, RolePermissionService rolePermissionService){
         this.roleRepository = roleRepository;
         this.hospitalRepository = hospitalRepository;
+        this.rolePermissionService = rolePermissionService;
     }
 
     public RoleResponseDto createRole(AddRoleDto request){
@@ -53,23 +58,40 @@ public class RoleService {
 
 
     public void createDefaultRolesForHospital(Hospital hospital){
-        // Add role HospitalAdmin to every hospital when created
-        Role role1 = new Role();
-        role1.setName("ROLE_HOSPITAL_ADMIN");
-        role1.setHospital(hospital);
+        // Add role HospitalAdmin and its permissions to every hospital when created
+        Role roleAdmin = new Role();
+        roleAdmin.setName("ROLE_HOSPITAL_ADMIN");
+        roleAdmin.setHospital(hospital);
 
+        roleRepository.save(roleAdmin);
+
+        List<String> AdminPermissions = new ArrayList<>(List.of(
+            "ADD_ROLE", "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS", 
+            "SET_ROLE_PERMISSIONS")
+        );
+
+        for(String permission: AdminPermissions){
+            PermissionSetRequestDto setAdminPermission = new PermissionSetRequestDto(
+                    roleAdmin.getName(),
+                    permission
+                );
+            rolePermissionService.setPermissions(setAdminPermission);
+        }
+        
+         
         // Add role Patient to every hospital when created
-        Role role2 = new Role();
-        role2.setName("ROLE_PATIENT");
-        role2.setHospital(hospital);
+        Role rolePatient = new Role();
+        rolePatient.setName("ROLE_PATIENT");
+        rolePatient.setHospital(hospital);
+        roleRepository.save(rolePatient);
+
 
         // Add role Doctor to every hospital when created
-        Role role3 = new Role();
-        role3.setName("ROLE_DOCTOR");
-        role3.setHospital(hospital);
+        Role roleDoctor = new Role();
+        roleDoctor.setName("ROLE_DOCTOR");
+        roleDoctor.setHospital(hospital);
 
-        roleRepository.saveAll(List.of(role1, role2, role3));
-
+        roleRepository.save(roleDoctor);
     }
 
 }

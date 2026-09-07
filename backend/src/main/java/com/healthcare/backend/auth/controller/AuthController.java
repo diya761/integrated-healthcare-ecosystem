@@ -26,17 +26,25 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponseDto login(
             @RequestBody LoginRequestDto loginRequestDto) {
+
         // Create authenticatin request object
         Authentication authenticationRequest = UsernamePasswordAuthenticationToken.unauthenticated(
                 loginRequestDto.getEmail(),
                 loginRequestDto.getPassword());
 
-        // authenticate authentication object
-        Authentication authentication = authenticationManager.authenticate(authenticationRequest);
-        
-        // generate jwt token
-        String token = jwtService.generateToken(authentication);
-        return new LoginResponseDto(token);
+        try {
+            // authenticate authentication object
+            Authentication authentication = authenticationManager.authenticate(authenticationRequest);
+
+            // generate jwt token
+            String token = jwtService.generateToken(authentication);
+            return new LoginResponseDto(token);
+        }
+
+        catch (Exception e) {
+            e.printStackTrace();
+            return new LoginResponseDto(null);
+        }
     }
 
 }

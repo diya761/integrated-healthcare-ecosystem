@@ -24,9 +24,9 @@ public class UserController {
 
     @PostMapping("/register")
     public ResponseEntity<RegisterResponseDto> registerUser(@RequestBody RegisterRequestDto request) {
-        System.out.println("register called");
+
         RegisterResponseDto user = userService.registerUser(request);
-        System.out.println("register done");
+
         return ResponseEntity.ok(user);
     }
     

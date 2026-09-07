@@ -40,11 +40,10 @@ public class HospitalController {
         
         Hospital response = hospitalService.createHospital(request);
         
-        System.out.println("Hospital Created Successfully");
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/")
+    @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<HospitalResponseDto> findHospital(@RequestParam UUID hospitalId) {
         
@@ -68,7 +67,7 @@ public class HospitalController {
 
 
     @PutMapping("update/{id}")
-    @PreAuthorize("@hospitalSecurity.hasHospitalRole(#id, 'ROLE_HOSPITAL_ADMIN')")
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#id, 'UPDATE_HOSPITAL_DETAILS')")
     public ResponseEntity<String> updateHospital(@PathVariable UUID id, @RequestBody UpdateHospitalDto request) {
 
         hospitalService.updateHospital(id, request);

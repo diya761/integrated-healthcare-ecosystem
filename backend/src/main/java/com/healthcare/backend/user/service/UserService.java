@@ -34,9 +34,6 @@ public class UserService {
             passwordEncoder.encode(request.getPassword())
         );
 
-        System.out.println("==============================" + request.getPhone());
-
-
         UserProfile profile = new UserProfile();
         profile.setFirstName(request.getFirstName());
         profile.setLastName(request.getLastName());
@@ -48,7 +45,7 @@ public class UserService {
         userProfileRepository.save(profile);
         
 
-        return new RegisterResponseDto("User registered successfully.");
+        return new RegisterResponseDto("User registered successfully with userId: " + user.getId());
 
     }
 }

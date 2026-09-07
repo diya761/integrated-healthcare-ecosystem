@@ -1,9 +1,12 @@
 package com.healthcare.backend.role.entity;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 
 import com.healthcare.backend.hospital.entity.Hospital;
+import com.healthcare.backend.rolepermission.entity.RolePermission;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
@@ -43,6 +47,9 @@ public class Role {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hospital_id")
     private Hospital hospital;
+
+    @OneToMany(mappedBy = "role", fetch = FetchType.LAZY)
+    private List<RolePermission> rolePermissions = new ArrayList<>();
 
     public Role(String name){
         this.name = name;

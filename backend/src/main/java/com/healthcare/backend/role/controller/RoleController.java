@@ -24,7 +24,7 @@ public class RoleController {
     }
 
     @PostMapping("/add")
-    @PreAuthorize("@hospitalSecurity.hasHospitalRole(#request.hospitalId, 'ROLE_HOSPITAL_ADMIN')")
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId, 'ADD_ROLE')")
     public ResponseEntity<RoleResponseDto> addRole(@RequestBody AddRoleDto request) {
 
         RoleResponseDto response = roleService.createRole(request);

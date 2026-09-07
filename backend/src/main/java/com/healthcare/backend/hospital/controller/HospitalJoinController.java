@@ -40,7 +40,6 @@ public class HospitalJoinController {
     // Any authenticated system user can submit a join request to any hospital
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> joinHospitalRequest(@RequestBody HospitalJoinDto request) {
-        System.out.println("Entered request...............");
         
         hospitalJoinService.joinHospitalRequest(request);
 
