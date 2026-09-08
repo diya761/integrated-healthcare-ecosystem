@@ -1,10 +1,10 @@
 package com.healthcare.backend.common.config;
 
 import com.healthcare.backend.role.repository.RoleRepository;
-import com.healthcare.backend.rolepermission.entity.Permission;
-import com.healthcare.backend.rolepermission.repository.PermissionRepository;
+// import com.healthcare.backend.rolepermission.entity.Permission;
+// import com.healthcare.backend.rolepermission.repository.PermissionRepository;
 
-import java.util.List;
+// import java.util.List;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -21,7 +21,7 @@ import com.healthcare.backend.user.repository.UserRepository;
 @Configuration
 public class DataInitializer {
 
-    private final PermissionRepository permissionRepository;
+    // private final PermissionRepository permissionRepository;
     private final HospitalJoinRepository hospitalJoinRepository;
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
@@ -31,13 +31,12 @@ public class DataInitializer {
             RoleRepository roleRepository,
             HospitalJoinRepository hospitalJoinRepository,
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
-            PermissionRepository permissionRepository) {
+            PasswordEncoder passwordEncoder) {
         this.roleRepository = roleRepository;
         this.hospitalJoinRepository = hospitalJoinRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.permissionRepository = permissionRepository;
+        // this.permissionRepository = permissionRepository;
     }
 
     @Bean
@@ -54,7 +53,7 @@ public class DataInitializer {
         if (!userRepository.existsByEmail(superAdminEmail)) {
 
             // Find or create the global SUPER_ADMIN role entry
-            Role role = roleRepository.findByNameAndHospitalIsNull("SUPER_ADMIN")
+            Role role = roleRepository.findByNameAndActiveTrueAndHospitalIsNull("SUPER_ADMIN")
                     .orElseGet(() -> {
                         Role newRole = new Role();
                         newRole.setName("SUPER_ADMIN");
@@ -80,29 +79,29 @@ public class DataInitializer {
 
             System.out.println(">>>>>> SUPER_ADMIN account seeded successfully.");
 
-            addDefaultPermissions();
+            // addDefaultPermissions();
 
         }
     }
 
-    public void addDefaultPermissions() {
+    // public void addDefaultPermissions() {
 
-        Permission p1 = new Permission(
-                "APPROVE_HOSPITAL_JOIN_REQUEST",
-                "Approve user requests to join a hospital.");
-        Permission p2 = new Permission(
-                "ADD_ROLE",
-                "Add roles to a hospital.");
-        Permission p3 = new Permission(
-                "UPDATE_HOSPITAL_DETAILS", "Update hospital details.");
+    //     Permission p1 = new Permission(
+    //             "APPROVE_HOSPITAL_JOIN_REQUEST",
+    //             "Approve user requests to join a hospital.");
+    //     Permission p2 = new Permission(
+    //             "ADD_ROLE",
+    //             "Add roles to a hospital.");
+    //     Permission p3 = new Permission(
+    //             "UPDATE_HOSPITAL_DETAILS", "Update hospital details.");
 
-        Permission p4 = new Permission(
-                "SET_ROLE_PERMISSIONS",
-                "Set permissions of roles in their own hospital.");
+    //     Permission p4 = new Permission(
+    //             "SET_ROLE_PERMISSIONS",
+    //             "Set permissions of roles in their own hospital.");
 
-        permissionRepository.saveAll(List.of(p1, p2, p3, p4));
+    //     permissionRepository.saveAll(List.of(p1, p2, p3, p4));
 
-        System.out.println(">>>>>> Default Permissions added successfully.");
-    }
+    //     System.out.println(">>>>>> Default Permissions added successfully.");
+    // }
 
 }

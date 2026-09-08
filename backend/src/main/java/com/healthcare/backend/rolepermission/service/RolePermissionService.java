@@ -1,10 +1,19 @@
 package com.healthcare.backend.rolepermission.service;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
+
+import com.healthcare.backend.hospital.entity.Hospital;
+import com.healthcare.backend.hospital.enums.HospitalStatus;
+import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.rolepermission.dto.PermissionSetRequestDto;
 import com.healthcare.backend.rolepermission.dto.PermissionSetResponseDto;
+import com.healthcare.backend.rolepermission.dto.ViewRolePermissionDto;
 import com.healthcare.backend.rolepermission.entity.Permission;
 import com.healthcare.backend.rolepermission.entity.RolePermission;
 import com.healthcare.backend.rolepermission.repository.PermissionRepository;
@@ -16,23 +25,24 @@ public class RolePermissionService {
     private RolePermissionRepository rolePermissionRepository;
     private RoleRepository roleRepository;
     private PermissionRepository permissionRepository;
+    private HospitalRepository hospitalRepository;
 
     public RolePermissionService(RolePermissionRepository rolePermissionRepository,
-        RoleRepository roleRepository, PermissionRepository permissionRepository
-    ){
+            RoleRepository roleRepository, PermissionRepository permissionRepository,
+            HospitalRepository hospitalRepository) {
         this.rolePermissionRepository = rolePermissionRepository;
         this.roleRepository = roleRepository;
         this.permissionRepository = permissionRepository;
+        this.hospitalRepository = hospitalRepository;
     }
 
-    public PermissionSetResponseDto setPermissions(PermissionSetRequestDto request){
+    public PermissionSetResponseDto setPermissions(PermissionSetRequestDto request) {
 
-        Role role = roleRepository.findByName(request.getRoleName())
-                            .orElseThrow(() -> new RuntimeException("No such role exists."));
+        Role role = roleRepository.findByIdAndActiveTrue(request.getRoleId())
+                .orElseThrow(() -> new RuntimeException("No such active role exists."));
 
-        Permission permission = permissionRepository.findByName(request.getPermissionName())
-                            .orElseThrow(() -> new RuntimeException("No such role exists."));
-
+        Permission permission = permissionRepository.findById(request.getPermissionId())
+                .orElseThrow(() -> new RuntimeException("No such permission exists."));
 
         RolePermission rp = new RolePermission();
         rp.setPermission(permission);
@@ -41,12 +51,41 @@ public class RolePermissionService {
         rolePermissionRepository.save(rp);
 
         return new PermissionSetResponseDto(
-            rp.getRole().getName(),
-            rp.getPermission().getName(),
-            "Permissions set successfully"
-        );
+                rp.getRole().getName(),
+                rp.getPermission().getName(),
+                "Permissions set successfully");
+    }
 
+    public Boolean deleteRolePermission(UUID requestId) {
+        Boolean existing = rolePermissionRepository.existsById(requestId);
+        if (!existing) {
+            return false;
+        }
+        rolePermissionRepository.deleteById(requestId);
+        return true;
+    }
 
+    public List<ViewRolePermissionDto> viewAllRolesAndPermissions(UUID hospitalId){
 
+        Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
+                                .orElseThrow(() -> new RuntimeException("No such hospital exists."));
+
+        List<Role> roles = roleRepository.findByHospitalAndActiveTrue(hospital);
+
+        System.out.println(roles);
+
+        List<ViewRolePermissionDto> response= new ArrayList<>();
+
+        for(Role role: roles){
+            response.add(new ViewRolePermissionDto(
+                role.getName(),
+                role.getRolePermissions().stream().map(rp ->
+                    rp.getPermission().getName()
+                )
+                .toList()
+            ));
+        }
+
+        return response;
     }
 }

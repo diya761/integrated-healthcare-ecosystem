@@ -4,7 +4,7 @@ import java.util.UUID;
 
 
 import com.healthcare.backend.department.entity.Department;
-import com.healthcare.backend.laborartory.entity.Laboratory;
+import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.user.entity.Users;
 

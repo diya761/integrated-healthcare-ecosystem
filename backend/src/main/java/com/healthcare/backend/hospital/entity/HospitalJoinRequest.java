@@ -11,7 +11,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.hospital.enums.HospitalJoinRequestStatus;
-import com.healthcare.backend.laborartory.entity.Laboratory;
+import com.healthcare.backend.laboratory.entity.Laboratory;
 
 @Getter
 @Setter

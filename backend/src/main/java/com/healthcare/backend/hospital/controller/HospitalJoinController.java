@@ -26,16 +26,6 @@ public class HospitalJoinController {
         this.hospitalJoinService = hospitalJoinService;
     }
 
-    @PostMapping("/approve/{requestId}")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
-    public ResponseEntity<HospitalJoinResponseDto> joinHospitalApproved(
-                                @PathVariable UUID requestId) {
-        
-        HospitalJoinResponseDto response = hospitalJoinService.joinHospital(requestId);
-
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping("/request")
     // Any authenticated system user can submit a join request to any hospital
     @PreAuthorize("isAuthenticated()")
@@ -47,4 +37,13 @@ public class HospitalJoinController {
     }
     
 
+    @PostMapping("/approve/{requestId}")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
+    public ResponseEntity<HospitalJoinResponseDto> joinHospitalApproved(
+                                @PathVariable UUID requestId) {
+        
+        HospitalJoinResponseDto response = hospitalJoinService.joinHospital(requestId);
+
+        return ResponseEntity.ok(response);
+    }
 }

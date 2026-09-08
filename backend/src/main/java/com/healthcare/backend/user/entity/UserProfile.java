@@ -11,7 +11,10 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
+import com.healthcare.backend.common.entity.Address;
+
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 
 import jakarta.persistence.GeneratedValue;
@@ -49,12 +52,17 @@ public class UserProfile {
     @Column(nullable = false)
     private LocalDate dateOfBirth;
 
+    @Embedded
+    private Address address;
+
     @Column(length = 3)
     private String bloodGroup = null;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata", columnDefinition = "jsonb")
     private Map<String, Object> metadata = new HashMap<>();
+
+    private Boolean active = true;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

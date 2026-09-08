@@ -1,4 +1,4 @@
-package com.healthcare.backend.laborartory.entity;
+package com.healthcare.backend.laboratory.entity;
 
 import java.util.UUID;
 
@@ -26,6 +26,8 @@ public class Laboratory {
     private UUID id;
 
     private String name;
+
+    private Boolean active = true;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lab_id", nullable = false)

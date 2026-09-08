@@ -25,4 +25,5 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
     Boolean hasHospitalPermission(@Param("email") String email,
                                     @Param("hospitalId") UUID hospitalId,
                                     @Param("permission") String permission);
+                                    
 }

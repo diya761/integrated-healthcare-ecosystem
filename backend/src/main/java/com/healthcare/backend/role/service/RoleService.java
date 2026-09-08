@@ -3,10 +3,14 @@ package com.healthcare.backend.role.service;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.rolepermission.dto.PermissionSetRequestDto;
+import com.healthcare.backend.rolepermission.entity.Permission;
+import com.healthcare.backend.rolepermission.entity.RolePermission;
+import com.healthcare.backend.rolepermission.repository.PermissionRepository;
 import com.healthcare.backend.rolepermission.service.RolePermissionService;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
@@ -21,16 +25,21 @@ public class RoleService {
     private final RolePermissionService rolePermissionService;
     private final HospitalRepository hospitalRepository;
     private RoleRepository roleRepository;
+    private PermissionRepository permissionRepository;
 
-    public RoleService(RoleRepository roleRepository, HospitalRepository hospitalRepository, RolePermissionService rolePermissionService){
+    public RoleService(RoleRepository roleRepository, 
+        HospitalRepository hospitalRepository, 
+        RolePermissionService rolePermissionService,
+        PermissionRepository permissionRepository){
         this.roleRepository = roleRepository;
         this.hospitalRepository = hospitalRepository;
         this.rolePermissionService = rolePermissionService;
+        this.permissionRepository = permissionRepository;
     }
 
     public RoleResponseDto createRole(AddRoleDto request){
 
-        if(roleRepository.findByName(request.getName()).isPresent()){
+        if(roleRepository.findByNameAndActiveTrue(request.getName()).isPresent()){
             throw new RuntimeException("Duplicate role cannot be created.");
         }
 
@@ -65,17 +74,31 @@ public class RoleService {
 
         roleRepository.save(roleAdmin);
 
-        List<String> AdminPermissions = new ArrayList<>(List.of(
-            "ADD_ROLE", "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS", 
-            "SET_ROLE_PERMISSIONS")
+        List<String> adminPermissions = new ArrayList<>(List.of(
+            "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS" ,"ADD_ROLE", "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS", 
+            "SET_ROLE_PERMISSIONS", "CREATE_DEPARTMENT", "DEACTIVATE_DEPARTMENT", 
+            "CREATE_LABORATORY", "DEACTIVATE_LABORATORY", "DEACTIVATE_ROLE", 
+            "VIEW_PERMISSIONS_OF_A_ROLE", "SET_ROLE_PERMISSION", "DELETE_ROLE_PERMISSION",
+            "VIEW_ROLES_PERMISSIONS", "VIEW_ALL_USERS")
         );
+        UUID permissionId = null;
 
-        for(String permission: AdminPermissions){
-            PermissionSetRequestDto setAdminPermission = new PermissionSetRequestDto(
-                    roleAdmin.getName(),
-                    permission
-                );
-            rolePermissionService.setPermissions(setAdminPermission);
+        for(String permission: adminPermissions){
+            Permission p = permissionRepository.findByName(permission).orElse(null);
+            if(p == null){
+                Permission newPermission = new Permission(permission, null);
+                permissionRepository.save(newPermission);
+                permissionId = newPermission.getId();
+            }
+            else{
+                permissionId = p.getId();
+            }
+            
+            PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
+                    roleAdmin.getId(),
+                    permissionId
+            );
+            rolePermissionService.setPermissions(setPermission);
         }
         
          
@@ -84,7 +107,25 @@ public class RoleService {
         rolePatient.setName("ROLE_PATIENT");
         rolePatient.setHospital(hospital);
         roleRepository.save(rolePatient);
-
+        List<String> patientPermissions = new ArrayList<>(List.of(
+            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER"));
+        
+        for(String permission: patientPermissions){
+            Permission p = permissionRepository.findByName(permission).orElse(null);
+            if(p == null){
+                Permission newPermission = new Permission(permission, null);
+                permissionRepository.save(newPermission);
+                permissionId = newPermission.getId();
+            }
+            else{
+                permissionId = p.getId();
+            }
+            PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
+                    rolePatient.getId(),
+                    permissionId
+            );
+            rolePermissionService.setPermissions(setPermission);
+        }
 
         // Add role Doctor to every hospital when created
         Role roleDoctor = new Role();
@@ -92,6 +133,45 @@ public class RoleService {
         roleDoctor.setHospital(hospital);
 
         roleRepository.save(roleDoctor);
+        List<String> doctorPermissions = new ArrayList<>(List.of(
+            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER"));
+        
+        for(String permission: doctorPermissions){
+            Permission p = permissionRepository.findByName(permission).orElse(null);
+            if(p == null){
+                Permission newPermission = new Permission(permission, null);
+                permissionRepository.save(newPermission);
+                permissionId = newPermission.getId();
+            }
+            else{
+                permissionId = p.getId();
+            }
+            PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
+                    roleDoctor.getId(),
+                    permissionId
+            );
+            rolePermissionService.setPermissions(setPermission);
+        }
+    }
+
+    
+    public List<String> viewPermissions(UUID id){
+        Role role = roleRepository.findByIdAndActiveTrue(id)
+                    .orElseThrow(() -> new RuntimeException("No such active role exists."));
+
+        List<RolePermission> permissions = role.getRolePermissions();
+
+        return permissions.stream()
+                            .map(permission -> permission.getPermission().getName())
+                            .toList();
+    }
+
+    public void deactivateRole(UUID id){
+        Role role = roleRepository.findByIdAndActiveTrue(id)
+                    .orElseThrow(() -> new RuntimeException("No such active role exists."));
+        
+        role.setActive(false);
+        roleRepository.save(role);
     }
 
 }

@@ -20,8 +20,8 @@ import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalJoinRequestRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
-import com.healthcare.backend.laborartory.entity.Laboratory;
-import com.healthcare.backend.laborartory.repository.LaboratoryRepository;
+import com.healthcare.backend.laboratory.entity.Laboratory;
+import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
@@ -95,6 +95,12 @@ public class HospitalJoinService {
         Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
                 .orElseThrow(() -> new RuntimeException("Target hospital does not exist or is currently inactive."));
 
+        Role role = new Role("ROLE_HOSPITAL_ADMIN");
+        if(request.getRoleName().equalsIgnoreCase("ROLE_HOSPITAL_ADMIN") &&
+            hospitalJoinRepository.existsByRoleAndHospital(role, hospital)){
+                throw new IllegalArgumentException("Only one Hospital Admin can exists per hospital."); 
+        }
+
         HospitalJoinRequest joinRequest = new HospitalJoinRequest();
         joinRequest.setHospital(hospital);
         joinRequest.setUser(currentUser);
@@ -132,7 +138,7 @@ public class HospitalJoinService {
             throw new IllegalStateException("Cannot onboard user. Target hospital is currently inactive.");
         }
 
-        Role role = roleRepository.findByNameAndHospital(pendingRequest.getRequestedRoleName(), hospital)
+        Role role = roleRepository.findByNameAndHospitalAndActiveTrue(pendingRequest.getRequestedRoleName(), hospital)
                 .orElseThrow(() -> new RuntimeException("The requested role '" + pendingRequest.getRequestedRoleName()
                         + "' is not configured for this hospital."));
 

@@ -98,8 +98,10 @@ public class HospitalService {
                                 .orElseThrow(() -> 
                                     new RuntimeException("No hospital exists with id: " + hospitalId));
 
-        existing.setPhone(hospital.getPhone());
-        existing.setAddress(hospital.getAddress());
+        if(hospital.getPhone() != null) {existing.setPhone(hospital.getPhone());}
+        if(hospital.getAddress() != null) {existing.setAddress(hospital.getAddress());}
+
+        hospitalRepository.save(existing);
     }
 
     public void updateHospitalBySuperAdmin(UUID hospitalId, SuperAdminUpdateHospitalDto hospital){
@@ -109,9 +111,11 @@ public class HospitalService {
                                 .orElseThrow(() -> 
                                     new RuntimeException("No hospital exists with id: " + hospitalId));
 
-        existing.setName(hospital.getName());                           
-        existing.setEmail(hospital.getEmail());
-        existing.setStatus(hospital.getStatus());
+        if(hospital.getName() != null) {existing.setName(hospital.getName());}                        
+        if(hospital.getEmail() != null) {existing.setEmail(hospital.getEmail());}
+        if(hospital.getStatus() != null) {existing.setStatus(hospital.getStatus());}
+
+        hospitalRepository.save(existing);
     }
 
     public void deactivateHospital(UUID hospitalId){

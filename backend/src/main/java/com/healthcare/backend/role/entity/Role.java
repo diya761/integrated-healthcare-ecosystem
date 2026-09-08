@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.rolepermission.entity.RolePermission;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -44,11 +45,13 @@ public class Role {
     @Column(nullable = false)
     private String name;
 
+    private Boolean active = true;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hospital_id")
     private Hospital hospital;
 
-    @OneToMany(mappedBy = "role", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "role", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<RolePermission> rolePermissions = new ArrayList<>();
 
     public Role(String name){

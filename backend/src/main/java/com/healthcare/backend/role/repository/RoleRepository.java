@@ -1,5 +1,6 @@
 package com.healthcare.backend.role.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -9,9 +10,13 @@ import com.healthcare.backend.role.entity.Role;
 
 public interface RoleRepository extends JpaRepository<Role, UUID>{
 
-    Optional<Role> findByName(String roleName);
+    Optional<Role> findByNameAndActiveTrue(String roleName);
 
-    Optional<Role> findByNameAndHospital(String name, Hospital hospital);
+    Optional<Role> findByIdAndActiveTrue(UUID roleId);
 
-    Optional<Role> findByNameAndHospitalIsNull(String name);
+    Optional<Role> findByNameAndHospitalAndActiveTrue(String name, Hospital hospital);
+
+    List<Role> findByHospitalAndActiveTrue(Hospital hospital);
+
+    Optional<Role> findByNameAndActiveTrueAndHospitalIsNull(String name);
 }

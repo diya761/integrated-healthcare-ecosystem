@@ -2,8 +2,6 @@ package com.healthcare.backend.hospital.dto;
 
 import com.healthcare.backend.common.entity.Address;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -16,10 +14,8 @@ import lombok.Setter;
 @AllArgsConstructor
 public class UpdateHospitalDto {
 
-    @NotBlank
     @Size(max = 10)
     private String phone;
 
-    @NotNull
     private Address address;
 }
