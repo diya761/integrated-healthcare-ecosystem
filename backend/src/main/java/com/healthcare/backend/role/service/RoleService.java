@@ -75,7 +75,7 @@ public class RoleService {
         roleRepository.save(roleAdmin);
 
         List<String> adminPermissions = new ArrayList<>(List.of(
-            "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS" ,"ADD_ROLE", "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS", 
+            "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS" ,"ADD_ROLE",
             "SET_ROLE_PERMISSIONS", "CREATE_DEPARTMENT", "DEACTIVATE_DEPARTMENT", 
             "CREATE_LABORATORY", "DEACTIVATE_LABORATORY", "DEACTIVATE_ROLE", 
             "VIEW_PERMISSIONS_OF_A_ROLE", "SET_ROLE_PERMISSION", "DELETE_ROLE_PERMISSION",
@@ -108,7 +108,8 @@ public class RoleService {
         rolePatient.setHospital(hospital);
         roleRepository.save(rolePatient);
         List<String> patientPermissions = new ArrayList<>(List.of(
-            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER"));
+            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "BOOK_APPOINTMENTS",
+            "CANCEL_DOCTOR_APPOINTMENTS"));
         
         for(String permission: patientPermissions){
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -134,7 +135,8 @@ public class RoleService {
 
         roleRepository.save(roleDoctor);
         List<String> doctorPermissions = new ArrayList<>(List.of(
-            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER"));
+            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
+            "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
         
         for(String permission: doctorPermissions){
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -148,6 +150,33 @@ public class RoleService {
             }
             PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
                     roleDoctor.getId(),
+                    permissionId
+            );
+            rolePermissionService.setPermissions(setPermission);
+        }
+
+        // Add role Receptionist to every hospital when created
+        Role roleReceptionist = new Role();
+        roleReceptionist.setName("ROLE_RECEPTIONIST");
+        roleReceptionist.setHospital(hospital);
+
+        roleRepository.save(roleReceptionist);
+        List<String> receptionistPermissions = new ArrayList<>(List.of(
+            "VIEW_DOCTOR_APPOINTMENTS", "VIEW_HOSPITAL_APPOINTMENTS",
+            "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
+        
+        for(String permission: receptionistPermissions){
+            Permission p = permissionRepository.findByName(permission).orElse(null);
+            if(p == null){
+                Permission newPermission = new Permission(permission, null);
+                permissionRepository.save(newPermission);
+                permissionId = newPermission.getId();
+            }
+            else{
+                permissionId = p.getId();
+            }
+            PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
+                    roleReceptionist.getId(),
                     permissionId
             );
             rolePermissionService.setPermissions(setPermission);

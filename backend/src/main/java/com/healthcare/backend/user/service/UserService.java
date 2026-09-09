@@ -119,11 +119,11 @@ public class UserService {
                             new RuntimeException("Hospital does not exist."));
         
         List<HospitalUsersIdentity> identities = hospitalJoinRepository.findByHospital(hospital);
-        System.out.println(identities);
+
         List<Users> users = identities.stream().map(
                             identity ->
                             userRepository.findByIdAndEnabledTrue(identity.getUser().getId()).orElseThrow(() -> 
-                                new RuntimeException("Some error occured"))  
+                                new RuntimeException("User not found"))  
                         )
                         .toList();
         if(users.isEmpty()){
