@@ -1,5 +1,6 @@
 package com.healthcare.backend.auth.service;
 
+import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.rolepermission.entity.RolePermission;
 import com.healthcare.backend.rolepermission.repository.RolePermissionRepository;
 import com.healthcare.backend.user.entity.Users;
@@ -21,6 +22,7 @@ import com.healthcare.backend.hospital.entity.HospitalJoinRequest;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalJoinRequestRepository;
+import com.healthcare.backend.laboratory.entity.LabTest;
 import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
 import com.healthcare.backend.laborder.entity.LabOrder;
@@ -33,6 +35,7 @@ import com.healthcare.backend.role.repository.RoleRepository;
 @Component("hospitalSecurity")
 public class AuthSecurityEvaluator {
 
+    private final LabTestRepository labTestRepository;
     private final RolePermissionRepository rolePermissionRepository;
     private HospitalJoinRequestRepository hospitalJoinRequestRepository;
     private DepartmentRepository departmentRepository;
@@ -54,7 +57,8 @@ public class AuthSecurityEvaluator {
             HospitalJoinRepository hospitalJoinRepository,
             AppointmentRepository appointmentRepository,
             LabOrderRepository labOrderRepository,
-            LabOrderItemRepository labOrderItemRepository) {
+            LabOrderItemRepository labOrderItemRepository, 
+            LabTestRepository labTestRepository) {
         this.hospitalJoinRequestRepository = hospitalJoinRequestRepository;
         this.rolePermissionRepository = rolePermissionRepository;
         this.departmentRepository = departmentRepository;
@@ -65,6 +69,7 @@ public class AuthSecurityEvaluator {
         this.appointmentRepository = appointmentRepository;
         this.labOrderRepository = labOrderRepository;
         this.labOrderItemRepository = labOrderItemRepository;
+        this.labTestRepository = labTestRepository;
     }
 
     // check if the logged-in user has targetPermission within the hospital with
@@ -188,7 +193,10 @@ public class AuthSecurityEvaluator {
                 return false;
             }
 
+            System.out.println(user.getId());
+
             List<HospitalUsersIdentity> identities = user.getIdentities();
+            
 
             if (identities == null || identities.isEmpty()) {
                 return false;
@@ -524,5 +532,32 @@ public class AuthSecurityEvaluator {
             return false;
         }
     }
+    
+    public boolean canAddOrRemoveLabTest(UUID id, String targetPermission){
+
+        if(targetPermission.equals("ADD_LAB_TEST")){
+            Laboratory lab = laboratoryRepository.findById(id).orElse(null);
+            
+            if(lab == null){
+                return false;
+            }
+
+            String labHospitalId = lab.getHospital().getId().toString();
+            
+            return hasHospitalPermission(labHospitalId, "ADD_LAB_TEST");
+        }
+
+        if(targetPermission.equals("REMOVE_LAB_TEST")){
+            LabTest test = labTestRepository.findById(id).orElse(null);
+            if(test == null){
+                return false;
+            }
+            String testHospitalId = test.getLab().getHospital().getId().toString();
+            return hasHospitalPermission(testHospitalId, "REMOVE_LAB_TEST");
+        }
+
+        return false;
+    }
+
 
 }

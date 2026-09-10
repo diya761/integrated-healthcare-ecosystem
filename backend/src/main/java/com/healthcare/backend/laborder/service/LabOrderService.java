@@ -18,7 +18,7 @@ import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.laboratory.entity.LabTest;
-import com.healthcare.backend.laboratory.repository.LabTestReposistory;
+import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laborder.dto.CreateLabOrderDto;
 import com.healthcare.backend.laborder.dto.CreateLabOrderItemDto;
 import com.healthcare.backend.laborder.dto.LabOrderItemResponseDto;
@@ -40,7 +40,7 @@ public class LabOrderService {
         private LabOrderRepository labOrderRepository;
         private AppointmentRepository appointmentRepository;
         private HospitalJoinRepository hospitalJoinRepository;
-        private LabTestReposistory labTestRepository;
+        private LabTestRepository labTestRepository;
         private UserRepository userRepository;
         private HospitalRepository hospitalRepository;
         private RoleRepository roleRepository;
@@ -49,7 +49,7 @@ public class LabOrderService {
                         LabOrderRepository labOrderRepository,
                         AppointmentRepository appointmentRepository,
                         HospitalJoinRepository hospitalJoinRepository,
-                        LabTestReposistory labTestRepository,
+                        LabTestRepository labTestRepository,
                         UserRepository userRepository,
                         HospitalRepository hospitalRepository,
                         RoleRepository roleRepository,
@@ -152,7 +152,8 @@ public class LabOrderService {
                         Ehr ehr = new Ehr();
                         ehr.setLabOrder(saved);
                         ehr.setClinicalNotes("Auto-generated EHR for lab-order"
-                                        + (saved.getCreatedBy() != null ? " created by" + saved.getCreatedBy().getUser().getEmail()
+                                        + (saved.getCreatedBy() != null
+                                                        ? " created by" + saved.getCreatedBy().getUser().getEmail()
                                                         : ""));
 
                         ehrRepository.save(ehr);
@@ -219,7 +220,7 @@ public class LabOrderService {
                                                 item.getLabOrder().getId(),
                                                 item.getLabTest().getName(),
                                                 (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail()
-                                                                : null), 
+                                                                : null),
                                                 item.getStatus(),
                                                 item.getResultReportUrl())).toList(),
                                 order.getStatus()))
@@ -235,8 +236,7 @@ public class LabOrderService {
                                 item.getId(),
                                 item.getLabOrder().getId(),
                                 item.getLabTest().getName(),
-                                (item.getLabStaff() != null ? 
-                                        item.getLabStaff().getUser().getEmail() : null),
+                                (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail() : null),
                                 item.getStatus(),
                                 item.getResultReportUrl());
         }
@@ -285,5 +285,32 @@ public class LabOrderService {
                 labOrderRepository.save(order);
 
                 return "Successfully added results to Lab Test: " + item.getLabTest().getName();
+        }
+
+        public String addLabOrderItem(UUID labOrderId, CreateLabOrderItemDto request) {
+
+                LabOrder labOrder = labOrderRepository.findById(labOrderId).orElseThrow(
+                                () -> new RuntimeException("No such lab order found."));
+
+                LabTest labTest = labTestRepository.findById(request.getLabTestId())
+                                .orElseThrow(() -> new RuntimeException("No such Lab test exists."));
+
+                LabOrderItem item = new LabOrderItem();
+                item.setLabOrder(labOrder);
+                item.setLabTest(labTest);
+
+                if (request.getLabStaffId() != null) {
+                        HospitalUsersIdentity labStaff = hospitalJoinRepository.findById(request.getLabStaffId())
+                                        .orElse(null);
+                        item.setLabStaff(labStaff);
+                } else {
+                        item.setLabStaff(null);
+                }
+
+                LabOrderItem saved = labOrderItemRepository.save(item);
+
+                labOrder.getOrderItems().add(saved);
+
+                return "Successfully added lab order item to Lab Order: " + labOrder.getId();
         }
 }

@@ -33,7 +33,7 @@ public class HospitalJoinController {
         
         hospitalJoinService.joinHospitalRequest(request);
 
-        return ResponseEntity.ok("Hospital Join request sent to Hospital Admin");
+        return ResponseEntity.ok("Hospital Join request sent to the Admin");
     }
     
 
@@ -43,6 +43,16 @@ public class HospitalJoinController {
                                 @PathVariable UUID requestId) {
         
         HospitalJoinResponseDto response = hospitalJoinService.joinHospital(requestId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/reject/{requestId}")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
+    public ResponseEntity<String> joinHospitalReject(
+                                @PathVariable UUID requestId) {
+        
+        String response = hospitalJoinService.rejectJoinRequest(requestId);
 
         return ResponseEntity.ok(response);
     }

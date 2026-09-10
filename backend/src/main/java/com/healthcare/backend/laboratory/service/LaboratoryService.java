@@ -5,11 +5,12 @@ import com.healthcare.backend.laboratory.dto.CreateLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
 import com.healthcare.backend.laboratory.entity.LabTest;
 import com.healthcare.backend.laboratory.entity.Laboratory;
-import com.healthcare.backend.laboratory.repository.LabTestReposistory;
+import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
@@ -19,12 +20,12 @@ import com.healthcare.backend.hospital.repository.HospitalRepository;
 public class LaboratoryService {
     private final HospitalRepository hospitalRepository;
     private final LaboratoryRepository laboratoryRepository;
-    private final LabTestReposistory labTestRepository;
+    private final LabTestRepository labTestRepository;
 
     public LaboratoryService(
         LaboratoryRepository laboratoryRepository, 
         HospitalRepository hospitalRepository,
-        LabTestReposistory labTestRepository)
+        LabTestRepository labTestRepository)
     {
         this.laboratoryRepository = laboratoryRepository;
         this.hospitalRepository = hospitalRepository;
@@ -102,5 +103,39 @@ public class LaboratoryService {
 
         laboratory.setActive(false);
         laboratoryRepository.save(laboratory);
+    }
+
+    public String addLabTest(UUID labId, CreateLabTestDto request){
+
+        Laboratory lab = laboratoryRepository.findById(labId).orElseThrow(
+            () -> new RuntimeException("No such laboraory exists.")
+        );
+
+        LabTest test = new LabTest();
+        test.setLab(lab);
+        test.setName(request.getName());
+        test.setDesription(request.getDesription());
+        test.setPrice(request.getPrice());
+
+        LabTest saved = labTestRepository.save(test);
+
+        return "Lab test: " + saved.getName() + " added successfully to Lab: " + lab.getName();
+    }
+
+    public String removeLabTest(UUID labTestId){
+
+        LabTest test = labTestRepository.findById(labTestId).orElseThrow(
+            () -> new RuntimeException("No such lab test exists.")
+        );
+
+        Laboratory lab = test.getLab();
+
+        lab.getTests().remove(test);
+        laboratoryRepository.save(lab);
+
+        test.setLab(null);
+        labTestRepository.save(test);
+
+        return "Lab Test removed successfuly";
     }
 }

@@ -44,7 +44,6 @@ public class RoleService {
                 .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
                 .orElseThrow(() -> new RuntimeException("No such active hospital exists."));
 
-
         if (roleRepository.findByNameAndHospitalAndActiveTrue(request.getName(), hospital).isPresent()) {
             throw new RuntimeException("Duplicate role cannot be created.");
         }
@@ -79,11 +78,13 @@ public class RoleService {
         roleRepository.save(roleAdmin);
 
         List<String> adminPermissions = new ArrayList<>(List.of(
-                "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS", "ADD_ROLE",
+                "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS",
                 "SET_ROLE_PERMISSIONS", "CREATE_DEPARTMENT", "DEACTIVATE_DEPARTMENT",
                 "CREATE_LABORATORY", "DEACTIVATE_LABORATORY", "DEACTIVATE_ROLE",
                 "VIEW_PERMISSIONS_OF_A_ROLE", "SET_ROLE_PERMISSION", "DELETE_ROLE_PERMISSION",
-                "VIEW_ROLES_PERMISSIONS", "VIEW_ALL_USERS"));
+                "VIEW_ROLES_PERMISSIONS", "VIEW_ALL_USERS", "ADD_ROLE", "ADD_LAB_TEST", 
+                "REMOVE_LAB_TEST"));
+
         UUID permissionId = null;
 
         for (String permission : adminPermissions) {
@@ -109,7 +110,7 @@ public class RoleService {
         roleRepository.save(rolePatient);
         List<String> patientPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "BOOK_APPOINTMENTS",
-                "CANCEL_DOCTOR_APPOINTMENTS", "CANCEL_LAB_ORDER_ITEM", 
+                "CANCEL_DOCTOR_APPOINTMENTS", "CANCEL_LAB_ORDER_ITEM",
                 "VIEW_LAB_ORDER_ITEM", "VIEW_LAB_ORDER", "VIEW_EHR"));
 
         for (String permission : patientPermissions) {
@@ -137,7 +138,7 @@ public class RoleService {
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
                 "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS",
                 "CANCEL_LAB_ORDER_ITEM", "VIEW_LAB_ORDER_ITEM", "CREATE_LAB_ORDER",
-                "VIEW_LAB_ORDER", "CREATE_EHR", "VIEW_EHR"));
+                "VIEW_LAB_ORDER", "CREATE_EHR", "VIEW_EHR", "UPDATE_LAB_ORDER_ADD_ITEM"));
 
         for (String permission : doctorPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -161,7 +162,8 @@ public class RoleService {
 
         roleRepository.save(roleReceptionist);
         List<String> receptionistPermissions = new ArrayList<>(List.of(
-                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS", "VIEW_HOSPITAL_APPOINTMENTS",
+                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
+                "VIEW_HOSPITAL_APPOINTMENTS",
                 "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
 
         for (String permission : receptionistPermissions) {
@@ -188,7 +190,7 @@ public class RoleService {
         List<String> labStaffPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "CREATE_LAB_ORDER", "VIEW_LAB_ORDER",
                 "VIEW_ALL_LAB_ORDERS", "VIEW_LAB_ORDER_ITEM", "MARK_IN_PROGRESS_LAB_ORDER",
-                "CANCEL_LAB_ORDER_ITEM", "ADD_LAB_ORDER_ITEM_RESULTS"));
+                "CANCEL_LAB_ORDER_ITEM", "ADD_LAB_ORDER_ITEM_RESULTS", "UPDATE_LAB_ORDER_ADD_ITEM"));
 
         for (String permission : labStaffPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);

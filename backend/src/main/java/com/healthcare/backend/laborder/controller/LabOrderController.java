@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.laborder.dto.CreateLabOrderDto;
+import com.healthcare.backend.laborder.dto.CreateLabOrderItemDto;
 import com.healthcare.backend.laborder.dto.LabOrderItemResponseDto;
 import com.healthcare.backend.laborder.dto.LabOrderResponseDto;
 import com.healthcare.backend.laborder.service.LabOrderService;
@@ -99,6 +100,17 @@ public class LabOrderController {
     public ResponseEntity<String> addResults(@RequestParam UUID itemId, @RequestBody String resultUrl){
 
         String response = labOrderService.addResults(itemId, resultUrl);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/update/add-item")
+    // Only doctor and lab staff can add a lab order item to update a lab-order
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId, 'UPDATE_LAB_ORDER_ADD_ITEM')")
+    public ResponseEntity<String> addLabOrderItem(@RequestParam UUID labOrderId, 
+        @RequestBody CreateLabOrderItemDto request){
+
+        String response = labOrderService.addLabOrderItem(labOrderId, request);
 
         return ResponseEntity.ok(response);
     }

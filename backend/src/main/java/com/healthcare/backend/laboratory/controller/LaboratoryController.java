@@ -1,6 +1,7 @@
 package com.healthcare.backend.laboratory.controller;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.laboratory.dto.CreateLabRequestDto;
+import com.healthcare.backend.laboratory.dto.CreateLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
 import com.healthcare.backend.laboratory.service.LaboratoryService;
 
@@ -36,7 +38,7 @@ public class LaboratoryController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/all")
+    @GetMapping("/get-all")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<LabResponseDto>> viewAllLaboratorys() {
 
@@ -45,7 +47,7 @@ public class LaboratoryController {
         return ResponseEntity.ok(Laboratorys);
     }
     
-    @GetMapping("/{name}")
+    @GetMapping("/get/{name}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<LabResponseDto> findLaboratory(@RequestParam String name) {
 
@@ -54,7 +56,7 @@ public class LaboratoryController {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/{name}")
+    @PatchMapping("/deactivate/{name}")
     @PreAuthorize("@hospitalSecurity.canDeactivateLab(#labName)")
     public ResponseEntity<String> deactivateLaboratory(@PathVariable String labName){
 
@@ -62,4 +64,23 @@ public class LaboratoryController {
 
         return ResponseEntity.ok(labName + "Laboratory deactivated.");
     }
+
+    @PostMapping("/lab-test/add")
+    @PreAuthorize("@hospitalSecurity.canAddOrRemoveLabTest(#labId, 'ADD_LAB_TEST')")
+    public ResponseEntity<String> addLabTest(@RequestParam UUID labId, @RequestBody CreateLabTestDto request) {
+        
+        String response = laboratoryService.addLabTest(labId, request);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/lab-test/remove")
+    @PreAuthorize("@hospitalSecurity.canAddOrRemoveLabTest(#labTestId, 'REMOVE_LAB_TEST')")
+    public ResponseEntity<String> removeLabTest(@RequestParam UUID labTestId) {
+        
+        String response = laboratoryService.removeLabTest(labTestId);
+        
+        return ResponseEntity.ok(response);
+    }
+    
 }

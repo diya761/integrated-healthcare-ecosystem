@@ -163,4 +163,21 @@ public class HospitalJoinService {
                 "Join request approved successfully. User is now part of hospital.");
     }
 
+    public String rejectJoinRequest(UUID requestId){
+        HospitalJoinRequest pendingRequest = hospitalJoinRequestRepository
+                .findById(requestId)
+                .orElseThrow(() -> new RuntimeException("No such request exists."));
+
+        if (!HospitalJoinRequestStatus.PENDING.equals(pendingRequest.getStatus())) {
+            throw new IllegalStateException(
+                    "This request has already been processed. Current status: " + pendingRequest.getStatus());
+        }
+
+        pendingRequest.setStatus(HospitalJoinRequestStatus.REJECTED);
+
+        hospitalJoinRequestRepository.save(pendingRequest);
+
+        return "Successfully rejected the join request: " + requestId;
+    }
+
 }

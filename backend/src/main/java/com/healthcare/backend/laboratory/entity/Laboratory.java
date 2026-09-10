@@ -36,7 +36,7 @@ public class Laboratory {
     private Boolean active = true;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lab_id", nullable = false)
+    @JoinColumn(name = "hospital_id", nullable = false)
     private Hospital hospital;
 
     @OneToMany(mappedBy = "lab", fetch = FetchType.LAZY, cascade = CascadeType.ALL)

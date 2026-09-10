@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.healthcare.backend.laboratory.entity.LabTest;
 
-public interface LabTestReposistory extends JpaRepository<LabTest, UUID>{
+public interface LabTestRepository extends JpaRepository<LabTest, UUID>{
 
 }

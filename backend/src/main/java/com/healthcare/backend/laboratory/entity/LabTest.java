@@ -33,6 +33,6 @@ public class LabTest {
     private Double price;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lab-id", nullable = false)
+    @JoinColumn(name = "lab_id", nullable = false)
     private Laboratory lab;
 }
