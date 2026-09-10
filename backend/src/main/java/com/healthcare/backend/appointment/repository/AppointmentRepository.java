@@ -20,9 +20,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>{
 
     @Query("""
             SELECT a FROM Appointment a
-            WHERE a.id = :appointmentId AND a.status != 'CANCELLED'
+            WHERE a.id = :appointmentId 
+            AND (a.status != 'CANCELLED' OR a.status != 'COMPLETED') 
             """)
-    Optional<Appointment> findByIdNotCancelled(@Param("appointmentId") UUID appointmentId);
+    Optional<Appointment> findByIdAndNotCancelledOrCompleted(@Param("appointmentId") UUID appointmentId);
+    
+    @Query("""
+            SELECT a FROM Appointment a
+            WHERE a.id = :appointmentId 
+            AND a.status = 'IN_PROGRESS' 
+            """)
+    Optional<Appointment> findByIdAndInProgress(@Param("appointmentId") UUID appointmentId);
 
     List<Appointment> findByDoctor(HospitalUsersIdentity doctor);
 
@@ -59,5 +67,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>{
         Hospital hospital,
         String timeSlot
     );
+
+    List<Appointment> findByPatient(HospitalUsersIdentity patient);
 
 }

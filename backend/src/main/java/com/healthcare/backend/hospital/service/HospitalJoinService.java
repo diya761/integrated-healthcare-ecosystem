@@ -95,8 +95,10 @@ public class HospitalJoinService {
         Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
                 .orElseThrow(() -> new RuntimeException("Target hospital does not exist or is currently inactive."));
 
-        Role role = new Role("ROLE_HOSPITAL_ADMIN");
-        if(request.getRoleName().equalsIgnoreCase("ROLE_HOSPITAL_ADMIN") &&
+
+        Role role = roleRepository.findByNameAndHospitalAndActiveTrue(request.getRoleName(), hospital).orElse(null);
+        if(role != null && 
+            request.getRoleName().equalsIgnoreCase("ROLE_HOSPITAL_ADMIN") &&
             hospitalJoinRepository.existsByRoleAndHospital(role, hospital)){
                 throw new IllegalArgumentException("Only one Hospital Admin can exists per hospital."); 
         }

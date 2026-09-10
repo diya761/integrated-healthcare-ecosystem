@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import com.healthcare.backend.user.entity.Users;
 
 
+
 public interface UserRepository extends JpaRepository<Users, UUID>{
 
     Optional<Users> findByIdAndEnabledTrue(UUID userId);
@@ -26,5 +27,7 @@ public interface UserRepository extends JpaRepository<Users, UUID>{
             WHERE u.email = :email
         """)
     Optional<Users> findByEmailWithIdentities(@Param("email") String email);
+
+    Optional<Users> findByEmailAndEnabledTrue(String email);
 
 }

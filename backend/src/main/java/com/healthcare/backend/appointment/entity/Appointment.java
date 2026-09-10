@@ -10,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import com.healthcare.backend.appointment.enums.AppointmentStatus;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
+import com.healthcare.backend.laborder.entity.LabOrder;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,6 +22,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -63,6 +65,14 @@ public class Appointment {
 
     @CreationTimestamp 
     private LocalDateTime bookedAt;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lab_order_id", nullable = true)
+    private LabOrder labOrder;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lab_order_id", nullable = true)
+    // private Prescription prescription;
 
     @PrePersist 
     protected void onCreate(){

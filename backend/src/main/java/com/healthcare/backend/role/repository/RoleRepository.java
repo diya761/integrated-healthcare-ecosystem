@@ -10,7 +10,7 @@ import com.healthcare.backend.role.entity.Role;
 
 public interface RoleRepository extends JpaRepository<Role, UUID>{
 
-    Optional<Role> findByNameAndActiveTrue(String roleName);
+    List<Role> findByNameAndActiveTrue(String roleName);
 
     Optional<Role> findByIdAndActiveTrue(UUID roleId);
 

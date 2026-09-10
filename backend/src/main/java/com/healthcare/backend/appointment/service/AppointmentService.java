@@ -56,7 +56,7 @@ public class AppointmentService {
         Users patient = userRepository.findById(request.getPatientId())
                 .orElseThrow(() -> new RuntimeException("User not found."));
 
-        Role role = roleRepository.findByNameAndActiveTrue("ROLE_PATIENT")
+        Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
                     .orElseThrow(() -> new RuntimeException("Role not found."));
 
         HospitalUsersIdentity patientHospitalIdentity = hospitalJoinRepository
@@ -174,8 +174,8 @@ public class AppointmentService {
 
     public String cancelAppointment(UUID appointmentId) {
 
-        Appointment appointment = appointmentRepository.findByIdNotCancelled(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Appointment not found."));
+        Appointment appointment = appointmentRepository.findByIdAndNotCancelledOrCompleted(appointmentId)
+                .orElseThrow(() -> new RuntimeException("No such active appointment found."));
 
         appointment.setStatus(AppointmentStatus.CANCELLED);
 
@@ -186,8 +186,8 @@ public class AppointmentService {
 
     public String rescheduleApppointment(UUID appointmentId, RescheduleAppointmentDto request) {
 
-        Appointment appointment = appointmentRepository.findByIdNotCancelled(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Appointment not found."));
+        Appointment appointment = appointmentRepository.findByIdAndNotCancelledOrCompleted(appointmentId)
+                .orElseThrow(() -> new RuntimeException("No such active appointment found."));
 
         if (request.getHospitalId() != null) {
             Hospital hospital = hospitalRepository
@@ -215,8 +215,8 @@ public class AppointmentService {
 
     public String changeStatusOfAppointment(UUID appointmentId, AppointmentStatus status) {
 
-        Appointment appointment = appointmentRepository.findByIdNotCancelled(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Appointment not found."));
+        Appointment appointment = appointmentRepository.findByIdAndNotCancelledOrCompleted(appointmentId)
+                .orElseThrow(() -> new RuntimeException("No such active appointment found."));
 
         appointment.setStatus(status);
 

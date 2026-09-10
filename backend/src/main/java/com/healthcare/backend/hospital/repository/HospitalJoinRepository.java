@@ -21,5 +21,7 @@ public interface HospitalJoinRepository extends JpaRepository<HospitalUsersIdent
 
     Optional<HospitalUsersIdentity> findByUserAndHospitalAndRole(Users user, Hospital hospital, Role role);
 
+    List<HospitalUsersIdentity> findByUserAndRole(Users user, Role role);
+
     boolean existsByRoleAndHospital(Role role, Hospital hospital);
 }

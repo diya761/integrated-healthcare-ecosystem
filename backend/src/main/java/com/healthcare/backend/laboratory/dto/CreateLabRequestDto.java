@@ -1,5 +1,6 @@
 package com.healthcare.backend.laboratory.dto;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -19,4 +20,6 @@ public class CreateLabRequestDto {
 
     @NotNull
     private UUID hospitalId;
+
+    private List<CreateLabTestDto> tests;
 }

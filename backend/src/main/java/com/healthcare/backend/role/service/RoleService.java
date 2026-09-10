@@ -1,6 +1,7 @@
 package com.healthcare.backend.role.service;
 
 import com.healthcare.backend.hospital.entity.Hospital;
+import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.rolepermission.dto.PermissionSetRequestDto;
 import com.healthcare.backend.rolepermission.entity.Permission;
@@ -27,19 +28,24 @@ public class RoleService {
     private RoleRepository roleRepository;
     private PermissionRepository permissionRepository;
 
-    public RoleService(RoleRepository roleRepository, 
-        HospitalRepository hospitalRepository, 
-        RolePermissionService rolePermissionService,
-        PermissionRepository permissionRepository){
+    public RoleService(RoleRepository roleRepository,
+            HospitalRepository hospitalRepository,
+            RolePermissionService rolePermissionService,
+            PermissionRepository permissionRepository) {
         this.roleRepository = roleRepository;
         this.hospitalRepository = hospitalRepository;
         this.rolePermissionService = rolePermissionService;
         this.permissionRepository = permissionRepository;
     }
 
-    public RoleResponseDto createRole(AddRoleDto request){
+    public RoleResponseDto createRole(AddRoleDto request) {
 
-        if(roleRepository.findByNameAndActiveTrue(request.getName()).isPresent()){
+        Hospital hospital = hospitalRepository
+                .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
+                .orElseThrow(() -> new RuntimeException("No such active hospital exists."));
+
+
+        if (roleRepository.findByNameAndHospitalAndActiveTrue(request.getName(), hospital).isPresent()) {
             throw new RuntimeException("Duplicate role cannot be created.");
         }
 
@@ -50,11 +56,10 @@ public class RoleService {
         roleResponseDto.setId(role.getId());
         roleResponseDto.setName(role.getName());
 
-        if(request.getHospitalId() != null){
+        if (request.getHospitalId() != null) {
             role.setHospital(hospitalRepository
-                .findById(request.getHospitalId())
-                .orElseThrow(()->
-                    new RuntimeException("Hospital doesn't exist.")));
+                    .findById(request.getHospitalId())
+                    .orElseThrow(() -> new RuntimeException("Hospital doesn't exist.")));
 
             roleResponseDto.setHospitalId(role.getHospital().getId());
             roleResponseDto.setHospitalName(role.getHospital().getName());
@@ -65,8 +70,7 @@ public class RoleService {
         return roleResponseDto;
     }
 
-
-    public void createDefaultRolesForHospital(Hospital hospital){
+    public void createDefaultRolesForHospital(Hospital hospital) {
         // Add role HospitalAdmin and its permissions to every hospital when created
         Role roleAdmin = new Role();
         roleAdmin.setName("ROLE_HOSPITAL_ADMIN");
@@ -75,56 +79,51 @@ public class RoleService {
         roleRepository.save(roleAdmin);
 
         List<String> adminPermissions = new ArrayList<>(List.of(
-            "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS" ,"ADD_ROLE",
-            "SET_ROLE_PERMISSIONS", "CREATE_DEPARTMENT", "DEACTIVATE_DEPARTMENT", 
-            "CREATE_LABORATORY", "DEACTIVATE_LABORATORY", "DEACTIVATE_ROLE", 
-            "VIEW_PERMISSIONS_OF_A_ROLE", "SET_ROLE_PERMISSION", "DELETE_ROLE_PERMISSION",
-            "VIEW_ROLES_PERMISSIONS", "VIEW_ALL_USERS")
-        );
+                "APPROVE_HOSPITAL_JOIN_REQUEST", "UPDATE_HOSPITAL_DETAILS", "ADD_ROLE",
+                "SET_ROLE_PERMISSIONS", "CREATE_DEPARTMENT", "DEACTIVATE_DEPARTMENT",
+                "CREATE_LABORATORY", "DEACTIVATE_LABORATORY", "DEACTIVATE_ROLE",
+                "VIEW_PERMISSIONS_OF_A_ROLE", "SET_ROLE_PERMISSION", "DELETE_ROLE_PERMISSION",
+                "VIEW_ROLES_PERMISSIONS", "VIEW_ALL_USERS"));
         UUID permissionId = null;
 
-        for(String permission: adminPermissions){
+        for (String permission : adminPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
-            if(p == null){
+            if (p == null) {
                 Permission newPermission = new Permission(permission, null);
                 permissionRepository.save(newPermission);
                 permissionId = newPermission.getId();
-            }
-            else{
+            } else {
                 permissionId = p.getId();
             }
-            
+
             PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
                     roleAdmin.getId(),
-                    permissionId
-            );
+                    permissionId);
             rolePermissionService.setPermissions(setPermission);
         }
-        
-         
+
         // Add role Patient to every hospital when created
         Role rolePatient = new Role();
         rolePatient.setName("ROLE_PATIENT");
         rolePatient.setHospital(hospital);
         roleRepository.save(rolePatient);
         List<String> patientPermissions = new ArrayList<>(List.of(
-            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "BOOK_APPOINTMENTS",
-            "CANCEL_DOCTOR_APPOINTMENTS"));
-        
-        for(String permission: patientPermissions){
+                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "BOOK_APPOINTMENTS",
+                "CANCEL_DOCTOR_APPOINTMENTS", "CANCEL_LAB_ORDER_ITEM", 
+                "VIEW_LAB_ORDER_ITEM", "VIEW_LAB_ORDER", "VIEW_EHR"));
+
+        for (String permission : patientPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
-            if(p == null){
+            if (p == null) {
                 Permission newPermission = new Permission(permission, null);
                 permissionRepository.save(newPermission);
                 permissionId = newPermission.getId();
-            }
-            else{
+            } else {
                 permissionId = p.getId();
             }
             PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
                     rolePatient.getId(),
-                    permissionId
-            );
+                    permissionId);
             rolePermissionService.setPermissions(setPermission);
         }
 
@@ -135,23 +134,23 @@ public class RoleService {
 
         roleRepository.save(roleDoctor);
         List<String> doctorPermissions = new ArrayList<>(List.of(
-            "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
-            "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
-        
-        for(String permission: doctorPermissions){
+                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
+                "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS",
+                "CANCEL_LAB_ORDER_ITEM", "VIEW_LAB_ORDER_ITEM", "CREATE_LAB_ORDER",
+                "VIEW_LAB_ORDER", "CREATE_EHR", "VIEW_EHR"));
+
+        for (String permission : doctorPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
-            if(p == null){
+            if (p == null) {
                 Permission newPermission = new Permission(permission, null);
                 permissionRepository.save(newPermission);
                 permissionId = newPermission.getId();
-            }
-            else{
+            } else {
                 permissionId = p.getId();
             }
             PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
                     roleDoctor.getId(),
-                    permissionId
-            );
+                    permissionId);
             rolePermissionService.setPermissions(setPermission);
         }
 
@@ -162,43 +161,66 @@ public class RoleService {
 
         roleRepository.save(roleReceptionist);
         List<String> receptionistPermissions = new ArrayList<>(List.of(
-            "VIEW_DOCTOR_APPOINTMENTS", "VIEW_HOSPITAL_APPOINTMENTS",
-            "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
-        
-        for(String permission: receptionistPermissions){
+                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS", "VIEW_HOSPITAL_APPOINTMENTS",
+                "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
+
+        for (String permission : receptionistPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
-            if(p == null){
+            if (p == null) {
                 Permission newPermission = new Permission(permission, null);
                 permissionRepository.save(newPermission);
                 permissionId = newPermission.getId();
-            }
-            else{
+            } else {
                 permissionId = p.getId();
             }
             PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
                     roleReceptionist.getId(),
-                    permissionId
-            );
+                    permissionId);
+            rolePermissionService.setPermissions(setPermission);
+        }
+
+        // Add role LabStaff to every hospital when created
+        Role roleLabStaff = new Role();
+        roleLabStaff.setName("ROLE_LAB_STAFF");
+        roleLabStaff.setHospital(hospital);
+
+        roleRepository.save(roleLabStaff);
+        List<String> labStaffPermissions = new ArrayList<>(List.of(
+                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "CREATE_LAB_ORDER", "VIEW_LAB_ORDER",
+                "VIEW_ALL_LAB_ORDERS", "VIEW_LAB_ORDER_ITEM", "MARK_IN_PROGRESS_LAB_ORDER",
+                "CANCEL_LAB_ORDER_ITEM", "ADD_LAB_ORDER_ITEM_RESULTS"));
+
+        for (String permission : labStaffPermissions) {
+            Permission p = permissionRepository.findByName(permission).orElse(null);
+            if (p == null) {
+                Permission newPermission = new Permission(permission, null);
+                permissionRepository.save(newPermission);
+                permissionId = newPermission.getId();
+            } else {
+                permissionId = p.getId();
+            }
+            PermissionSetRequestDto setPermission = new PermissionSetRequestDto(
+                    roleLabStaff.getId(),
+                    permissionId);
             rolePermissionService.setPermissions(setPermission);
         }
     }
 
-    
-    public List<String> viewPermissions(UUID id){
+    public List<String> viewPermissions(UUID id) {
         Role role = roleRepository.findByIdAndActiveTrue(id)
-                    .orElseThrow(() -> new RuntimeException("No such active role exists."));
+                .orElseThrow(() -> new RuntimeException("No such active role exists."));
 
         List<RolePermission> permissions = role.getRolePermissions();
 
         return permissions.stream()
-                            .map(permission -> permission.getPermission().getName())
-                            .toList();
+                .map(permission -> permission.getPermission().getName())
+                .toList();
     }
 
-    public void deactivateRole(UUID id){
+    public void deactivateRole(UUID id) {
         Role role = roleRepository.findByIdAndActiveTrue(id)
-                    .orElseThrow(() -> new RuntimeException("No such active role exists."));
-        
+                .orElseThrow(() -> new RuntimeException("No such active role exists."));
+
         role.setActive(false);
         roleRepository.save(role);
     }

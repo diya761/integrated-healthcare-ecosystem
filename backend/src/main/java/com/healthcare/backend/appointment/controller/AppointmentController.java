@@ -28,7 +28,8 @@ public class AppointmentController {
 
     private AppointmentService appointmentService;
 
-    public AppointmentController(AppointmentService appointmentService) {
+    public AppointmentController(AppointmentService appointmentService) 
+    {
         this.appointmentService = appointmentService;
     }
 
