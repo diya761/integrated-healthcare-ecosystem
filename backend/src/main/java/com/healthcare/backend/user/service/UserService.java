@@ -4,7 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.auth.dto.RegisterRequestDto;
@@ -149,5 +153,29 @@ public class UserService {
         }
 
         return response;
+    }
+
+    public Users fetchCurrentUser(){
+        // Extract the currently authenticated user session
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null) {
+            throw new AccessDeniedException("Unauthenticated access attempt.");
+        }
+
+        // Extract the verified email from the stateless JWT Principal
+        String currentSessionUserEmail;
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            currentSessionUserEmail = jwt.getSubject();
+        } else {
+            throw new AccessDeniedException("Invalid authentication principal type.");
+        }
+
+        
+        // Fetch user context by their email
+        Users currentUser = userRepository.findByEmailWithIdentities(currentSessionUserEmail)
+                .orElseThrow(() -> new AccessDeniedException("No matching database user profile found."));
+
+        return currentUser;
     }
 }

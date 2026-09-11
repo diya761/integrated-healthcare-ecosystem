@@ -12,6 +12,7 @@ import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.hospital.enums.HospitalJoinRequestStatus;
 import com.healthcare.backend.laboratory.entity.Laboratory;
+import com.healthcare.backend.pharmacy.entity.Pharmacy;
 
 @Getter
 @Setter
@@ -37,12 +38,16 @@ public class HospitalJoinRequest {
     private String requestedRoleName;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "department_id")
+    @JoinColumn(name = "department_id", nullable = true)
     private Department department;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lab_id")
+    @JoinColumn(name = "lab_id", nullable = true)
     private Laboratory lab;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pharmacy_id", nullable = true)
+    private Pharmacy pharmacy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)

@@ -133,8 +133,7 @@ public class LaboratoryService {
         lab.getTests().remove(test);
         laboratoryRepository.save(lab);
 
-        test.setLab(null);
-        labTestRepository.save(test);
+        labTestRepository.delete(test);
 
         return "Lab Test removed successfuly";
     }

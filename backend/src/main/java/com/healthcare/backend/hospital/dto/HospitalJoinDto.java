@@ -24,4 +24,6 @@ public class HospitalJoinDto {
     private String departmentName;
 
     private String labName;
+
+    private String pharmacyName;
 }

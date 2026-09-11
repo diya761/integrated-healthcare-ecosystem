@@ -1,0 +1,164 @@
+package com.healthcare.backend.pharmacy.service;
+
+import com.healthcare.backend.medicine.repository.MedicineRepository;
+import com.healthcare.backend.pharmacy.repository.PharmacyInventoryItemRepository;
+import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
+import com.healthcare.backend.medicine.entity.Medicine;
+import com.healthcare.backend.pharmacy.dto.EditPharmacyInventoryItemRequestDto;
+import com.healthcare.backend.pharmacy.dto.InventoryItemResponseDto;
+import com.healthcare.backend.pharmacy.dto.PharmacyInventoryItemRequestDto;
+import com.healthcare.backend.pharmacy.dto.PharmacyInventoryResponseDto;
+import com.healthcare.backend.pharmacy.entity.Pharmacy;
+import com.healthcare.backend.pharmacy.entity.PharmacyInventory;
+import com.healthcare.backend.pharmacy.entity.PharmacyInventoryItem;
+import com.healthcare.backend.pharmacy.repository.PharmacyInventoryRepository;
+
+@Service
+public class PharmacyInventoryService {
+
+        private final PharmacyInventoryItemRepository pharmacyInventoryItemRepository;
+        private final MedicineRepository medicineRepository;
+        private final PharmacyRepository pharmacyRepository;
+        private PharmacyInventoryRepository pharmacyInventoryRepository;
+
+        public PharmacyInventoryService(
+                        PharmacyInventoryRepository pharmacyInventoryRepository,
+                        PharmacyRepository pharmacyRepository,
+                        MedicineRepository medicineRepository,
+                        PharmacyInventoryItemRepository pharmacyInventoryItemRepository) {
+                this.pharmacyInventoryRepository = pharmacyInventoryRepository;
+                this.pharmacyRepository = pharmacyRepository;
+                this.medicineRepository = medicineRepository;
+                this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
+        }
+
+        public InventoryItemResponseDto addInventoryItem(
+                        UUID pharmacyId,
+                        PharmacyInventoryItemRequestDto request) {
+
+                
+                Pharmacy pharmacy = pharmacyRepository.findByIdAndActiveTrue(pharmacyId)
+                                .orElseThrow(() -> new RuntimeException("No such pharmacy exists."));
+                System.out.println(pharmacy.getName());
+                PharmacyInventory inventory = pharmacyInventoryRepository.findByPharmacy(pharmacy)
+                                .orElseThrow(() -> new RuntimeException("No such pharmacy inventory exists."));
+                System.out.println(inventory.getId());
+                Medicine medicine = medicineRepository.findById(request.getMedicineId())
+                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+
+                PharmacyInventoryItem item = new PharmacyInventoryItem();
+                item.setPharmacyInventory(inventory);
+                item.setMedicine(medicine);
+                item.setStockQuantity(request.getStockQuantity());
+                item.setUnitPrice(request.getUnitPrice());
+                item.setRestockIndicatorLevel(request.getRestockIndicatorLevel());
+                item.setLastRestockedDate(request.getLastRestockedDate());
+                item.setShelfLocation(request.getShelfLocation());
+
+                PharmacyInventoryItem savedItem = pharmacyInventoryItemRepository.save(item);
+
+                inventory.getItems().add(savedItem);
+
+                return new InventoryItemResponseDto(
+                                savedItem.getId(),
+                                savedItem.getPharmacyInventory().getPharmacy().getName(),
+                                savedItem.getMedicine().getGenericName(),
+                                savedItem.getStockQuantity(),
+                                savedItem.getRestockIndicatorLevel(),
+                                savedItem.getShelfLocation(),
+                                savedItem.getUnitPrice(),
+                                savedItem.getLastRestockedDate());
+
+        }
+
+        public String removeInventoryItem(UUID itemId) {
+
+                PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
+                                .orElseThrow(() -> new RuntimeException("No such inventory item exists."));
+
+                PharmacyInventory inventory = item.getPharmacyInventory();
+
+                inventory.getItems().remove(item);
+
+                pharmacyInventoryRepository.save(inventory);
+
+                pharmacyInventoryItemRepository.delete(item);
+
+                return "Item removed successfully from inventory";
+        }
+
+        public PharmacyInventoryResponseDto viewInventory(UUID pharmacyId) {
+                Pharmacy pharmacy = pharmacyRepository.findByIdAndActiveTrue(pharmacyId)
+                                .orElseThrow(() -> new RuntimeException("No such pharmacy exists."));
+
+                PharmacyInventory inventory = pharmacyInventoryRepository.findByPharmacy(pharmacy)
+                                .orElseThrow(() -> new RuntimeException("No such pharmacy inventory exists."));
+
+                return new PharmacyInventoryResponseDto(
+                                inventory.getPharmacy().getName(),
+                                inventory.getPharmacy().getHospital().getName(),
+                                inventory.getItems().stream().map(item -> new InventoryItemResponseDto(
+                                                item.getId(),
+                                                inventory.getPharmacy().getName(),
+                                                item.getMedicine().getGenericName(),
+                                                item.getStockQuantity(),
+                                                item.getRestockIndicatorLevel(),
+                                                item.getShelfLocation(),
+                                                item.getUnitPrice(),
+                                                item.getLastRestockedDate())).toList());
+        }
+
+        public InventoryItemResponseDto editInventoryItem(UUID itemId, 
+                EditPharmacyInventoryItemRequestDto request){
+
+                PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
+                                .orElseThrow(() -> new RuntimeException("No such inventory item exists."));
+
+                Medicine medicine = medicineRepository.findById(request.getMedicineId())
+                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+
+                item.setMedicine(medicine);
+                item.setUnitPrice(request.getUnitPrice());
+                item.setRestockIndicatorLevel(request.getRestockIndicatorLevel());
+                item.setShelfLocation(request.getShelfLocation());
+
+                PharmacyInventoryItem savedItem = pharmacyInventoryItemRepository.save(item);
+                
+                return new InventoryItemResponseDto(
+                                savedItem.getId(),
+                                savedItem.getPharmacyInventory().getPharmacy().getName(),
+                                savedItem.getMedicine().getGenericName(),
+                                savedItem.getStockQuantity(),
+                                savedItem.getRestockIndicatorLevel(),
+                                savedItem.getShelfLocation(),
+                                savedItem.getUnitPrice(),
+                                savedItem.getLastRestockedDate());
+
+        }
+
+        public InventoryItemResponseDto restockInventoryItem(UUID itemId, Long stockQuantity){
+                PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
+                                .orElseThrow(() -> new RuntimeException("No such inventory item exists."));
+
+                item.setStockQuantity(stockQuantity);
+                item.setLastRestockedDate(LocalDate.now());
+
+                PharmacyInventoryItem savedItem = pharmacyInventoryItemRepository.save(item);
+                
+                return new InventoryItemResponseDto(
+                                savedItem.getId(),
+                                savedItem.getPharmacyInventory().getPharmacy().getName(),
+                                savedItem.getMedicine().getGenericName(),
+                                savedItem.getStockQuantity(),
+                                savedItem.getRestockIndicatorLevel(),
+                                savedItem.getShelfLocation(),
+                                savedItem.getUnitPrice(),
+                                savedItem.getLastRestockedDate());
+        }
+}
