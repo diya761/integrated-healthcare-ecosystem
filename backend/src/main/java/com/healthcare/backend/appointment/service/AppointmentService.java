@@ -53,7 +53,7 @@ public class AppointmentService {
                 .findById(request.getDoctorId())
                 .orElseThrow(() -> new RuntimeException("No such doctor exists."));
 
-        Users patient = userRepository.findById(request.getPatientId())
+        Users patient = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
                 .orElseThrow(() -> new RuntimeException("User not found."));
 
         Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)

@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.department.entity.Department;
@@ -60,14 +59,11 @@ public class HospitalJoinService {
     public void joinHospitalRequest(HospitalJoinDto request) {
 
         Users currentUser = userService.fetchCurrentUser();
-
-        UUID currentSessionUserId = currentUser.getId();
-
-        // Ensure that the user profile creating the request matches the request target
-        if (!currentSessionUserId.equals(request.getUserId())) {
-            throw new AccessDeniedException(
-                    "You cannot submit a join request for a different user account.");
+        if(currentUser == null){
+            throw new RuntimeException("No authenticated user found.");
         }
+
+        UUID currentUserId = currentUser.getId();
 
         if (request.getHospitalId() == null) {
             throw new IllegalArgumentException("Target hospital context is required.");
@@ -75,7 +71,7 @@ public class HospitalJoinService {
 
         // Prevent duplicate applications
         boolean alreadyApplied = hospitalJoinRequestRepository.existsByHospitalIdAndUserIdAndStatus(
-                request.getHospitalId(), currentSessionUserId, HospitalJoinRequestStatus.PENDING);
+                request.getHospitalId(), currentUserId, HospitalJoinRequestStatus.PENDING);
         if (alreadyApplied) {
             throw new IllegalStateException("An active application request is already pending for this hospital.");
         }
@@ -84,6 +80,7 @@ public class HospitalJoinService {
         Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
                 .orElseThrow(() -> new RuntimeException("Target hospital does not exist or is currently inactive."));
 
+        // Ensuring only one hospital admin exists per hospital
         Role role = roleRepository.findByNameAndHospitalAndActiveTrue(request.getRoleName(), hospital).orElse(null);
         if (role != null &&
                 request.getRoleName().equalsIgnoreCase("ROLE_HOSPITAL_ADMIN") &&
@@ -116,7 +113,7 @@ public class HospitalJoinService {
         }
 
         hospitalJoinRequestRepository.save(joinRequest);
-        System.out.println(">>> [SUCCESS] Request saved to database successfully.");
+        System.out.println("[SUCCESS] Request saved to database successfully.");
     }
 
     public HospitalJoinResponseDto joinHospital(UUID requestId) {
@@ -127,6 +124,9 @@ public class HospitalJoinService {
 
 
         Users currentUser = userService.fetchCurrentUser();
+        if(currentUser == null){
+            throw new RuntimeException("No authenticated user found.");
+        }
         
         boolean isSuperAdmin = false;
 
@@ -199,6 +199,9 @@ public class HospitalJoinService {
     public List<HospitalJoinRequestViewDto> viewRequests(HospitalJoinRequestStatus status, UUID hospitalId) {
 
         Users currentUser = userService.fetchCurrentUser();
+        if(currentUser == null){
+            throw new RuntimeException("No authenticated user found.");
+        }
         
         boolean filterByHospital = false;
 

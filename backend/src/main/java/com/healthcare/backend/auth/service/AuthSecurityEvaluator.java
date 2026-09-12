@@ -3,17 +3,20 @@ package com.healthcare.backend.auth.service;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.pharmacy.repository.PharmacyInventoryItemRepository;
 import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
+import com.healthcare.backend.prescription.entity.Prescription;
+import com.healthcare.backend.prescription.entity.PrescriptionItem;
+import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
+import com.healthcare.backend.prescription.repository.PrescriptionRepository;
 import com.healthcare.backend.rolepermission.entity.RolePermission;
 import com.healthcare.backend.rolepermission.repository.RolePermissionRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
+import com.healthcare.backend.user.service.UserService;
+
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
 import com.healthcare.backend.appointment.entity.Appointment;
@@ -39,6 +42,9 @@ import com.healthcare.backend.role.repository.RoleRepository;
 @Component("hospitalSecurity")
 public class AuthSecurityEvaluator {
 
+    private final PrescriptionItemRepository prescriptionItemRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final UserService userService;
     private final PharmacyInventoryItemRepository pharmacyInventoryItemRepository;
     private final PharmacyRepository pharmacyRepository;
     private final LabTestRepository labTestRepository;
@@ -65,7 +71,8 @@ public class AuthSecurityEvaluator {
             LabOrderRepository labOrderRepository,
             LabOrderItemRepository labOrderItemRepository,
             LabTestRepository labTestRepository, PharmacyRepository pharmacyRepository,
-            PharmacyInventoryItemRepository pharmacyInventoryItemRepository) {
+            PharmacyInventoryItemRepository pharmacyInventoryItemRepository, UserService userService,
+            PrescriptionRepository prescriptionRepository, PrescriptionItemRepository prescriptionItemRepository) {
         this.hospitalJoinRequestRepository = hospitalJoinRequestRepository;
         this.rolePermissionRepository = rolePermissionRepository;
         this.departmentRepository = departmentRepository;
@@ -79,31 +86,22 @@ public class AuthSecurityEvaluator {
         this.labTestRepository = labTestRepository;
         this.pharmacyRepository = pharmacyRepository;
         this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
+        this.userService = userService;
+        this.prescriptionRepository = prescriptionRepository;
+        this.prescriptionItemRepository = prescriptionItemRepository;
     }
 
     // check if the logged-in user has targetPermission within the hospital with
     // hospitalId
     public boolean hasHospitalPermission(String hospitalId, String targetPermission) {
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
+        
+        Users user = userService.fetchCurrentUser();
 
         try {
             UUID targetHospitalId = UUID.fromString(hospitalId);
 
             return rolePermissionRepository.hasHospitalPermission(
-                    userEmail, targetHospitalId, targetPermission);
+                    user.getEmail(), targetHospitalId, targetPermission);
 
         } catch (IllegalArgumentException e) {
             return false;
@@ -180,24 +178,9 @@ public class AuthSecurityEvaluator {
             return false;
         }
 
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
-
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
-
+            Users user = userService.fetchCurrentUser();
+            
             if (user == null) {
                 return false;
             }
@@ -230,23 +213,8 @@ public class AuthSecurityEvaluator {
                 .findById(doctorId)
                 .orElseThrow(() -> new RuntimeException("No such doctor exists."));
 
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
-
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
+            Users user = userService.fetchCurrentUser();
 
             if (user == null) {
                 return false;
@@ -257,8 +225,6 @@ public class AuthSecurityEvaluator {
             if (identities == null || identities.isEmpty()) {
                 return false;
             }
-
-            System.out.println(user.getId().equals(requestDoctor.getUser().getId()));
 
             return identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
@@ -285,23 +251,8 @@ public class AuthSecurityEvaluator {
 
     public boolean canCreateEhr(UUID appointmentId) {
 
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
-
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
+            Users user = userService.fetchCurrentUser();
 
             if (user == null) {
                 return false;
@@ -316,8 +267,8 @@ public class AuthSecurityEvaluator {
                     System.out.println("Appointment not yet started.");
                     return false;
                 }
-                UUID doctorId = appointment.getDoctor().getId();
-                System.out.println(appointment.getDoctor().getUser().getEmail());
+                UUID doctorId = appointment.getDoctor().getUser().getId();
+
                 String appointmentHospitalId = appointment.getHospital().getId().toString();
 
                 System.out.println(appointmentHospitalId);
@@ -346,23 +297,9 @@ public class AuthSecurityEvaluator {
     }
 
     public boolean canViewEhr(UUID patientId) {
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
 
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
+            Users user = userService.fetchCurrentUser();
 
             if (user == null) {
                 return false;
@@ -394,23 +331,8 @@ public class AuthSecurityEvaluator {
         if (labOrder == null)
             return false;
 
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
-
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
+            Users user = userService.fetchCurrentUser();
 
             if (user == null) {
                 return false;
@@ -447,23 +369,8 @@ public class AuthSecurityEvaluator {
         if (item == null)
             return false;
 
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
-
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
+            Users user = userService.fetchCurrentUser();
 
             if (user == null) {
                 return false;
@@ -501,23 +408,8 @@ public class AuthSecurityEvaluator {
         if (item == null)
             return false;
 
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
-
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
+            Users user = userService.fetchCurrentUser();
 
             if (user == null) {
                 return false;
@@ -594,25 +486,10 @@ public class AuthSecurityEvaluator {
 
     }
 
-    public boolean isMedicineHead(){
-
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
+    public boolean isMedicineHead() {
 
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
+            Users user = userService.fetchCurrentUser();
 
             if (user == null) {
                 return false;
@@ -626,35 +503,18 @@ public class AuthSecurityEvaluator {
 
             return identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
-                            permission -> ((
-                                    permission.getRole().getName().equals("ROLE_MEDICINE_HEAD")))));
+                            permission -> ((permission.getRole().getName().equals("ROLE_MEDICINE_HEAD")))));
 
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
-
-        public boolean isPharmacyManager(){
-
-        Authentication authentication = SecurityContextHolder
-                .getContext().getAuthentication();
-
-        if (authentication == null) {
-            return false;
-        }
-
-        // Extract the verified user's email out of the JWT Principal wrapper
-        String userEmail;
-        if (authentication.getPrincipal() instanceof Jwt jwt) {
-            userEmail = jwt.getSubject();
-        } else {
-            return false;
-        }
+    public boolean isPharmacyManager() {
 
         try {
-            Users user = userRepository.findByEmailWithIdentities(userEmail).orElse(null);
-
+            Users user = userService.fetchCurrentUser();
+            
             if (user == null) {
                 return false;
             }
@@ -667,12 +527,148 @@ public class AuthSecurityEvaluator {
 
             return identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
-                            permission -> ((
-                                    permission.getRole().getName().equals("ROLE_PHARMACY_MANAGER")))));
+                            permission -> ((permission.getRole().getName().equals("ROLE_PHARMACY_MANAGER")))));
 
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
+    public boolean canAddPrescription(UUID appointmentId, String targetPermission) {
+
+        Appointment appointment = appointmentRepository.findByIdAndInProgress(appointmentId).orElse(null);
+        System.out.println(appointment);
+        if (appointment == null)
+            return false;
+
+        UUID doctorId = appointment.getDoctor().getUser().getId();
+        System.out.println(doctorId);
+        Users currentUser = userService.fetchCurrentUser();
+        System.out.println(currentUser.getId());
+        List<HospitalUsersIdentity> identities = currentUser.getIdentities();
+
+        if (identities == null || identities.isEmpty()) {
+            return false;
+        }
+
+        try {
+            return (doctorId.equals(currentUser.getId()) &&
+                    identities.stream().anyMatch(identity -> identity.getRole().getName().equals("ROLE_DOCTOR")
+                            && hasHospitalPermission(appointment.getHospital().getId().toString(), targetPermission)));
+
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public boolean hasPrescriptionPermission(UUID id, String targetPermission) {
+
+        Users currentUser = userService.fetchCurrentUser();
+
+        List<HospitalUsersIdentity> identities = currentUser.getIdentities();
+
+        if (identities == null || identities.isEmpty()) {
+            return false;
+        }
+
+        if (targetPermission.equals("ADD_PRESCRIPTION_ITEM")) {
+
+            Prescription prescription = prescriptionRepository.findById(id).orElse(null);
+
+            if (prescription == null)
+                return false;
+
+            UUID doctorId = prescription.getAppointment().getDoctor().getUser().getId();
+
+            try {
+                return (doctorId.equals(currentUser.getId()) &&
+                        identities.stream().anyMatch(identity -> identity.getRole().getName().equals("ROLE_DOCTOR")
+                                && hasHospitalPermission(prescription.getAppointment().getHospital().getId().toString(),
+                                        targetPermission)));
+
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+
+        } else {
+            PrescriptionItem item = prescriptionItemRepository.findById(id).orElse(null);
+
+            if (item == null)
+                return false;
+
+            UUID doctorId = item.getPrescription().getAppointment().getDoctor().getUser().getId();
+
+            try {
+                return (doctorId.equals(currentUser.getId()) &&
+                        identities.stream().anyMatch(identity -> identity.getRole().getName().equals("ROLE_DOCTOR")
+                                && hasHospitalPermission(
+                                        item.getPrescription().getAppointment().getHospital().getId().toString(),
+                                        targetPermission)));
+
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+        }
+    }
+
+    public boolean viewPrescription(UUID id, String targetPermission) {
+
+        Users currentUser = userService.fetchCurrentUser();
+
+        List<HospitalUsersIdentity> identities = currentUser.getIdentities();
+
+        if (identities == null || identities.isEmpty()) {
+            return false;
+        }
+
+        if (targetPermission.endsWith("PRESCRIPTION")) {
+
+            Prescription prescription = prescriptionRepository.findById(id).orElse(null);
+
+            if (prescription == null)
+                return false;
+
+            UUID doctorId = prescription.getAppointment().getDoctor().getUser().getId();
+            UUID patientId = prescription.getAppointment().getPatient().getUser().getId();
+
+            try {
+                return identities.stream().anyMatch(identity -> 
+                        ((identity.getRole().getName().equals("ROLE_DOCTOR") &&
+                                doctorId.equals(currentUser.getId())) ||
+                        (identity.getRole().getName().equals("ROLE_PATIENT") &&
+                                patientId.equals(currentUser.getId())) ||
+                        (identity.getRole().getName().equals("ROLE_PHARMACY_MANAGER")) ||
+                        (identity.getRole().getName().equals("ROLE_PHARMACY_STAFF")))
+                        && hasHospitalPermission(prescription.getAppointment().getHospital().getId().toString(),
+                                targetPermission));
+
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+        }else{
+
+            PrescriptionItem item = prescriptionItemRepository.findById(id).orElse(null);
+
+            if (item == null)
+                return false;
+
+            UUID doctorId = item.getPrescription().getAppointment().getDoctor().getUser().getId();
+            UUID patientId = item.getPrescription().getAppointment().getPatient().getUser().getId();
+
+            try {
+                return identities.stream().anyMatch(identity -> 
+                        ((identity.getRole().getName().equals("ROLE_DOCTOR") &&
+                                doctorId.equals(currentUser.getId())) ||
+                        (identity.getRole().getName().equals("ROLE_PATIENT") &&
+                                patientId.equals(currentUser.getId())) ||
+                        (identity.getRole().getName().equals("ROLE_PHARMACY_MANAGER")) ||
+                        (identity.getRole().getName().equals("ROLE_PHARMACY_STAFF")))
+                        && hasHospitalPermission(item.getPrescription().getAppointment().getHospital().getId().toString(),
+                                targetPermission));
+
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+        }
+    }
 }

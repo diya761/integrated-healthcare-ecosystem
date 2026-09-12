@@ -34,11 +34,11 @@ public class UserService {
     private HospitalJoinRepository hospitalJoinRepository;
     private HospitalRepository hospitalRepository;
 
-    public UserService(UserRepository userRepository, 
-        UserProfileRepository userProfileRepository, 
-        PasswordEncoder passwordEncoder,
-        HospitalJoinRepository hospitalJoinRepository,
-        HospitalRepository hospitalRepository){
+    public UserService(UserRepository userRepository,
+            UserProfileRepository userProfileRepository,
+            PasswordEncoder passwordEncoder,
+            HospitalJoinRepository hospitalJoinRepository,
+            HospitalRepository hospitalRepository) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.passwordEncoder = passwordEncoder;
@@ -46,16 +46,15 @@ public class UserService {
         this.hospitalRepository = hospitalRepository;
     }
 
-    public RegisterResponseDto registerUser(RegisterRequestDto request){
+    public RegisterResponseDto registerUser(RegisterRequestDto request) {
 
-        if(userRepository.findByEmail(request.getEmail()).isPresent()){
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new RuntimeException("Account already exists with this email.");
         }
 
         Users user = new Users(
-            request.getEmail(),
-            passwordEncoder.encode(request.getPassword())
-        );
+                request.getEmail(),
+                passwordEncoder.encode(request.getPassword()));
 
         UserProfile profile = new UserProfile();
         profile.setFirstName(request.getFirstName());
@@ -66,19 +65,18 @@ public class UserService {
 
         userRepository.save(user);
         userProfileRepository.save(profile);
-        
 
         return new RegisterResponseDto("User registered successfully with userId: " + user.getId());
 
     }
 
-    public String updateUserProfile(UUID userId, UpdateUserRequestDto request){
+    public String updateUserProfile(UUID userId, UpdateUserRequestDto request) {
 
         Users user = userRepository.findById(userId)
-                            .orElseThrow(() -> new RuntimeException("User doest not exist."));
+                .orElseThrow(() -> new RuntimeException("User doest not exist."));
 
         UserProfile profile = userProfileRepository.findByUser(user)
-                                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
+                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
 
         profile.setFirstName(request.getFirstName());
         profile.setLastName(request.getLastName());
@@ -93,22 +91,22 @@ public class UserService {
         return "User Profile Updated Successfully";
     }
 
-    public UserProfile viewProfile(UUID userId){
+    public UserProfile viewProfile(UUID userId) {
         Users user = userRepository.findById(userId)
-                            .orElseThrow(() -> new RuntimeException("User doest not exist."));
+                .orElseThrow(() -> new RuntimeException("User doest not exist."));
 
         UserProfile profile = userProfileRepository.findByUser(user)
-                                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
+                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
 
         return profile;
     }
 
-    public void deactivateUser(UUID userId){
+    public void deactivateUser(UUID userId) {
         Users user = userRepository.findById(userId)
-                            .orElseThrow(() -> new RuntimeException("User doest not exist."));
+                .orElseThrow(() -> new RuntimeException("User doest not exist."));
 
         UserProfile profile = userProfileRepository.findByUser(user)
-                                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
+                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
 
         profile.setActive(false);
         userProfileRepository.save(profile);
@@ -117,45 +115,40 @@ public class UserService {
         userRepository.save(user);
     }
 
-    public List<UserResponseDto> viewAllHospitalUsers(UUID hospitalId){
+    public List<UserResponseDto> viewAllHospitalUsers(UUID hospitalId) {
         Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                            .orElseThrow(() -> 
-                            new RuntimeException("Hospital does not exist."));
-        
+                .orElseThrow(() -> new RuntimeException("Hospital does not exist."));
+
         List<HospitalUsersIdentity> identities = hospitalJoinRepository.findByHospital(hospital);
 
         List<Users> users = identities.stream().map(
-                            identity ->
-                            userRepository.findByIdAndEnabledTrue(identity.getUser().getId()).orElseThrow(() -> 
-                                new RuntimeException("User not found"))  
-                        )
-                        .toList();
-        if(users.isEmpty()){
+                identity -> userRepository.findByIdAndEnabledTrue(identity.getUser().getId())
+                        .orElseThrow(() -> new RuntimeException("User not found")))
+                .toList();
+        if (users.isEmpty()) {
             throw new RuntimeException("No user exists in this hospital.");
         }
 
         List<UserProfile> profiles = users.stream().map(
-                                    user -> 
-                                    userProfileRepository.findByUser(user).orElseThrow(() -> new RuntimeException("Profile not available for this user."))
-                                )
-                                .toList();
+                user -> userProfileRepository.findByUser(user)
+                        .orElseThrow(() -> new RuntimeException("Profile not available for this user.")))
+                .toList();
 
         List<UserResponseDto> response = new ArrayList<>();
-        for(UserProfile profile : profiles){
+        for (UserProfile profile : profiles) {
             response.add(new UserResponseDto(
-                profile.getFirstName(),
-                profile.getLastName(),
-                profile.getPhone(),
-                profile.getDateOfBirth(),
-                profile.getBloodGroup(),
-                profile.getAddress()
-            ));
+                    profile.getFirstName(),
+                    profile.getLastName(),
+                    profile.getPhone(),
+                    profile.getDateOfBirth(),
+                    profile.getBloodGroup(),
+                    profile.getAddress()));
         }
 
         return response;
     }
 
-    public Users fetchCurrentUser(){
+    public Users fetchCurrentUser() {
         // Extract the currently authenticated user session
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
@@ -171,10 +164,9 @@ public class UserService {
             throw new AccessDeniedException("Invalid authentication principal type.");
         }
 
-        
         // Fetch user context by their email
         Users currentUser = userRepository.findByEmailWithIdentities(currentSessionUserEmail)
-                .orElseThrow(() -> new AccessDeniedException("No matching database user profile found."));
+                .orElse(null);
 
         return currentUser;
     }

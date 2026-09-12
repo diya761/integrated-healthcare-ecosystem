@@ -22,7 +22,7 @@ public class BookAppointmentDto {
     private UUID doctorId;
 
     @NotNull 
-    private UUID patientId;
+    private String patientEmail;
 
     private String description;
 

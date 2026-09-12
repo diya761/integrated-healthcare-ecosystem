@@ -16,9 +16,6 @@ public class HospitalJoinDto {
     private UUID hospitalId;
 
     @NotNull
-    private UUID userId;
-
-    @NotNull
     private String roleName;
     
     private String departmentName;

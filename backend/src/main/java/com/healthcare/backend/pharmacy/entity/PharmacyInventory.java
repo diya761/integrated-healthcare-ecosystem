@@ -31,7 +31,7 @@ public class PharmacyInventory {
     @JoinColumn(name = "pharmacy_id", nullable = false)
     private Pharmacy pharmacy;
 
-    @OneToMany(mappedBy = "pharmacyInventory", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "pharmacyInventory", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     private List<PharmacyInventoryItem> items = new ArrayList<>();
 
 }

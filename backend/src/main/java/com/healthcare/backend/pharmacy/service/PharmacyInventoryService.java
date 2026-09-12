@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.healthcare.backend.medicine.entity.Medicine;
 import com.healthcare.backend.pharmacy.dto.EditPharmacyInventoryItemRequestDto;
@@ -77,6 +78,7 @@ public class PharmacyInventoryService {
 
         }
 
+        @Transactional 
         public String removeInventoryItem(UUID itemId) {
 
                 PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)

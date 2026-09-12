@@ -72,7 +72,7 @@ public class AppointmentController {
 
 
     @PatchMapping("/cancel")
-    // Only the doctor itself and a receptionist can view doctor appointments
+    // Only the doctor itself and a receptionist can cancel doctor appointments
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'CANCEL_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<String> cancelAppointment(@RequestParam UUID appointmentId) {
 
@@ -82,7 +82,7 @@ public class AppointmentController {
     }
 
     @PutMapping("/reschedule")
-    // Only the doctor itself and a receptionist can view doctor appointments
+    // Only the doctor itself and a receptionist can reschedule its appointments
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'RESCHEDULE_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<String> rescheduleApppointment(
             @RequestParam UUID appointmentId,
@@ -95,7 +95,7 @@ public class AppointmentController {
     }
 
     @PatchMapping("/change-status")
-    // Only the doctor itself and a receptionist can view doctor appointments
+    // Only the doctor itself and a receptionist can change status of doctor appointments
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'CHANGE_STATUS_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<String> changeStatusOfAppointment(
             @RequestParam UUID appointmentId,
