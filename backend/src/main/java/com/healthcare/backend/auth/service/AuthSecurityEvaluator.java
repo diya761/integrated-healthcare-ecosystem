@@ -3,6 +3,10 @@ package com.healthcare.backend.auth.service;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.pharmacy.repository.PharmacyInventoryItemRepository;
 import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
+import com.healthcare.backend.pharmacyorder.entity.PharmacyOrder;
+import com.healthcare.backend.pharmacyorder.entity.PharmacyOrderItem;
+import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderItemRepository;
+import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderRepository;
 import com.healthcare.backend.prescription.entity.Prescription;
 import com.healthcare.backend.prescription.entity.PrescriptionItem;
 import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
@@ -42,6 +46,8 @@ import com.healthcare.backend.role.repository.RoleRepository;
 @Component("hospitalSecurity")
 public class AuthSecurityEvaluator {
 
+    private final PharmacyOrderItemRepository pharmacyOrderItemRepository;
+    private final PharmacyOrderRepository pharmacyOrderRepository;
     private final PrescriptionItemRepository prescriptionItemRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final UserService userService;
@@ -72,7 +78,8 @@ public class AuthSecurityEvaluator {
             LabOrderItemRepository labOrderItemRepository,
             LabTestRepository labTestRepository, PharmacyRepository pharmacyRepository,
             PharmacyInventoryItemRepository pharmacyInventoryItemRepository, UserService userService,
-            PrescriptionRepository prescriptionRepository, PrescriptionItemRepository prescriptionItemRepository) {
+            PrescriptionRepository prescriptionRepository, PrescriptionItemRepository prescriptionItemRepository,
+            PharmacyOrderRepository pharmacyOrderRepository, PharmacyOrderItemRepository pharmacyOrderItemRepository) {
         this.hospitalJoinRequestRepository = hospitalJoinRequestRepository;
         this.rolePermissionRepository = rolePermissionRepository;
         this.departmentRepository = departmentRepository;
@@ -89,12 +96,14 @@ public class AuthSecurityEvaluator {
         this.userService = userService;
         this.prescriptionRepository = prescriptionRepository;
         this.prescriptionItemRepository = prescriptionItemRepository;
+        this.pharmacyOrderRepository = pharmacyOrderRepository;
+        this.pharmacyOrderItemRepository = pharmacyOrderItemRepository;
     }
 
     // check if the logged-in user has targetPermission within the hospital with
     // hospitalId
     public boolean hasHospitalPermission(String hospitalId, String targetPermission) {
-        
+
         Users user = userService.fetchCurrentUser();
 
         try {
@@ -180,7 +189,7 @@ public class AuthSecurityEvaluator {
 
         try {
             Users user = userService.fetchCurrentUser();
-            
+
             if (user == null) {
                 return false;
             }
@@ -514,7 +523,7 @@ public class AuthSecurityEvaluator {
 
         try {
             Users user = userService.fetchCurrentUser();
-            
+
             if (user == null) {
                 return false;
             }
@@ -537,14 +546,14 @@ public class AuthSecurityEvaluator {
     public boolean canAddPrescription(UUID appointmentId, String targetPermission) {
 
         Appointment appointment = appointmentRepository.findByIdAndInProgress(appointmentId).orElse(null);
-        System.out.println(appointment);
+
         if (appointment == null)
             return false;
 
         UUID doctorId = appointment.getDoctor().getUser().getId();
-        System.out.println(doctorId);
+
         Users currentUser = userService.fetchCurrentUser();
-        System.out.println(currentUser.getId());
+
         List<HospitalUsersIdentity> identities = currentUser.getIdentities();
 
         if (identities == null || identities.isEmpty()) {
@@ -632,11 +641,11 @@ public class AuthSecurityEvaluator {
             UUID patientId = prescription.getAppointment().getPatient().getUser().getId();
 
             try {
-                return identities.stream().anyMatch(identity -> 
-                        ((identity.getRole().getName().equals("ROLE_DOCTOR") &&
-                                doctorId.equals(currentUser.getId())) ||
+                return identities.stream().anyMatch(identity -> ((identity.getRole().getName().equals("ROLE_DOCTOR") &&
+                        doctorId.equals(currentUser.getId())) ||
                         (identity.getRole().getName().equals("ROLE_PATIENT") &&
-                                patientId.equals(currentUser.getId())) ||
+                                patientId.equals(currentUser.getId()))
+                        ||
                         (identity.getRole().getName().equals("ROLE_PHARMACY_MANAGER")) ||
                         (identity.getRole().getName().equals("ROLE_PHARMACY_STAFF")))
                         && hasHospitalPermission(prescription.getAppointment().getHospital().getId().toString(),
@@ -645,7 +654,7 @@ public class AuthSecurityEvaluator {
             } catch (IllegalArgumentException e) {
                 return false;
             }
-        }else{
+        } else {
 
             PrescriptionItem item = prescriptionItemRepository.findById(id).orElse(null);
 
@@ -656,14 +665,15 @@ public class AuthSecurityEvaluator {
             UUID patientId = item.getPrescription().getAppointment().getPatient().getUser().getId();
 
             try {
-                return identities.stream().anyMatch(identity -> 
-                        ((identity.getRole().getName().equals("ROLE_DOCTOR") &&
-                                doctorId.equals(currentUser.getId())) ||
+                return identities.stream().anyMatch(identity -> ((identity.getRole().getName().equals("ROLE_DOCTOR") &&
+                        doctorId.equals(currentUser.getId())) ||
                         (identity.getRole().getName().equals("ROLE_PATIENT") &&
-                                patientId.equals(currentUser.getId())) ||
+                                patientId.equals(currentUser.getId()))
+                        ||
                         (identity.getRole().getName().equals("ROLE_PHARMACY_MANAGER")) ||
                         (identity.getRole().getName().equals("ROLE_PHARMACY_STAFF")))
-                        && hasHospitalPermission(item.getPrescription().getAppointment().getHospital().getId().toString(),
+                        && hasHospitalPermission(
+                                item.getPrescription().getAppointment().getHospital().getId().toString(),
                                 targetPermission));
 
             } catch (IllegalArgumentException e) {
@@ -671,4 +681,107 @@ public class AuthSecurityEvaluator {
             }
         }
     }
+
+    public boolean canViewPatientInvoice(String patientEmail, UUID hospitalId, String targetPermission) {
+
+        Users currentUser = userService.fetchCurrentUser();
+
+        if (currentUser == null)
+            return false;
+
+        List<HospitalUsersIdentity> identities = currentUser.getIdentities();
+
+        if (identities == null || identities.isEmpty()) {
+            return false;
+        }
+
+        try {
+            return identities.stream().anyMatch(identity -> ((currentUser.getEmail().equals(patientEmail) &&
+                    identity.getRole().getName().equals("ROLE_PATIENT")) ||
+                    (identity.getRole().getName().equals("ROLE_HOSPITAL_ADMIN")))
+                    && hasHospitalPermission(hospitalId.toString(), targetPermission));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+
+    }
+
+    public boolean handleOwnPharmacyOrders(UUID id, String targetPermission) {
+
+        Users currentUser = userService.fetchCurrentUser();
+
+        if (currentUser == null)
+            return false;
+
+        List<HospitalUsersIdentity> identities = currentUser.getIdentities();
+
+        if (identities == null || identities.isEmpty()) {
+            return false;
+        }
+        String targetHospitalId;
+
+        if (targetPermission.equals("ADD_PHARMACY_ORDER_ITEM")) {
+
+            PharmacyOrder order = pharmacyOrderRepository.findById(id).orElse(null);
+
+            if (order == null)
+                return false;
+
+            // PharmacyStaff and PharmacyManager for their pharmacy
+
+            targetHospitalId = order.getPharmacy().getHospital().getId().toString();
+
+        } else if (targetPermission.endsWith("_ITEM")) {
+            PharmacyOrderItem item = pharmacyOrderItemRepository.findById(id).orElse(null);
+
+            if (item == null)
+                return false;
+
+            // PharmacyStaff and PharmacyManager for their pharmacy
+
+            targetHospitalId = item.getPharmacyOrder().getPharmacy().getHospital().getId().toString();
+
+        } else if (targetPermission.equals("VIEW_PATIENT_PHARMACY_ORDER") ||
+                targetPermission.equals("CANCEL_PHARMACY_ORDER")) {
+
+            PharmacyOrder order = pharmacyOrderRepository.findById(id).orElse(null);
+
+            if (order == null)
+                return false;
+
+            // Patient for their appointment's pharmacy order
+            if (order.getPatient() != null
+                    && identities.stream()
+                            .anyMatch(identity -> (identity.getRole().getName().equals("ROLE_PATIENT")))) {
+
+                HospitalUsersIdentity patient = order.getPatient();
+
+                targetHospitalId = patient.getHospital().getId().toString();
+
+                return identities.stream()
+                        .anyMatch(identity -> ((currentUser.getId().equals(patient.getUser().getId()) &&
+                                identity.getRole().getName().equals("ROLE_PATIENT")))
+                                &&
+                                hasHospitalPermission(targetHospitalId, targetPermission));
+
+            }
+            // PharmacyStaff and PharmacyManager for their pharmacy
+            else {
+                targetHospitalId = order.getPharmacy().getHospital().getId().toString();
+            }
+
+        } else {
+            PharmacyOrder order = pharmacyOrderRepository.findById(id).orElse(null);
+
+            if (order == null)
+                return false;
+
+            // PharmacyStaff and PharmacyManager for their pharmacy
+            targetHospitalId = order.getPharmacy().getHospital().getId().toString();
+
+        }
+
+        return hasHospitalPermission(targetHospitalId, targetPermission);
+    }
+
 }

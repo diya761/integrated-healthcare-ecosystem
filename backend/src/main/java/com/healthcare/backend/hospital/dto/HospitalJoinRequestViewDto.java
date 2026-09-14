@@ -1,5 +1,6 @@
 package com.healthcare.backend.hospital.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ public class HospitalJoinRequestViewDto {
     private String roleName;
     private String userEmail;
     private String deptName;
+    private BigDecimal consultationFee;
     private String labName;
     private String pharmacyName;
     private HospitalJoinRequestStatus status;

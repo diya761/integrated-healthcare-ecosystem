@@ -1,5 +1,6 @@
 package com.healthcare.backend.hospital.dto;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -19,6 +20,7 @@ public class HospitalJoinDto {
     private String roleName;
     
     private String departmentName;
+    private BigDecimal consulationFee;
 
     private String labName;
 

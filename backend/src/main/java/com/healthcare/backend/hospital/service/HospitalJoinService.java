@@ -97,6 +97,7 @@ public class HospitalJoinService {
             Department department = departmentRepository.findByNameAndHospital(request.getDepartmentName(), hospital)
                     .orElseThrow(() -> new RuntimeException("Requested department does not exist in this hospital."));
             joinRequest.setDepartment(department);
+            joinRequest.setConsulationFee(request.getConsulationFee());
         }
 
         if (request.getLabName() != null && !request.getLabName().isBlank()) {
@@ -160,7 +161,7 @@ public class HospitalJoinService {
         identity.setUser(pendingRequest.getUser());
         identity.setRole(role);
         if (pendingRequest.getDepartment() != null)
-            identity.getDepartments().add((pendingRequest.getDepartment()));
+            identity.getDepartmentConsultationFee().put(pendingRequest.getDepartment(), pendingRequest.getConsulationFee());
         if (pendingRequest.getLab() != null)
             identity.getLabs().add((pendingRequest.getLab()));
         if (pendingRequest.getPharmacy() != null)
@@ -231,6 +232,7 @@ public class HospitalJoinService {
                     request.getRequestedRoleName(),
                     request.getUser().getEmail(),
                     (request.getDepartment() != null ? request.getDepartment().getName() : null),
+                    request.getConsulationFee(),
                     (request.getLab() != null ? request.getLab().getName() : null),
                     (request.getPharmacy() != null ? request.getPharmacy().getName() : null),
                     request.getStatus(),
@@ -256,6 +258,7 @@ public class HospitalJoinService {
                 request.getRequestedRoleName(),
                 request.getUser().getEmail(),
                 (request.getDepartment() != null ? request.getDepartment().getName() : null),
+                request.getConsulationFee(),
                 (request.getLab() != null ? request.getLab().getName() : null),
                 (request.getPharmacy() != null ? request.getPharmacy().getName() : null),
                 request.getStatus(),

@@ -20,6 +20,8 @@ public class EhrRequestDto {
 
     private UUID labOrderId;
 
+    private UUID prescriptionId;
+
     @NotNull 
     @Size(max = 200)
     private String clinicalNotes;

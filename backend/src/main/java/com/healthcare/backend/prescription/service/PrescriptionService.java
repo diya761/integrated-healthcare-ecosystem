@@ -25,167 +25,170 @@ import com.healthcare.backend.prescription.repository.PrescriptionRepository;
 @Service
 public class PrescriptionService {
 
-    private final PrescriptionItemRepository prescriptionItemRepository;
-    private final MedicineRepository medicineRepository;
-    private final AppointmentRepository appointmentRepository;
-    private PrescriptionRepository prescriptionRepository;
+        private final PrescriptionItemRepository prescriptionItemRepository;
+        private final MedicineRepository medicineRepository;
+        private final AppointmentRepository appointmentRepository;
+        private PrescriptionRepository prescriptionRepository;
 
-    public PrescriptionService(PrescriptionRepository prescriptionRepository,
-            AppointmentRepository appointmentRepository, MedicineRepository medicineRepository,
-            PrescriptionItemRepository prescriptionItemRepository) {
-        this.prescriptionRepository = prescriptionRepository;
-        this.appointmentRepository = appointmentRepository;
-        this.medicineRepository = medicineRepository;
-        this.prescriptionItemRepository = prescriptionItemRepository;
-    }
-
-    public PrescriptionResponseDto addPrescription(CreatePrescriptionDto request) {
-
-        Appointment appointment = appointmentRepository.findByIdAndInProgress(request.getAppointmentId())
-                .orElseThrow(() -> new RuntimeException("No such appointment exists"));
-
-        Prescription prescription = new Prescription();
-        prescription.setAppointment(appointment);
-
-        List<PrescriptionItem> items = new ArrayList<>();
-
-        for (CreatePrescriptionItemDto dto : request.getItems()) {
-
-            Medicine medicine = medicineRepository.findById(dto.getMedicineId())
-                    .orElseThrow(() -> new RuntimeException("No such medicine exists."));
-
-            PrescriptionItem item = new PrescriptionItem();
-            item.setPrescription(prescription);
-            item.setMedicine(medicine);
-            item.setConsumptionDosage(dto.getConsumptionDosage());
-            item.setFrequency(dto.getFrequency());
-            item.setConsumptionDuration(dto.getConsumptionDuration());
-            item.setAdditionalDetails(dto.getAdditionalDetails());
-
-            items.add(prescriptionItemRepository.save(item));
+        public PrescriptionService(PrescriptionRepository prescriptionRepository,
+                        AppointmentRepository appointmentRepository, MedicineRepository medicineRepository,
+                        PrescriptionItemRepository prescriptionItemRepository) {
+                this.prescriptionRepository = prescriptionRepository;
+                this.appointmentRepository = appointmentRepository;
+                this.medicineRepository = medicineRepository;
+                this.prescriptionItemRepository = prescriptionItemRepository;
         }
 
-        prescription.setItems(items);
+        public PrescriptionResponseDto addPrescription(CreatePrescriptionDto request) {
 
-        Prescription saved = prescriptionRepository.save(prescription);
+                Appointment appointment = appointmentRepository.findByIdAndInProgress(request.getAppointmentId())
+                                .orElseThrow(() -> new RuntimeException("No such appointment exists"));
 
-        return new PrescriptionResponseDto(
-                saved.getId(),
-                saved.getAppointment().getDoctor().getUser().getEmail(),
-                saved.getAppointment().getPatient().getUser().getEmail(),
-                saved.getAppointment().getAppointmentDate(),
-                saved.getAppointment().getId(),
-                saved.getItems().stream().map(item -> new PrescriptionItemResponseDto(
-                        saved.getId(),
-                        item.getMedicine().getGenericName(),
-                        item.getConsumptionDosage(),
-                        item.getFrequency(),
-                        item.getConsumptionDuration(),
-                        item.getAdditionalDetails())).toList());
-    }
+                Prescription prescription = new Prescription();
+                prescription.setAppointment(appointment);
 
-    public PrescriptionItemResponseDto addPrescriptionItem(CreatePrescriptionItemDto request) {
+                List<PrescriptionItem> items = new ArrayList<>();
 
-        Prescription prescription = prescriptionRepository.findById(request.getPrescriptionId())
-                .orElseThrow(() -> new RuntimeException("No such prescription exists"));
+                for (CreatePrescriptionItemDto dto : request.getItems()) {
 
-        Medicine medicine = medicineRepository.findById(request.getMedicineId())
-                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+                        Medicine medicine = medicineRepository.findById(dto.getMedicineId())
+                                        .orElseThrow(() -> new RuntimeException("No such medicine exists."));
 
-        PrescriptionItem item = new PrescriptionItem();
-        item.setPrescription(prescription);
-        item.setMedicine(medicine);
-        item.setConsumptionDosage(request.getConsumptionDosage());
-        item.setFrequency(request.getFrequency());
-        item.setConsumptionDuration(request.getConsumptionDuration());
-        item.setAdditionalDetails(request.getAdditionalDetails());
+                        PrescriptionItem item = new PrescriptionItem();
+                        item.setPrescription(prescription);
+                        item.setMedicine(medicine);
+                        item.setConsumptionDosage(dto.getConsumptionDosage());
+                        item.setFrequency(dto.getFrequency());
+                        item.setConsumptionDuration(dto.getConsumptionDuration());
+                        item.setAdditionalDetails(dto.getAdditionalDetails());
 
-        PrescriptionItem saved = prescriptionItemRepository.save(item);
+                        items.add(prescriptionItemRepository.save(item));
+                }
 
-        return new PrescriptionItemResponseDto(
-                prescription.getId(),
-                saved.getMedicine().getGenericName(),
-                saved.getConsumptionDosage(),
-                saved.getFrequency(),
-                saved.getConsumptionDuration(),
-                saved.getAdditionalDetails());
+                prescription.setItems(items);
 
-    }
+                Prescription saved = prescriptionRepository.save(prescription);
 
-    public PrescriptionItemResponseDto editPrescriptionItem(UUID itemId, EditPrescriptionItemDto request) {
+                appointment.setPrescription(prescription);
+                appointmentRepository.save(appointment);
 
-        Medicine medicine = medicineRepository.findById(request.getMedicineId())
-                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+                return new PrescriptionResponseDto(
+                                saved.getId(),
+                                saved.getAppointment().getDoctor().getUser().getEmail(),
+                                saved.getAppointment().getPatient().getUser().getEmail(),
+                                saved.getAppointment().getAppointmentDate(),
+                                saved.getAppointment().getId(),
+                                saved.getItems().stream().map(item -> new PrescriptionItemResponseDto(
+                                                saved.getId(),
+                                                item.getMedicine().getGenericName(),
+                                                item.getConsumptionDosage(),
+                                                item.getFrequency(),
+                                                item.getConsumptionDuration(),
+                                                item.getAdditionalDetails())).toList());
+        }
 
-        PrescriptionItem item = prescriptionItemRepository.findById(itemId)
-                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
+        public PrescriptionItemResponseDto addPrescriptionItem(CreatePrescriptionItemDto request) {
 
-        item.setMedicine(medicine);
-        item.setConsumptionDosage(request.getConsumptionDosage());
-        item.setFrequency(request.getFrequency());
-        item.setConsumptionDuration(request.getConsumptionDuration());
-        item.setAdditionalDetails(request.getAdditionalDetails());
+                Prescription prescription = prescriptionRepository.findById(request.getPrescriptionId())
+                                .orElseThrow(() -> new RuntimeException("No such prescription exists"));
 
-        PrescriptionItem saved = prescriptionItemRepository.save(item);
+                Medicine medicine = medicineRepository.findById(request.getMedicineId())
+                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
 
-        return new PrescriptionItemResponseDto(
-                saved.getId(),
-                saved.getMedicine().getGenericName(),
-                saved.getConsumptionDosage(),
-                saved.getFrequency(),
-                saved.getConsumptionDuration(),
-                saved.getAdditionalDetails());
-    }
+                PrescriptionItem item = new PrescriptionItem();
+                item.setPrescription(prescription);
+                item.setMedicine(medicine);
+                item.setConsumptionDosage(request.getConsumptionDosage());
+                item.setFrequency(request.getFrequency());
+                item.setConsumptionDuration(request.getConsumptionDuration());
+                item.setAdditionalDetails(request.getAdditionalDetails());
 
-    @Transactional
-    public String removePrescriptionItem(UUID itemId) {
+                PrescriptionItem saved = prescriptionItemRepository.save(item);
 
-        PrescriptionItem item = prescriptionItemRepository.findById(itemId)
-                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
+                return new PrescriptionItemResponseDto(
+                                prescription.getId(),
+                                saved.getMedicine().getGenericName(),
+                                saved.getConsumptionDosage(),
+                                saved.getFrequency(),
+                                saved.getConsumptionDuration(),
+                                saved.getAdditionalDetails());
 
-        Prescription prescription = prescriptionRepository.findById(item.getPrescription().getId())
-                .orElseThrow(() -> new RuntimeException("No such prescrition exists"));
+        }
 
-        prescription.getItems().remove(item);
+        public PrescriptionItemResponseDto editPrescriptionItem(UUID itemId, EditPrescriptionItemDto request) {
 
-        prescriptionRepository.save(prescription);
+                Medicine medicine = medicineRepository.findById(request.getMedicineId())
+                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
 
-        prescriptionItemRepository.delete(item);
+                PrescriptionItem item = prescriptionItemRepository.findById(itemId)
+                                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
 
-        return "Prescription Item removed successfully.";
-    }
+                item.setMedicine(medicine);
+                item.setConsumptionDosage(request.getConsumptionDosage());
+                item.setFrequency(request.getFrequency());
+                item.setConsumptionDuration(request.getConsumptionDuration());
+                item.setAdditionalDetails(request.getAdditionalDetails());
 
-    public PrescriptionResponseDto viewPrescription(UUID prescriptionId) {
+                PrescriptionItem saved = prescriptionItemRepository.save(item);
 
-        Prescription prescription = prescriptionRepository.findById(prescriptionId)
-                .orElseThrow(() -> new RuntimeException("No such prescription exists"));
+                return new PrescriptionItemResponseDto(
+                                saved.getId(),
+                                saved.getMedicine().getGenericName(),
+                                saved.getConsumptionDosage(),
+                                saved.getFrequency(),
+                                saved.getConsumptionDuration(),
+                                saved.getAdditionalDetails());
+        }
 
-        return new PrescriptionResponseDto(
-                prescription.getId(),
-                prescription.getAppointment().getDoctor().getUser().getEmail(),
-                prescription.getAppointment().getPatient().getUser().getEmail(),
-                prescription.getAppointment().getAppointmentDate(),
-                prescription.getAppointment().getId(),
-                prescription.getItems().stream().map(item -> new PrescriptionItemResponseDto(
-                        prescription.getId(),
-                        item.getMedicine().getGenericName(),
-                        item.getConsumptionDosage(),
-                        item.getFrequency(),
-                        item.getConsumptionDuration(),
-                        item.getAdditionalDetails())).toList());
-    }
+        @Transactional
+        public String removePrescriptionItem(UUID itemId) {
 
-    public PrescriptionItemResponseDto viewPrescriptionItem(UUID itemId) {
+                PrescriptionItem item = prescriptionItemRepository.findById(itemId)
+                                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
 
-        PrescriptionItem item = prescriptionItemRepository.findById(itemId)
-                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
+                Prescription prescription = prescriptionRepository.findById(item.getPrescription().getId())
+                                .orElseThrow(() -> new RuntimeException("No such prescrition exists"));
 
-        return new PrescriptionItemResponseDto(
-                item.getId(),
-                item.getMedicine().getGenericName(),
-                item.getConsumptionDosage(),
-                item.getFrequency(),
-                item.getConsumptionDuration(),
-                item.getAdditionalDetails());
-    }
+                prescription.getItems().remove(item);
+
+                prescriptionRepository.save(prescription);
+
+                prescriptionItemRepository.delete(item);
+
+                return "Prescription Item removed successfully.";
+        }
+
+        public PrescriptionResponseDto viewPrescription(UUID prescriptionId) {
+
+                Prescription prescription = prescriptionRepository.findById(prescriptionId)
+                                .orElseThrow(() -> new RuntimeException("No such prescription exists"));
+
+                return new PrescriptionResponseDto(
+                                prescription.getId(),
+                                prescription.getAppointment().getDoctor().getUser().getEmail(),
+                                prescription.getAppointment().getPatient().getUser().getEmail(),
+                                prescription.getAppointment().getAppointmentDate(),
+                                prescription.getAppointment().getId(),
+                                prescription.getItems().stream().map(item -> new PrescriptionItemResponseDto(
+                                                prescription.getId(),
+                                                item.getMedicine().getGenericName(),
+                                                item.getConsumptionDosage(),
+                                                item.getFrequency(),
+                                                item.getConsumptionDuration(),
+                                                item.getAdditionalDetails())).toList());
+        }
+
+        public PrescriptionItemResponseDto viewPrescriptionItem(UUID itemId) {
+
+                PrescriptionItem item = prescriptionItemRepository.findById(itemId)
+                                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
+
+                return new PrescriptionItemResponseDto(
+                                item.getId(),
+                                item.getMedicine().getGenericName(),
+                                item.getConsumptionDosage(),
+                                item.getFrequency(),
+                                item.getConsumptionDuration(),
+                                item.getAdditionalDetails());
+        }
 }

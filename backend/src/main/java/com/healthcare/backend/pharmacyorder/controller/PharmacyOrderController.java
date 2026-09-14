@@ -1,0 +1,135 @@
+package com.healthcare.backend.pharmacyorder.controller;
+
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderDto;
+import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderItemDto;
+import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderItemResponseDto;
+import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderResponseDto;
+import com.healthcare.backend.pharmacyorder.service.PharmacyOrderService;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PutMapping;
+
+
+
+@RestController 
+@RequestMapping("/pharmacy-order")
+public class PharmacyOrderController {
+
+    private PharmacyOrderService pharmacyOrderService;
+
+    public PharmacyOrderController(PharmacyOrderService pharmacyOrderService){
+        this.pharmacyOrderService = pharmacyOrderService;
+    }
+
+    @PostMapping("/create")
+    // Pharmacy Manager and Pharmacy staff can create a pharmacy order
+    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#request.pharmacyId, 'CREATE_PHARMACY_ORDER')")
+    public ResponseEntity<PharmacyOrderResponseDto> createOrder(@RequestBody CreatePharmacyOrderDto request) {
+        
+        PharmacyOrderResponseDto response = pharmacyOrderService.createOrder(request);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/view")
+    // Pharmacy Manager, Pharmacy staff, patient can view its own pharmacy order
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'VIEW_PATIENT_PHARMACY_ORDER')")
+    public ResponseEntity<PharmacyOrderResponseDto> viewOrder(@RequestBody UUID orderId) {
+        
+        PharmacyOrderResponseDto response = pharmacyOrderService.viewOrder(orderId);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/view-all")
+    // Pharmacy Manager and Pharmacy staff can view all pharmacy orders
+    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_ALL_PHARMACY_ORDER')")
+    public ResponseEntity<List<PharmacyOrderResponseDto>> viewAllOrders(@RequestBody UUID pharmacyId) {
+        
+        List<PharmacyOrderResponseDto> response = pharmacyOrderService.viewAllOrders(pharmacyId);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/add-item")
+    // Pharmacy Manager and Pharmacy staff can add a pharmacy order item for their pharmacy orders
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'ADD_PHARMACY_ORDER_ITEM')")
+    public ResponseEntity<PharmacyOrderItemResponseDto> addOrderItem(
+        @RequestParam UUID orderId, 
+        @RequestBody CreatePharmacyOrderItemDto request) {
+
+        PharmacyOrderItemResponseDto response = pharmacyOrderService.addItem(orderId, request);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/edit-item")
+    // Pharmacy Manager and Pharmacy staff can edit a pharmacy order item for their pharmacy orders
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#itemId, 'EDIT_PHARMACY_ORDER_ITEM')")
+    public ResponseEntity<PharmacyOrderItemResponseDto> editOrderItem(
+        @RequestParam UUID itemId, 
+        @RequestBody CreatePharmacyOrderItemDto request) {
+
+        PharmacyOrderItemResponseDto response = pharmacyOrderService.editItem(itemId, request);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/remove-item")
+    // Pharmacy Manager and Pharmacy staff can remove a pharmacy order item for their pharmacy orders
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#itemId, 'REMOVE_PHARMACY_ORDER_ITEM')")
+    public ResponseEntity<String> removeOrderItem(
+        @RequestParam UUID itemId) {
+
+        String response = pharmacyOrderService.removeItem(itemId);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/cancel-order")
+    // Pharmacy Manager, Patient and Pharmacy staff can cancel a pharmacy order
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'CANCEL_PHARMACY_ORDER')")
+    public ResponseEntity<String> cancelOrder(
+        @RequestParam UUID orderId) {
+
+        String response = pharmacyOrderService.cancelOrder(orderId);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/complete-order")
+    // Pharmacy Manager and Pharmacy staff can complete a pharmacy order item
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'COMPLETE_PHARMACY_ORDER')")
+    public ResponseEntity<String> completeOrder(
+        @RequestParam UUID orderId) {
+
+        String response = pharmacyOrderService.completeOrder(orderId);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    // create invoice
+    @PutMapping("/generate-invoice")
+    // Pharmacy Manager and Pharmacy staff can generate an invoice
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'GENERATE_PHARMACY_INVOICE')")
+    public ResponseEntity<String> generateInvoice(
+        @RequestParam UUID orderId) {
+
+        String response = pharmacyOrderService.generateInvoice(orderId);
+        
+        return ResponseEntity.ok(response);
+    }
+}

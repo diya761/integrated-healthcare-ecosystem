@@ -2,10 +2,13 @@ package com.healthcare.backend.laborder.service;
 
 import com.healthcare.backend.ehr.entity.Ehr;
 import com.healthcare.backend.ehr.repository.EhrRepository;
+import com.healthcare.backend.invoice.service.InvoiceService;
 import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -17,6 +20,9 @@ import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
+import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
+import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
+import com.healthcare.backend.invoice.enums.InvoiceType;
 import com.healthcare.backend.laboratory.entity.LabTest;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laborder.dto.CreateLabOrderDto;
@@ -32,9 +38,13 @@ import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
 @Service
 public class LabOrderService {
 
+        private final InvoiceService invoiceService;
         private final EhrRepository ehrRepository;
         private final LabOrderItemRepository labOrderItemRepository;
         private LabOrderRepository labOrderRepository;
@@ -44,6 +54,7 @@ public class LabOrderService {
         private UserRepository userRepository;
         private HospitalRepository hospitalRepository;
         private RoleRepository roleRepository;
+        private ObjectMapper objectMapper;
 
         public LabOrderService(
                         LabOrderRepository labOrderRepository,
@@ -54,7 +65,8 @@ public class LabOrderService {
                         HospitalRepository hospitalRepository,
                         RoleRepository roleRepository,
                         LabOrderItemRepository labOrderItemRepository,
-                        EhrRepository ehrRepository) {
+                        ObjectMapper objectMapper,
+                        EhrRepository ehrRepository, InvoiceService invoiceService) {
                 this.labOrderRepository = labOrderRepository;
                 this.appointmentRepository = appointmentRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
@@ -64,6 +76,8 @@ public class LabOrderService {
                 this.hospitalRepository = hospitalRepository;
                 this.labOrderItemRepository = labOrderItemRepository;
                 this.ehrRepository = ehrRepository;
+                this.objectMapper = objectMapper;
+                this.invoiceService = invoiceService;
         }
 
         public LabOrderResponseDto createLabOrder(CreateLabOrderDto request) {
@@ -278,6 +292,7 @@ public class LabOrderService {
                                 .allMatch(i -> i.getStatus().equals(LabOrderStatusEnum.COMPLETED))) {
 
                         order.setStatus(LabOrderStatusEnum.COMPLETED);
+                        generateInvoice(order.getId());
                 } else {
                         order.setStatus(LabOrderStatusEnum.IN_PROGRESS);
                 }
@@ -313,4 +328,42 @@ public class LabOrderService {
 
                 return "Successfully added lab order item to Lab Order: " + labOrder.getId();
         }
+
+
+        public String generateInvoice(UUID orderId) {
+        LabOrder order = labOrderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("No such order exists"));
+
+        BigDecimal total = BigDecimal.valueOf(0);
+        for (LabOrderItem item : order.getOrderItems()) {
+
+            total = total.add(item.getLabTest().getPrice());
+        }
+
+        // generate Invoice Item
+        CreateInvoiceDto invoice = new CreateInvoiceDto();
+
+        if (order.getAppointment() != null) {
+            invoice.setAppointmentId(order.getAppointment().getId());
+        }
+        invoice.setHospitalId(order.getHospital().getId());
+        invoice.setPatientId(order.getPatient().getId());
+        invoice.setInvoiceTotal(invoice.getInvoiceTotal()
+                .add(total));
+
+        CreateInvoiceItemDto invoiceItem = new CreateInvoiceItemDto();
+        invoiceItem.setInvoiceType(InvoiceType.LAB_TESTS_FEE);
+        invoiceItem.setItemTotal(total);
+        invoiceItem.setReferenceId(orderId);
+        invoiceItem.setInvoiceDetails(objectMapper.convertValue(orderId,
+                new TypeReference<Map<String, Object>>() {
+                }));
+
+        invoice.getItems().add(invoiceItem);
+
+        invoiceService.createInvoice(invoice);
+
+        return "Order Invoice generated and send to patient successfully.";
+    }
+
 }

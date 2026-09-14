@@ -8,9 +8,11 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.healthcare.backend.appointment.enums.AppointmentStatus;
+import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.laborder.entity.LabOrder;
+import com.healthcare.backend.prescription.entity.Prescription;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,6 +45,10 @@ public class Appointment {
     private Hospital hospital;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id", nullable = false)
+    private Department department;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "doctor_id", nullable = false)
     private HospitalUsersIdentity doctor;
 
@@ -71,8 +77,8 @@ public class Appointment {
     private LabOrder labOrder;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lab_order_id", nullable = true)
-    // private Prescription prescription;
+    @JoinColumn(name = "prescription_id", nullable = true)
+    private Prescription prescription;
 
     @PrePersist 
     protected void onCreate(){

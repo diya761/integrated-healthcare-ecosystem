@@ -1,5 +1,6 @@
 package com.healthcare.backend.pharmacy.dto;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -22,5 +23,5 @@ public class EditPharmacyInventoryItemRequestDto {
     private String shelfLocation;
 
     @NotNull 
-    private double unitPrice;
+    private BigDecimal unitPrice;
 }

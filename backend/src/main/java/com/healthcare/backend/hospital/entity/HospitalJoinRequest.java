@@ -1,6 +1,7 @@
 package com.healthcare.backend.hospital.entity;
 
 import java.util.UUID;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -40,6 +41,8 @@ public class HospitalJoinRequest {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id", nullable = true)
     private Department department;
+
+    private BigDecimal consulationFee = BigDecimal.valueOf(0);
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lab_id", nullable = true)

@@ -1,5 +1,6 @@
 package com.healthcare.backend.laboratory.entity;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
@@ -31,7 +32,7 @@ public class LabTest {
     private String desription;
 
     @Column(nullable = false)
-    private Double price;
+    private BigDecimal price;
 
     @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "lab_id", nullable = false)

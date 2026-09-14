@@ -1,5 +1,6 @@
 package com.healthcare.backend.pharmacy.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -44,7 +45,7 @@ public class PharmacyInventoryItem {
     private String shelfLocation;
 
     @Column(nullable = false)
-    private double unitPrice;
+    private BigDecimal unitPrice;
 
     private LocalDate lastRestockedDate;    
 }

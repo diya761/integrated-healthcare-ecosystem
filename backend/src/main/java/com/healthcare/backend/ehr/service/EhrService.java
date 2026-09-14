@@ -58,7 +58,6 @@ public class EhrService {
         if (request.getVitals() != null)
             ehr.setVitals(request.getVitals());
 
-
         if (request.getAppointmentId() != null) {
             // only in-progress appointments allowed
             Appointment appointment = appointmentRepository.findByIdAndInProgress(request.getAppointmentId())
@@ -67,6 +66,9 @@ public class EhrService {
 
             if (appointment.getLabOrder() != null) {
                 ehr.setLabOrder(appointment.getLabOrder());
+            }
+            if (appointment.getPrescription() != null){
+                ehr.setPrescription(appointment.getPrescription());
             }
 
             // appointment marked as completed
@@ -87,15 +89,14 @@ public class EhrService {
         Ehr saved = ehrRepository.save(ehr);
 
         return new EhrResponseDto(
-            saved.getId(),
-            saved.getAppointment().getId(),
-            saved.getAppointment().getAppointmentDate(),
-            saved.getClinicalNotes(),
-            saved.getDiagnosis(),
-            saved.getVitals(),
-            saved.getLabOrder().getOrderItems(),
-            null
-        );
+                saved.getId(),
+                saved.getAppointment().getId(),
+                saved.getAppointment().getAppointmentDate(),
+                saved.getClinicalNotes(),
+                saved.getDiagnosis(),
+                saved.getVitals(),
+                saved.getLabOrder().getOrderItems(),
+                null);
     }
 
     public List<EhrResponseDto> viewPatientEhrs(UUID patientId) {
@@ -107,9 +108,9 @@ public class EhrService {
         List<Role> roles = roleRepository.findByNameAndActiveTrue("ROLE_PATIENT");
 
         System.out.println(roles);
-        
+
         List<HospitalUsersIdentity> identities = new ArrayList<>();
-        for(Role role: roles){
+        for (Role role : roles) {
             System.out.println(role.getName());
             identities.addAll(hospitalJoinRepository.findByUserAndRole(patient, role));
         }
@@ -132,9 +133,7 @@ public class EhrService {
                 ehr.getDiagnosis(),
                 ehr.getVitals(),
                 (ehr.getLabOrder() != null ? ehr.getLabOrder().getOrderItems() : null),
-                null
-        // ehr.getAppointment().getPrescripton().getId()
-        )).toList();
+                ehr.getPrescription().getId())).toList();
 
     }
 }

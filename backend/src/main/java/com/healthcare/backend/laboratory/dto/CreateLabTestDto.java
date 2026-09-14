@@ -1,5 +1,7 @@
 package com.healthcare.backend.laboratory.dto;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,5 +21,5 @@ public class CreateLabTestDto {
     private String desription;
 
     @NotNull 
-    private Double price;
+    private BigDecimal price;
 }

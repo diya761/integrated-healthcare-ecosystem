@@ -1,5 +1,6 @@
 package com.healthcare.backend.pharmacy.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -26,7 +27,7 @@ public class InventoryItemResponseDto {
 
     private String shelfLocation;
 
-    private double unitPrice;
+    private BigDecimal unitPrice;
 
     private LocalDate lastRetockedDate;
 }

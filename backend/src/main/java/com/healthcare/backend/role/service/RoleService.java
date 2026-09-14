@@ -103,7 +103,8 @@ public class RoleService {
                 "VIEW_PERMISSIONS_OF_A_ROLE", "SET_ROLE_PERMISSION", "DELETE_ROLE_PERMISSION",
                 "VIEW_ROLES_PERMISSIONS", "VIEW_ALL_USERS", "ADD_ROLE", "ADD_LAB_TEST",
                 "REMOVE_LAB_TEST", "ADD_PHARMACY", "UPDATE_PHARMACY",
-                "DEACTIVATE_PHARMACY", "VIEW_JOIN_REQUESTS"));
+                "DEACTIVATE_PHARMACY", "VIEW_JOIN_REQUESTS", "VIEW_HOSPITAL_INVOICES",
+                "VIEW_HOSPITAL_INVOICES", "VIEW_PATIENT_INVOICES"));
 
         UUID permissionId = null;
 
@@ -132,7 +133,8 @@ public class RoleService {
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "BOOK_APPOINTMENTS",
                 "CANCEL_DOCTOR_APPOINTMENTS", "CANCEL_LAB_ORDER_ITEM",
                 "VIEW_LAB_ORDER_ITEM", "VIEW_LAB_ORDER", "VIEW_EHR",
-                "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM"));
+                "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM", "VIEW_PATIENT_INVOICES",
+                "VIEW_PATIENT_PHARMACY_ORDER", "VIEW_PATIENT_INVOICES", "CANCEL_PHARMACY_ORDER"));
 
         for (String permission : patientPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -266,7 +268,10 @@ public class RoleService {
                 "UPDATE_PHARMACY", "DEACTIVATE_PHARMACY", "ADD_PHARMACY_INVENTORY_ITEM",
                 "REMOVE_PHARMACY_INVENTORY_ITEM", "EDIT_PHARMACY_INVENTORY_ITEM",
                 "RESTOCK_PHARMACY_INVENTORY_ITEM", "VIEW_PHARMACY_INVENTORY",
-                "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM"));
+                "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM", "CREATE_PHARMACY_ORDER",
+                "VIEW_PATIENT_PHARMACY_ORDER", "VIEW_ALL_PHARMACY_ORDER", "ADD_PHARMACY_ORDER_ITEM",
+                "EDIT_PHARMACY_ORDER_ITEM", "REMOVE_PHARMACY_ORDER_ITEM", "CANCEL_PHARMACY_ORDER",
+                "COMPLETE_PHARMACY_ORDER", "GENERATE_PHARMACY_INVOICE"));
 
         for (String permission : pharmacyManagerPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -292,7 +297,10 @@ public class RoleService {
         List<String> pharmacyStaffPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER",
                 "RESTOCK_PHARMACY_INVENTORY_ITEM", "VIEW_PHARMACY_INVENTORY",
-                "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM"));
+                "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM", "CREATE_PHARMACY_ORDER",
+                "VIEW_PATIENT_PHARMACY_ORDER", "VIEW_ALL_PHARMACY_ORDER", "ADD_PHARMACY_ORDER_ITEM",
+                "EDIT_PHARMACY_ORDER_ITEM", "REMOVE_PHARMACY_ORDER_ITEM", "CANCEL_PHARMACY_ORDER",
+                "COMPLETE_PHARMACY_ORDER", "GENERATE_PHARMACY_INVOICE"));
 
         for (String permission : pharmacyStaffPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);

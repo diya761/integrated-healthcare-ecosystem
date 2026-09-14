@@ -9,6 +9,7 @@ import org.hibernate.type.SqlTypes;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.laborder.entity.LabOrder;
+import com.healthcare.backend.prescription.entity.Prescription;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -39,6 +40,10 @@ public class Ehr {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lab_order_id", nullable = true)
     private LabOrder labOrder;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prescription_id", nullable = true)
+    private Prescription prescription;
 
     @Column(nullable = false)
     private String clinicalNotes;

@@ -1,8 +1,10 @@
 package com.healthcare.backend.appointment.service;
 
+import com.healthcare.backend.invoice.service.InvoiceService;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -18,29 +20,40 @@ import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
+import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
+import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
+import com.healthcare.backend.invoice.enums.InvoiceType;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
 @Service
 public class AppointmentService {
 
+    private final InvoiceService invoiceService;
     private AppointmentRepository appointmentRepository;
     private HospitalRepository hospitalRepository;
     private HospitalJoinRepository hospitalJoinRepository;
     private UserRepository userRepository;
     private RoleRepository roleRepository;
+    private ObjectMapper objectMapper;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository, UserRepository userRepository,
             HospitalRepository hospitalRepository, RoleRepository roleRepository,
-            HospitalJoinRepository hospitalJoinRepository) {
+            HospitalJoinRepository hospitalJoinRepository, ObjectMapper objectMapper, 
+            InvoiceService invoiceService) {
         this.appointmentRepository = appointmentRepository;
         this.hospitalRepository = hospitalRepository;
         this.hospitalJoinRepository = hospitalJoinRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.objectMapper = objectMapper;
+        this.invoiceService = invoiceService;
     }
 
     public String bookAppoitment(BookAppointmentDto request) {
@@ -57,7 +70,7 @@ public class AppointmentService {
                 .orElseThrow(() -> new RuntimeException("User not found."));
 
         Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
-                    .orElseThrow(() -> new RuntimeException("Role not found."));
+                .orElseThrow(() -> new RuntimeException("Role not found."));
 
         HospitalUsersIdentity patientHospitalIdentity = hospitalJoinRepository
                 .findByUserAndHospitalAndRole(patient, hospital, role)
@@ -114,21 +127,18 @@ public class AppointmentService {
         }
 
         return appointments.stream().map(
-            appointment -> 
-            new AppointmentResponseDto(
-                appointment.getId(),
-                appointment.getHospital().getName(),
-                appointment.getDoctor().getId(),
-                appointment.getPatient().getId(),
-                appointment.getTokenNo(),
-                appointment.getDescription(),
-                appointment.getAppointmentDate(),
-                appointment.getTimeSlot(),
-                appointment.getStatus(),
-                appointment.getBookedAt()
-            )
-        )
-        .toList();
+                appointment -> new AppointmentResponseDto(
+                        appointment.getId(),
+                        appointment.getHospital().getName(),
+                        appointment.getDoctor().getId(),
+                        appointment.getPatient().getId(),
+                        appointment.getTokenNo(),
+                        appointment.getDescription(),
+                        appointment.getAppointmentDate(),
+                        appointment.getTimeSlot(),
+                        appointment.getStatus(),
+                        appointment.getBookedAt()))
+                .toList();
     }
 
     public List<AppointmentResponseDto> viewAllAppointments(
@@ -155,21 +165,18 @@ public class AppointmentService {
         }
 
         return appointments.stream().map(
-            appointment -> 
-            new AppointmentResponseDto(
-                appointment.getId(),
-                appointment.getHospital().getName(),
-                appointment.getDoctor().getId(),
-                appointment.getPatient().getId(),
-                appointment.getTokenNo(),
-                appointment.getDescription(),
-                appointment.getAppointmentDate(),
-                appointment.getTimeSlot(),
-                appointment.getStatus(),
-                appointment.getBookedAt()
-            )
-        )
-        .toList();
+                appointment -> new AppointmentResponseDto(
+                        appointment.getId(),
+                        appointment.getHospital().getName(),
+                        appointment.getDoctor().getId(),
+                        appointment.getPatient().getId(),
+                        appointment.getTokenNo(),
+                        appointment.getDescription(),
+                        appointment.getAppointmentDate(),
+                        appointment.getTimeSlot(),
+                        appointment.getStatus(),
+                        appointment.getBookedAt()))
+                .toList();
     }
 
     public String cancelAppointment(UUID appointmentId) {
@@ -223,6 +230,40 @@ public class AppointmentService {
         appointmentRepository.save(appointment);
 
         return "Appointment status: " + status;
+    }
+
+    public String startConsultation(UUID appointmentId) {
+
+        Appointment appointment = appointmentRepository.findByIdAndNotCancelledOrCompleted(appointmentId)
+                .orElseThrow(() -> new RuntimeException("No such active appointment found."));
+
+        appointment.setStatus(AppointmentStatus.IN_PROGRESS);
+
+        appointmentRepository.save(appointment);
+
+        CreateInvoiceDto invoice = new CreateInvoiceDto();
+
+        invoice.setAppointmentId(appointmentId);
+        invoice.setHospitalId(appointment.getHospital().getId());
+        invoice.setPatientId(appointment.getPatient().getId());
+        invoice.setInvoiceTotal(invoice.getInvoiceTotal()
+                .add(appointment.getDoctor().getDepartmentConsultationFee()
+                        .get(appointment.getDepartment())));
+
+        CreateInvoiceItemDto invoiceItem = new CreateInvoiceItemDto();
+        invoiceItem.setInvoiceType(InvoiceType.CONSULTATION_FEE);
+        invoiceItem.setItemTotal(appointment.getDoctor().getDepartmentConsultationFee()
+                .get(appointment.getDepartment()));
+        invoiceItem.setReferenceId(appointment.getDoctor().getId());
+        invoiceItem.setInvoiceDetails(objectMapper.convertValue(appointment.getDoctor(),
+                new TypeReference<Map<String, Object>>() {
+                }));
+
+        invoice.getItems().add(invoiceItem);
+
+        invoiceService.createInvoice(invoice);
+
+        return "Appointment status: IN_PROGRESS";
     }
 
 }
