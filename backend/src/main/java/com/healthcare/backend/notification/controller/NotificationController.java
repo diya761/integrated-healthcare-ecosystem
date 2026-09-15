@@ -1,0 +1,32 @@
+package com.healthcare.backend.notification.controller;
+
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.healthcare.backend.notification.dto.NotificationResponseDto;
+import com.healthcare.backend.notification.service.NotificationService;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@RestController 
+@RequestMapping("/notification")
+public class NotificationController {
+
+    private NotificationService notificationService;
+
+    public NotificationController(NotificationService notificationService){
+        this.notificationService = notificationService;
+    }
+
+    @GetMapping("/view-all")
+    public ResponseEntity<List<NotificationResponseDto>> viewMyNotifications() {
+
+        List<NotificationResponseDto> response = notificationService.viewMyNotifications();
+        
+        return ResponseEntity.ok(response);
+    }
+    
+}

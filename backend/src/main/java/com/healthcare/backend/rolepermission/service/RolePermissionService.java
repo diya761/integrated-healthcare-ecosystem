@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
@@ -36,13 +38,18 @@ public class RolePermissionService {
         this.hospitalRepository = hospitalRepository;
     }
 
+    @Auditable (
+        action = "SET_ROLE_PERMISSIONS",
+        entityType = "ROLE",
+        entityId = "#request.roleId"
+    )
     public PermissionSetResponseDto setPermissions(PermissionSetRequestDto request) {
 
         Role role = roleRepository.findByIdAndActiveTrue(request.getRoleId())
-                .orElseThrow(() -> new RuntimeException("No such active role exists."));
+                .orElseThrow(() -> new ResourceNotFoundException("No such active role exists."));
 
         Permission permission = permissionRepository.findById(request.getPermissionId())
-                .orElseThrow(() -> new RuntimeException("No such permission exists."));
+                .orElseThrow(() -> new ResourceNotFoundException("No such permission exists."));
 
         RolePermission rp = new RolePermission();
         rp.setPermission(permission);
@@ -56,6 +63,11 @@ public class RolePermissionService {
                 "Permissions set successfully");
     }
 
+    @Auditable (
+        action = "DELETE_ROLE_PERMISSION_ENTRY",
+        entityType = "ROLEPERMISSION",
+        entityId = "#requestId"
+    )
     public Boolean deleteRolePermission(UUID requestId) {
         Boolean existing = rolePermissionRepository.existsById(requestId);
         if (!existing) {
@@ -68,7 +80,7 @@ public class RolePermissionService {
     public List<ViewRolePermissionDto> viewAllRolesAndPermissions(UUID hospitalId){
 
         Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                                .orElseThrow(() -> new RuntimeException("No such hospital exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
 
         List<Role> roles = roleRepository.findByHospitalAndActiveTrue(hospital);
 

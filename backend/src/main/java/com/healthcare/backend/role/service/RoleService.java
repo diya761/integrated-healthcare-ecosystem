@@ -1,5 +1,8 @@
 package com.healthcare.backend.role.service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.DuplicateResourceException;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
@@ -38,14 +41,19 @@ public class RoleService {
         this.permissionRepository = permissionRepository;
     }
 
+    @Auditable (
+                action = "ROLE_CREATED",
+                entityType = "HOSPITAL",
+                entityId = "#request.hospitalId"
+    )
     public RoleResponseDto createRole(AddRoleDto request) {
 
         Hospital hospital = hospitalRepository
                 .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("No such active hospital exists."));
+                .orElseThrow(() -> new ResourceNotFoundException("No such active hospital exists."));
 
         if (roleRepository.findByNameAndHospitalAndActiveTrue(request.getName(), hospital).isPresent()) {
-            throw new RuntimeException("Duplicate role cannot be created.");
+            throw new DuplicateResourceException("Duplicate role cannot be created.");
         }
 
         Role role = new Role();
@@ -58,7 +66,7 @@ public class RoleService {
         if (request.getHospitalId() != null) {
             role.setHospital(hospitalRepository
                     .findById(request.getHospitalId())
-                    .orElseThrow(() -> new RuntimeException("Hospital doesn't exist.")));
+                    .orElseThrow(() -> new ResourceNotFoundException("Hospital doesn't exist.")));
 
             roleResponseDto.setHospitalId(role.getHospital().getId());
             roleResponseDto.setHospitalName(role.getHospital().getName());
@@ -71,7 +79,7 @@ public class RoleService {
 
     public List<String> viewPermissions(UUID id) {
         Role role = roleRepository.findByIdAndActiveTrue(id)
-                .orElseThrow(() -> new RuntimeException("No such active role exists."));
+                .orElseThrow(() -> new ResourceNotFoundException("No such active role exists."));
 
         List<RolePermission> permissions = role.getRolePermissions();
 
@@ -80,14 +88,24 @@ public class RoleService {
                 .toList();
     }
 
-    public void deactivateRole(UUID id) {
-        Role role = roleRepository.findByIdAndActiveTrue(id)
-                .orElseThrow(() -> new RuntimeException("No such active role exists."));
+    @Auditable (
+                action = "ROLE_DEACTIVATED",
+                entityType = "ROLE",
+                entityId = "#roleId"
+    )
+    public void deactivateRole(UUID roleId) {
+        Role role = roleRepository.findByIdAndActiveTrue(roleId)
+                .orElseThrow(() -> new ResourceNotFoundException("No such active role exists."));
 
         role.setActive(false);
         roleRepository.save(role);
     }
 
+    @Auditable (
+                action = "HOSPITAL_DEFAULT_ROLES_CREATED",
+                entityType = "HOSPITAL",
+                entityId = "#hospital.id"
+    )
     public void createDefaultRolesForHospital(Hospital hospital) {
         // Add role HospitalAdmin and its permissions to every hospital when created
         Role roleAdmin = new Role();
@@ -104,7 +122,8 @@ public class RoleService {
                 "VIEW_ROLES_PERMISSIONS", "VIEW_ALL_USERS", "ADD_ROLE", "ADD_LAB_TEST",
                 "REMOVE_LAB_TEST", "ADD_PHARMACY", "UPDATE_PHARMACY",
                 "DEACTIVATE_PHARMACY", "VIEW_JOIN_REQUESTS", "VIEW_HOSPITAL_INVOICES",
-                "VIEW_HOSPITAL_INVOICES", "VIEW_PATIENT_INVOICES"));
+                "VIEW_HOSPITAL_INVOICES", "VIEW_PATIENT_INVOICES", "APPROVE_LEAVE", "REJECT_LEAVE",
+                "VIEW_ALL_HOSPITAL_LEAVES", ""));
 
         UUID permissionId = null;
 
@@ -163,7 +182,8 @@ public class RoleService {
                 "CANCEL_LAB_ORDER_ITEM", "VIEW_LAB_ORDER_ITEM", "CREATE_LAB_ORDER",
                 "VIEW_LAB_ORDER", "CREATE_EHR", "VIEW_EHR", "UPDATE_LAB_ORDER_ADD_ITEM",
                 "ADD_PRESCRIPTION", "ADD_PRESCRIPTION_ITEM", "EDIT_PRESCRIPTION_ITEM",
-                "REMOVE_PRESRIPTION_ITEM", "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM"));
+                "REMOVE_PRESRIPTION_ITEM", "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM",
+                "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE"));
 
         for (String permission : doctorPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -188,7 +208,7 @@ public class RoleService {
         roleRepository.save(roleReceptionist);
         List<String> receptionistPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
-                "VIEW_HOSPITAL_APPOINTMENTS",
+                "VIEW_HOSPITAL_APPOINTMENTS", "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE",
                 "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
 
         for (String permission : receptionistPermissions) {
@@ -215,7 +235,8 @@ public class RoleService {
         List<String> labStaffPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "CREATE_LAB_ORDER", "VIEW_LAB_ORDER",
                 "VIEW_ALL_LAB_ORDERS", "VIEW_LAB_ORDER_ITEM", "MARK_IN_PROGRESS_LAB_ORDER",
-                "CANCEL_LAB_ORDER_ITEM", "ADD_LAB_ORDER_ITEM_RESULTS", "UPDATE_LAB_ORDER_ADD_ITEM"));
+                "CANCEL_LAB_ORDER_ITEM", "ADD_LAB_ORDER_ITEM_RESULTS", "UPDATE_LAB_ORDER_ADD_ITEM",
+                "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE"));
 
         for (String permission : labStaffPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -271,7 +292,8 @@ public class RoleService {
                 "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM", "CREATE_PHARMACY_ORDER",
                 "VIEW_PATIENT_PHARMACY_ORDER", "VIEW_ALL_PHARMACY_ORDER", "ADD_PHARMACY_ORDER_ITEM",
                 "EDIT_PHARMACY_ORDER_ITEM", "REMOVE_PHARMACY_ORDER_ITEM", "CANCEL_PHARMACY_ORDER",
-                "COMPLETE_PHARMACY_ORDER", "GENERATE_PHARMACY_INVOICE"));
+                "COMPLETE_PHARMACY_ORDER", "GENERATE_PHARMACY_INVOICE", "APPLY_FOR_LEAVE",
+                "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE"));
 
         for (String permission : pharmacyManagerPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -300,7 +322,8 @@ public class RoleService {
                 "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM", "CREATE_PHARMACY_ORDER",
                 "VIEW_PATIENT_PHARMACY_ORDER", "VIEW_ALL_PHARMACY_ORDER", "ADD_PHARMACY_ORDER_ITEM",
                 "EDIT_PHARMACY_ORDER_ITEM", "REMOVE_PHARMACY_ORDER_ITEM", "CANCEL_PHARMACY_ORDER",
-                "COMPLETE_PHARMACY_ORDER", "GENERATE_PHARMACY_INVOICE"));
+                "COMPLETE_PHARMACY_ORDER", "GENERATE_PHARMACY_INVOICE", "APPLY_FOR_LEAVE",
+                "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE"));
 
         for (String permission : pharmacyStaffPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);

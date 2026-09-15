@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.medicine.entity.Medicine;
 import com.healthcare.backend.pharmacy.dto.EditPharmacyInventoryItemRequestDto;
 import com.healthcare.backend.pharmacy.dto.InventoryItemResponseDto;
@@ -39,19 +41,24 @@ public class PharmacyInventoryService {
                 this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
         }
 
+        @Auditable (
+                action = "PHARMACY_INVENTORY_ITEM_ADDED",
+                entityType = "PHARMACY",
+                entityId = "#pharmacyId"
+        )
         public InventoryItemResponseDto addInventoryItem(
                         UUID pharmacyId,
                         PharmacyInventoryItemRequestDto request) {
 
                 
                 Pharmacy pharmacy = pharmacyRepository.findByIdAndActiveTrue(pharmacyId)
-                                .orElseThrow(() -> new RuntimeException("No such pharmacy exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy exists."));
                 System.out.println(pharmacy.getName());
                 PharmacyInventory inventory = pharmacyInventoryRepository.findByPharmacy(pharmacy)
-                                .orElseThrow(() -> new RuntimeException("No such pharmacy inventory exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy inventory exists."));
                 System.out.println(inventory.getId());
                 Medicine medicine = medicineRepository.findById(request.getMedicineId())
-                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
 
                 PharmacyInventoryItem item = new PharmacyInventoryItem();
                 item.setPharmacyInventory(inventory);
@@ -78,11 +85,16 @@ public class PharmacyInventoryService {
 
         }
 
+        @Auditable (
+                action = "PHARMACY_INVENTORY_ITEM_REMOVED",
+                entityType = "PHARMACY_INVENTORY_ITEM",
+                entityId = "#itemId"
+        )
         @Transactional 
         public String removeInventoryItem(UUID itemId) {
 
                 PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such inventory item exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such inventory item exists."));
 
                 PharmacyInventory inventory = item.getPharmacyInventory();
 
@@ -97,10 +109,10 @@ public class PharmacyInventoryService {
 
         public PharmacyInventoryResponseDto viewInventory(UUID pharmacyId) {
                 Pharmacy pharmacy = pharmacyRepository.findByIdAndActiveTrue(pharmacyId)
-                                .orElseThrow(() -> new RuntimeException("No such pharmacy exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy exists."));
 
                 PharmacyInventory inventory = pharmacyInventoryRepository.findByPharmacy(pharmacy)
-                                .orElseThrow(() -> new RuntimeException("No such pharmacy inventory exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy inventory exists."));
 
                 return new PharmacyInventoryResponseDto(
                                 inventory.getPharmacy().getName(),
@@ -116,14 +128,19 @@ public class PharmacyInventoryService {
                                                 item.getLastRestockedDate())).toList());
         }
 
+        @Auditable (
+                action = "PHARMACY_INVENTORY_ITEM_EDITED",
+                entityType = "PHARMACY_INVENTORY_ITEM",
+                entityId = "#itemId"
+        )
         public InventoryItemResponseDto editInventoryItem(UUID itemId, 
                 EditPharmacyInventoryItemRequestDto request){
 
                 PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such inventory item exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such inventory item exists."));
 
                 Medicine medicine = medicineRepository.findById(request.getMedicineId())
-                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
 
                 item.setMedicine(medicine);
                 item.setUnitPrice(request.getUnitPrice());
@@ -144,9 +161,14 @@ public class PharmacyInventoryService {
 
         }
 
+        @Auditable (
+                action = "PHARMACY_INVENTORY_ITEM_RESTOCKED",
+                entityType = "PHARMACY_INVENTORY_ITEM",
+                entityId = "#itemId"
+        )
         public InventoryItemResponseDto restockInventoryItem(UUID itemId, Long stockQuantity){
                 PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such inventory item exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such inventory item exists."));
 
                 item.setStockQuantity(stockQuantity);
                 item.setLastRestockedDate(LocalDate.now());

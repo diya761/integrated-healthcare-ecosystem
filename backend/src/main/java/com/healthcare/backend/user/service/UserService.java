@@ -11,8 +11,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.auth.dto.RegisterRequestDto;
 import com.healthcare.backend.auth.dto.RegisterResponseDto;
+import com.healthcare.backend.common.exception.DuplicateResourceException;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
@@ -46,10 +49,15 @@ public class UserService {
         this.hospitalRepository = hospitalRepository;
     }
 
+    @Auditable (
+        action = "USER_REGISTERED",
+        entityType = "USERS",
+        entityId = "#request.email"
+    )
     public RegisterResponseDto registerUser(RegisterRequestDto request) {
 
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new RuntimeException("Account already exists with this email.");
+            throw new DuplicateResourceException("Account already exists with this email.");
         }
 
         Users user = new Users(
@@ -70,13 +78,18 @@ public class UserService {
 
     }
 
+    @Auditable (
+        action = "USER_PROFILE_UPDATED",
+        entityType = "USERS",
+        entityId = "#userId"
+    )
     public String updateUserProfile(UUID userId, UpdateUserRequestDto request) {
 
         Users user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User doest not exist."));
+                .orElseThrow(() -> new ResourceNotFoundException("User doest not exist."));
 
         UserProfile profile = userProfileRepository.findByUser(user)
-                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
+                .orElseThrow(() -> new ResourceNotFoundException("Profile doest not exist for this user."));
 
         profile.setFirstName(request.getFirstName());
         profile.setLastName(request.getLastName());
@@ -93,20 +106,25 @@ public class UserService {
 
     public UserProfile viewProfile(UUID userId) {
         Users user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User doest not exist."));
+                .orElseThrow(() -> new ResourceNotFoundException("User doest not exist."));
 
         UserProfile profile = userProfileRepository.findByUser(user)
-                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
+                .orElseThrow(() -> new ResourceNotFoundException("Profile doest not exist for this user."));
 
         return profile;
     }
 
+    @Auditable (
+        action = "USER_PROFILE_DEACTIVATED",
+        entityType = "USERS",
+        entityId = "#userId"
+    )
     public void deactivateUser(UUID userId) {
         Users user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User doest not exist."));
+                .orElseThrow(() -> new ResourceNotFoundException("User doest not exist."));
 
         UserProfile profile = userProfileRepository.findByUser(user)
-                .orElseThrow(() -> new RuntimeException("Profile doest not exist for this user."));
+                .orElseThrow(() -> new ResourceNotFoundException("Profile doest not exist for this user."));
 
         profile.setActive(false);
         userProfileRepository.save(profile);
@@ -117,21 +135,21 @@ public class UserService {
 
     public List<UserResponseDto> viewAllHospitalUsers(UUID hospitalId) {
         Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("Hospital does not exist."));
+                .orElseThrow(() -> new ResourceNotFoundException("Hospital does not exist."));
 
         List<HospitalUsersIdentity> identities = hospitalJoinRepository.findByHospital(hospital);
 
         List<Users> users = identities.stream().map(
                 identity -> userRepository.findByIdAndEnabledTrue(identity.getUser().getId())
-                        .orElseThrow(() -> new RuntimeException("User not found")))
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found")))
                 .toList();
         if (users.isEmpty()) {
-            throw new RuntimeException("No user exists in this hospital.");
+            throw new ResourceNotFoundException("No user exists in this hospital.");
         }
 
         List<UserProfile> profiles = users.stream().map(
                 user -> userProfileRepository.findByUser(user)
-                        .orElseThrow(() -> new RuntimeException("Profile not available for this user.")))
+                        .orElseThrow(() -> new ResourceNotFoundException("Profile not available for this user.")))
                 .toList();
 
         List<UserResponseDto> response = new ArrayList<>();

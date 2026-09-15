@@ -1,9 +1,13 @@
 package com.healthcare.backend.prescription.service;
 
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.medicine.entity.Medicine;
 
 import com.healthcare.backend.medicine.repository.MedicineRepository;
+import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +29,7 @@ import com.healthcare.backend.prescription.repository.PrescriptionRepository;
 @Service
 public class PrescriptionService {
 
+        private final NotificationService notificationService;
         private final PrescriptionItemRepository prescriptionItemRepository;
         private final MedicineRepository medicineRepository;
         private final AppointmentRepository appointmentRepository;
@@ -32,17 +37,24 @@ public class PrescriptionService {
 
         public PrescriptionService(PrescriptionRepository prescriptionRepository,
                         AppointmentRepository appointmentRepository, MedicineRepository medicineRepository,
-                        PrescriptionItemRepository prescriptionItemRepository) {
+                        PrescriptionItemRepository prescriptionItemRepository,
+                        NotificationService notificationService) {
                 this.prescriptionRepository = prescriptionRepository;
                 this.appointmentRepository = appointmentRepository;
                 this.medicineRepository = medicineRepository;
                 this.prescriptionItemRepository = prescriptionItemRepository;
+                this.notificationService = notificationService;
         }
 
+        @Auditable (
+                action = "PRESCRIPTION_ADDED",
+                entityType = "APPOINTMENT",
+                entityId = "#request.appointmentId"
+        )
         public PrescriptionResponseDto addPrescription(CreatePrescriptionDto request) {
 
                 Appointment appointment = appointmentRepository.findByIdAndInProgress(request.getAppointmentId())
-                                .orElseThrow(() -> new RuntimeException("No such appointment exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists"));
 
                 Prescription prescription = new Prescription();
                 prescription.setAppointment(appointment);
@@ -52,7 +64,7 @@ public class PrescriptionService {
                 for (CreatePrescriptionItemDto dto : request.getItems()) {
 
                         Medicine medicine = medicineRepository.findById(dto.getMedicineId())
-                                        .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+                                        .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
 
                         PrescriptionItem item = new PrescriptionItem();
                         item.setPrescription(prescription);
@@ -72,6 +84,13 @@ public class PrescriptionService {
                 appointment.setPrescription(prescription);
                 appointmentRepository.save(appointment);
 
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                saved.getAppointment().getPatient().getId(),
+                                "PRESCRIPTION_ADDED",
+                                "Your prescription is ready for your latest appointment.");
+
+                notificationService.createNotification(notifcation);
+
                 return new PrescriptionResponseDto(
                                 saved.getId(),
                                 saved.getAppointment().getDoctor().getUser().getEmail(),
@@ -87,13 +106,18 @@ public class PrescriptionService {
                                                 item.getAdditionalDetails())).toList());
         }
 
+        @Auditable (
+                action = "PRESCRIPTION_ITEM_ADDED",
+                entityType = "PRESCRIPTION",
+                entityId = "#request.prescriptionId"
+        )
         public PrescriptionItemResponseDto addPrescriptionItem(CreatePrescriptionItemDto request) {
 
                 Prescription prescription = prescriptionRepository.findById(request.getPrescriptionId())
-                                .orElseThrow(() -> new RuntimeException("No such prescription exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists"));
 
                 Medicine medicine = medicineRepository.findById(request.getMedicineId())
-                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
 
                 PrescriptionItem item = new PrescriptionItem();
                 item.setPrescription(prescription);
@@ -105,6 +129,13 @@ public class PrescriptionService {
 
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
 
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                saved.getPrescription().getAppointment().getPatient().getId(),
+                                "PRESCRIPTION_ITEM_ADDED",
+                                "New prescription item has been added to your prescription.");
+
+                notificationService.createNotification(notifcation);
+
                 return new PrescriptionItemResponseDto(
                                 prescription.getId(),
                                 saved.getMedicine().getGenericName(),
@@ -115,13 +146,18 @@ public class PrescriptionService {
 
         }
 
+        @Auditable (
+                action = "PRESCRIPTION_ITEM_EDITED",
+                entityType = "PRESCRIPTION_ITEM",
+                entityId = "#itemId"
+        )
         public PrescriptionItemResponseDto editPrescriptionItem(UUID itemId, EditPrescriptionItemDto request) {
 
                 Medicine medicine = medicineRepository.findById(request.getMedicineId())
-                                .orElseThrow(() -> new RuntimeException("No such medicine exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
 
                 PrescriptionItem item = prescriptionItemRepository.findById(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription item exists"));
 
                 item.setMedicine(medicine);
                 item.setConsumptionDosage(request.getConsumptionDosage());
@@ -130,6 +166,13 @@ public class PrescriptionService {
                 item.setAdditionalDetails(request.getAdditionalDetails());
 
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
+
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                saved.getPrescription().getAppointment().getPatient().getId(),
+                                "PRESCRIPTION_ITEM_EDITED",
+                                "A prescription item has been edited from your prescription.");
+
+                notificationService.createNotification(notifcation);
 
                 return new PrescriptionItemResponseDto(
                                 saved.getId(),
@@ -140,14 +183,19 @@ public class PrescriptionService {
                                 saved.getAdditionalDetails());
         }
 
+        @Auditable (
+                action = "PRESCRIPTION_ITEM_REMOVED",
+                entityType = "PRESCRIPTION_ITEM",
+                entityId = "#itemId"
+        )
         @Transactional
         public String removePrescriptionItem(UUID itemId) {
 
                 PrescriptionItem item = prescriptionItemRepository.findById(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription item exists"));
 
                 Prescription prescription = prescriptionRepository.findById(item.getPrescription().getId())
-                                .orElseThrow(() -> new RuntimeException("No such prescrition exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescrition exists"));
 
                 prescription.getItems().remove(item);
 
@@ -155,13 +203,20 @@ public class PrescriptionService {
 
                 prescriptionItemRepository.delete(item);
 
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                prescription.getAppointment().getPatient().getId(),
+                                "PRESCRIPTION_ITEM_REMOVED",
+                                "A prescription item has been removed from your prescription.");
+
+                notificationService.createNotification(notifcation);
+
                 return "Prescription Item removed successfully.";
         }
 
         public PrescriptionResponseDto viewPrescription(UUID prescriptionId) {
 
                 Prescription prescription = prescriptionRepository.findById(prescriptionId)
-                                .orElseThrow(() -> new RuntimeException("No such prescription exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists"));
 
                 return new PrescriptionResponseDto(
                                 prescription.getId(),
@@ -181,7 +236,7 @@ public class PrescriptionService {
         public PrescriptionItemResponseDto viewPrescriptionItem(UUID itemId) {
 
                 PrescriptionItem item = prescriptionItemRepository.findById(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such prescription item exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription item exists"));
 
                 return new PrescriptionItemResponseDto(
                                 item.getId(),

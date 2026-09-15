@@ -11,6 +11,10 @@ import java.util.Optional;
 
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.user.entity.Users;
+import com.healthcare.backend.laboratory.entity.Laboratory;
+import com.healthcare.backend.pharmacy.entity.Pharmacy;
+
+
 
 
 
@@ -24,4 +28,10 @@ public interface HospitalJoinRepository extends JpaRepository<HospitalUsersIdent
     List<HospitalUsersIdentity> findByUserAndRole(Users user, Role role);
 
     boolean existsByRoleAndHospital(Role role, Hospital hospital);
+
+    List<HospitalUsersIdentity> findByUser(Users user);
+
+    List<HospitalUsersIdentity> findByLabs(List<Laboratory> labs);
+
+    List<HospitalUsersIdentity> findByRoleAndPharmacies(Role role, List<Pharmacy> pharmacies);
 }

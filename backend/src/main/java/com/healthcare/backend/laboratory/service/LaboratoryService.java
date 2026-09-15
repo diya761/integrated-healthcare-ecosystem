@@ -1,5 +1,6 @@
 package com.healthcare.backend.laboratory.service;
 
+import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.laboratory.dto.CreateLabRequestDto;
 import com.healthcare.backend.laboratory.dto.CreateLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
@@ -7,17 +8,25 @@ import com.healthcare.backend.laboratory.entity.LabTest;
 import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
+import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 
+import com.healthcare.backend.notification.service.NotificationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.RequiredIdentifierMissingException;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
+import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 
 @Service 
 public class LaboratoryService {
+    private final NotificationService notificationService;
+    private final HospitalJoinRepository hospitalJoinRepository;
     private final HospitalRepository hospitalRepository;
     private final LaboratoryRepository laboratoryRepository;
     private final LabTestRepository labTestRepository;
@@ -25,24 +34,31 @@ public class LaboratoryService {
     public LaboratoryService(
         LaboratoryRepository laboratoryRepository, 
         HospitalRepository hospitalRepository,
-        LabTestRepository labTestRepository)
+        LabTestRepository labTestRepository, HospitalJoinRepository hospitalJoinRepository, NotificationService notificationService)
     {
         this.laboratoryRepository = laboratoryRepository;
         this.hospitalRepository = hospitalRepository;
         this.labTestRepository = labTestRepository;
+        this.hospitalJoinRepository = hospitalJoinRepository;
+        this.notificationService = notificationService;
     }
 
+    @Auditable (
+        action = "LABORATORY_CREATED",
+        entityType = "HOSPITAL",
+        entityId = "#request.hospitalId"
+    )
     public String createLaboratory(CreateLabRequestDto request){
 
         if(request.getName() == null || request.getHospitalId() == null){
-            throw new RuntimeException("laboratory name or Hospital Id can't be null.");
+            throw new RequiredIdentifierMissingException("laboratory name or Hospital Id can't be null.");
         }
 
         Laboratory laboratory = new Laboratory();
         laboratory.setName(request.getName());
         laboratory.setHospital(hospitalRepository
                         .findById(request.getHospitalId())
-                        .orElseThrow(() -> new RuntimeException("No hospital exists with id: " + request.getHospitalId())));
+                        .orElseThrow(() -> new ResourceNotFoundException("No hospital exists with id: " + request.getHospitalId())));
         
         Laboratory saved = laboratoryRepository.save(laboratory);
 
@@ -69,7 +85,7 @@ public class LaboratoryService {
     public LabResponseDto findLaboratory(String name){
 
         Laboratory laboratory = laboratoryRepository.findByNameAndActiveTrue(name)
-                                    .orElseThrow(() -> new RuntimeException("No such active laboratory exists."));
+                                    .orElseThrow(() -> new ResourceNotFoundException("No such active laboratory exists."));
 
         return new LabResponseDto(
             laboratory.getId(),
@@ -95,20 +111,40 @@ public class LaboratoryService {
                 .toList();
     }
 
+   @Auditable (
+        action = "LABORATORY_DEACTIVATED",
+        entityType = "LABORATORY",
+        entityId = "#name"
+    )
     public void deactivateLaboratory(String name){
 
         Laboratory laboratory = laboratoryRepository.findByNameAndActiveTrue(name)
                                 .orElseThrow(() -> 
-                                new RuntimeException("No such active laboratory exists."));
+                                new ResourceNotFoundException("No such active laboratory exists."));
 
         laboratory.setActive(false);
         laboratoryRepository.save(laboratory);
+
+        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabs(List.of(laboratory));
+        
+        for(HospitalUsersIdentity user: users){
+            CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                user.getUser().getId(),
+                                "LABORATORY_DEACTIVATED",
+                                "Laboratory: " + laboratory.getName() + " is deactivated.");
+            notificationService.createNotification(notifcation);
+        }
     }
 
+    @Auditable (
+        action = "LAB_TEST_ADDED",
+        entityType = "LABORATORY",
+        entityId = "#labId"
+    )
     public String addLabTest(UUID labId, CreateLabTestDto request){
 
         Laboratory lab = laboratoryRepository.findById(labId).orElseThrow(
-            () -> new RuntimeException("No such laboraory exists.")
+            () -> new ResourceNotFoundException("No such laboraory exists.")
         );
 
         LabTest test = new LabTest();
@@ -119,19 +155,44 @@ public class LaboratoryService {
 
         LabTest saved = labTestRepository.save(test);
 
+        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabs(List.of(lab));
+
+        for(HospitalUsersIdentity user: users){
+            CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                user.getUser().getId(),
+                                "LAB_TEST_ADDED",
+                                "New lab test: " + test.getName() + " added to laboratory: " + lab.getName());
+            notificationService.createNotification(notifcation);
+        }
+
         return "Lab test: " + saved.getName() + " added successfully to Lab: " + lab.getName();
     }
 
+    @Auditable (
+        action = "LAB_TEST_REMOVED",
+        entityType = "LAB_TEST",
+        entityId = "#labTestId"
+    )
     public String removeLabTest(UUID labTestId){
 
         LabTest test = labTestRepository.findById(labTestId).orElseThrow(
-            () -> new RuntimeException("No such lab test exists.")
+            () -> new ResourceNotFoundException("No such lab test exists.")
         );
 
         Laboratory lab = test.getLab();
 
         lab.getTests().remove(test);
         laboratoryRepository.save(lab);
+
+        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabs(List.of(lab));
+
+        for(HospitalUsersIdentity user: users){
+            CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                user.getUser().getId(),
+                                "LAB_TEST_REMOVED",
+                                "Lab test: " + test.getName() + " removed from laboratory: " + lab.getName());
+            notificationService.createNotification(notifcation);
+        }
 
         labTestRepository.delete(test);
 

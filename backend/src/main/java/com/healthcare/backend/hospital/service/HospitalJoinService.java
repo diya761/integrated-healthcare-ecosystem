@@ -1,13 +1,18 @@
 package com.healthcare.backend.hospital.service;
 
+import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
 
+import com.healthcare.backend.user.repository.UserRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
+import com.healthcare.backend.common.exception.UnauthorizedActionException;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.department.repository.DepartmentRepository;
 import com.healthcare.backend.hospital.dto.HospitalJoinDto;
@@ -23,6 +28,7 @@ import com.healthcare.backend.hospital.repository.HospitalJoinRequestRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
+import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 import com.healthcare.backend.pharmacy.entity.Pharmacy;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
@@ -32,6 +38,8 @@ import com.healthcare.backend.user.service.UserService;
 @Service
 public class HospitalJoinService {
 
+    private final NotificationService notificationService;
+    private final UserRepository userRepository;
     private final PharmacyRepository pharmacyRepository;
     private HospitalJoinRepository hospitalJoinRepository;
     private HospitalRepository hospitalRepository;
@@ -45,7 +53,8 @@ public class HospitalJoinService {
             HospitalRepository hospitalRepository, DepartmentRepository departmentRepository,
             LaboratoryRepository laboratoryRepository, UserService userService,
             RoleRepository roleRepository, HospitalJoinRequestRepository hospitalJoinRequestRepository,
-            PharmacyRepository pharmacyRepository) {
+            PharmacyRepository pharmacyRepository, UserRepository userRepository,
+            NotificationService notificationService) {
         this.hospitalJoinRepository = hospitalJoinRepository;
         this.hospitalRepository = hospitalRepository;
         this.departmentRepository = departmentRepository;
@@ -54,13 +63,20 @@ public class HospitalJoinService {
         this.roleRepository = roleRepository;
         this.hospitalJoinRequestRepository = hospitalJoinRequestRepository;
         this.pharmacyRepository = pharmacyRepository;
+        this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
+    @Auditable(
+        action = "HOSPITAL_JOIN_REQUEST_CREATED", 
+        entityType = "HOSPITAL",
+        entityId = "#request.hospitalId"
+    )
     public void joinHospitalRequest(HospitalJoinDto request) {
 
         Users currentUser = userService.fetchCurrentUser();
-        if(currentUser == null){
-            throw new RuntimeException("No authenticated user found.");
+        if (currentUser == null) {
+            throw new ResourceNotFoundException("No authenticated user found.");
         }
 
         UUID currentUserId = currentUser.getId();
@@ -69,19 +85,21 @@ public class HospitalJoinService {
             throw new IllegalArgumentException("Target hospital context is required.");
         }
 
+        // Validate that the target institution exists and is currently operational
+        Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Target hospital does not exist or is currently inactive."));
+
+        Role role = roleRepository.findByNameAndHospitalAndActiveTrue(request.getRoleName(), hospital).orElse(null);
+
         // Prevent duplicate applications
-        boolean alreadyApplied = hospitalJoinRequestRepository.existsByHospitalIdAndUserIdAndStatus(
-                request.getHospitalId(), currentUserId, HospitalJoinRequestStatus.PENDING);
+        boolean alreadyApplied = hospitalJoinRequestRepository.existsByHospitalIdAndUserIdAndRequestedRoleNameAndStatus(
+                request.getHospitalId(), currentUserId, role.getName(), HospitalJoinRequestStatus.PENDING);
         if (alreadyApplied) {
             throw new IllegalStateException("An active application request is already pending for this hospital.");
         }
 
-        // Validate that the target institution exists and is currently operational
-        Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("Target hospital does not exist or is currently inactive."));
-
+        
         // Ensuring only one hospital admin exists per hospital
-        Role role = roleRepository.findByNameAndHospitalAndActiveTrue(request.getRoleName(), hospital).orElse(null);
         if (role != null &&
                 request.getRoleName().equalsIgnoreCase("ROLE_HOSPITAL_ADMIN") &&
                 hospitalJoinRepository.existsByRoleAndHospital(role, hospital)) {
@@ -95,40 +113,55 @@ public class HospitalJoinService {
 
         if (request.getDepartmentName() != null && !request.getDepartmentName().isBlank()) {
             Department department = departmentRepository.findByNameAndHospital(request.getDepartmentName(), hospital)
-                    .orElseThrow(() -> new RuntimeException("Requested department does not exist in this hospital."));
+                    .orElseThrow(() -> new ResourceNotFoundException("Requested department does not exist in this hospital."));
             joinRequest.setDepartment(department);
             joinRequest.setConsulationFee(request.getConsulationFee());
         }
 
         if (request.getLabName() != null && !request.getLabName().isBlank()) {
             Laboratory lab = laboratoryRepository.findByNameAndHospital(request.getLabName(), hospital)
-                    .orElseThrow(() -> new RuntimeException("Requested laboratory does not exist in this hospital."));
+                    .orElseThrow(() -> new ResourceNotFoundException("Requested laboratory does not exist in this hospital."));
             joinRequest.setLab(lab);
         }
 
         if (request.getPharmacyName() != null && !request.getPharmacyName().isBlank()) {
             Pharmacy pharmacy = pharmacyRepository
                     .findByNameAndHospitalAndActiveTrue(request.getPharmacyName(), hospital)
-                    .orElseThrow(() -> new RuntimeException("Requested pharmacy does not exist in this hospital."));
+                    .orElseThrow(() -> new ResourceNotFoundException("Requested pharmacy does not exist in this hospital."));
             joinRequest.setPharmacy(pharmacy);
         }
 
         hospitalJoinRequestRepository.save(joinRequest);
-        System.out.println("[SUCCESS] Request saved to database successfully.");
+
+        Users admin = userRepository.findHospitalAdmin(hospital.getId()).orElse(null);
+
+        if (admin != null) {
+            CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                    admin.getId(),
+                    "HOSPITAL_JOIN_REQUEST",
+                    "User: " + joinRequest.getUser().getEmail() + " requested to join your hospital as "
+                            + joinRequest.getRequestedRoleName());
+            notificationService.createNotification(notifcation);
+        }
+        System.out.println("Request saved to database successfully.");
     }
 
+    @Auditable(
+        action = "HOSPITAL_JOIN_REQUEST_APPROVED", 
+        entityType = "HOSPITAL", 
+        entityId = "#requestId"
+    )
     public HospitalJoinResponseDto joinHospital(UUID requestId) {
 
         HospitalJoinRequest pendingRequest = hospitalJoinRequestRepository
                 .findById(requestId)
-                .orElseThrow(() -> new RuntimeException("No such request exists."));
-
+                .orElseThrow(() -> new ResourceNotFoundException("No such request exists."));
 
         Users currentUser = userService.fetchCurrentUser();
-        if(currentUser == null){
-            throw new RuntimeException("No authenticated user found.");
+        if (currentUser == null) {
+            throw new ResourceNotFoundException("No authenticated user found.");
         }
-        
+
         boolean isSuperAdmin = false;
 
         if (currentUser.getIdentities().stream().anyMatch(
@@ -136,10 +169,9 @@ public class HospitalJoinService {
             isSuperAdmin = true;
         }
 
-        if(!(isSuperAdmin && pendingRequest.getRequestedRoleName().equals("ROLE_HOSPITAL_ADMIN")
-            || (!isSuperAdmin && !pendingRequest.getRequestedRoleName().equals("ROLE_HOSPITAL_ADMIN"))
-        )){
-            throw new RuntimeException("Action not allowed.");
+        if (!(isSuperAdmin && pendingRequest.getRequestedRoleName().equals("ROLE_HOSPITAL_ADMIN")
+                || (!isSuperAdmin && !pendingRequest.getRequestedRoleName().equals("ROLE_HOSPITAL_ADMIN")))) {
+            throw new UnauthorizedActionException("Action not allowed.");
         }
 
         if (!HospitalJoinRequestStatus.PENDING.equals(pendingRequest.getStatus())) {
@@ -153,7 +185,7 @@ public class HospitalJoinService {
         }
 
         Role role = roleRepository.findByNameAndHospitalAndActiveTrue(pendingRequest.getRequestedRoleName(), hospital)
-                .orElseThrow(() -> new RuntimeException("The requested role '" + pendingRequest.getRequestedRoleName()
+                .orElseThrow(() -> new ResourceNotFoundException("The requested role '" + pendingRequest.getRequestedRoleName()
                         + "' is not configured for this hospital."));
 
         HospitalUsersIdentity identity = new HospitalUsersIdentity();
@@ -161,7 +193,8 @@ public class HospitalJoinService {
         identity.setUser(pendingRequest.getUser());
         identity.setRole(role);
         if (pendingRequest.getDepartment() != null)
-            identity.getDepartmentConsultationFee().put(pendingRequest.getDepartment(), pendingRequest.getConsulationFee());
+            identity.getDepartmentConsultationFee().put(pendingRequest.getDepartment(),
+                    pendingRequest.getConsulationFee());
         if (pendingRequest.getLab() != null)
             identity.getLabs().add((pendingRequest.getLab()));
         if (pendingRequest.getPharmacy() != null)
@@ -172,6 +205,13 @@ public class HospitalJoinService {
         pendingRequest.setStatus(HospitalJoinRequestStatus.APPROVED);
         hospitalJoinRequestRepository.save(pendingRequest);
 
+        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                pendingRequest.getUser().getId(),
+                "HOSPITAL_JOIN_REQUEST_APPROVED",
+                "Your request to join " + hospital.getName() + " is approved. You're now part of hospital as "
+                        + role.getName());
+        notificationService.createNotification(notifcation);
+
         return new HospitalJoinResponseDto(
                 savedIdentity.getId(),
                 hospital.getName(),
@@ -179,11 +219,16 @@ public class HospitalJoinService {
                 "Join request approved successfully. User is now part of hospital.");
     }
 
+    @Auditable(
+        action = "HOSPITAL_JOIN_REQUEST_REJECTED", 
+        entityType = "HOSPITAL", 
+        entityId = "#requestId"
+    )
     public String rejectJoinRequest(UUID requestId) {
-        
+
         HospitalJoinRequest pendingRequest = hospitalJoinRequestRepository
                 .findById(requestId)
-                .orElseThrow(() -> new RuntimeException("No such request exists."));
+                .orElseThrow(() -> new ResourceNotFoundException("No such request exists."));
 
         if (!HospitalJoinRequestStatus.PENDING.equals(pendingRequest.getStatus())) {
             throw new IllegalStateException(
@@ -194,16 +239,23 @@ public class HospitalJoinService {
 
         hospitalJoinRequestRepository.save(pendingRequest);
 
+        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                pendingRequest.getUser().getId(),
+                "HOSPITAL_JOIN_REQUEST_REJECTED",
+                "Your request to join " + pendingRequest.getHospital().getName()
+                        + " is rejected. Please contact hospital admin for further details.");
+        notificationService.createNotification(notifcation);
+
         return "Successfully rejected the join request: " + requestId;
     }
 
     public List<HospitalJoinRequestViewDto> viewRequests(HospitalJoinRequestStatus status, UUID hospitalId) {
 
         Users currentUser = userService.fetchCurrentUser();
-        if(currentUser == null){
-            throw new RuntimeException("No authenticated user found.");
+        if (currentUser == null) {
+            throw new ResourceNotFoundException("No authenticated user found.");
         }
-        
+
         boolean filterByHospital = false;
 
         if (currentUser.getIdentities().stream().anyMatch(
@@ -217,7 +269,7 @@ public class HospitalJoinService {
 
             if (hospitalId != null && filterByHospital) {
                 Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                        .orElseThrow(() -> new RuntimeException("Hospital does not exist or is currently inactive."));
+                        .orElseThrow(() -> new ResourceNotFoundException("Hospital does not exist or is currently inactive."));
 
                 requests.addAll(
                         hospitalJoinRequestRepository.findByHospitalAndStatusHospitalAdminView(hospital, status));
@@ -239,12 +291,11 @@ public class HospitalJoinService {
                     request.getCreatedAt())).toList();
         }
 
-
         List<HospitalJoinRequest> requests = new ArrayList<>();
 
         if (hospitalId != null && filterByHospital) {
             Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                    .orElseThrow(() -> new RuntimeException("Hospital does not exist or is currently inactive."));
+                    .orElseThrow(() -> new ResourceNotFoundException("Hospital does not exist or is currently inactive."));
 
             requests.addAll(hospitalJoinRequestRepository.findByHospitalAndHospitalAdminView(hospital));
 

@@ -8,12 +8,13 @@ import org.springframework.data.repository.query.Param;
 
 import com.healthcare.backend.hospital.entity.HospitalJoinRequest;
 import com.healthcare.backend.hospital.enums.HospitalJoinRequestStatus;
+
 import java.util.List;
 import com.healthcare.backend.hospital.entity.Hospital;
 
 public interface HospitalJoinRequestRepository extends JpaRepository<HospitalJoinRequest, UUID> {
 
-    boolean existsByHospitalIdAndUserIdAndStatus(UUID hospitalId, UUID userId, HospitalJoinRequestStatus status);
+    boolean existsByHospitalIdAndUserIdAndRequestedRoleNameAndStatus(UUID hospitalId, UUID userId, String requestedRoleName, HospitalJoinRequestStatus status);
 
     @Query("""
             SELECT r FROM HospitalJoinRequest r

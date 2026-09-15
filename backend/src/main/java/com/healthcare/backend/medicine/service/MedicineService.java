@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.medicine.dto.MedicineRequestDto;
 import com.healthcare.backend.medicine.entity.Medicine;
 import com.healthcare.backend.medicine.repository.MedicineRepository;
@@ -18,6 +20,10 @@ public class MedicineService {
         this.medicineRepository = medicineRepository;
     }
 
+    @Auditable (
+        action = "MEDICINE_ADDED",
+        entityType = "MEDICINE"
+    )
     public Medicine creatMedicine(MedicineRequestDto request){
 
         Medicine medicine = new Medicine();
@@ -34,7 +40,7 @@ public class MedicineService {
     public Medicine viewMedicine(UUID medicineId){
 
         Medicine medicine = medicineRepository.findById(medicineId).orElseThrow(
-            () -> new RuntimeException("No such medicine exists.")
+            () -> new ResourceNotFoundException("No such medicine exists.")
         );
 
         return medicine;
@@ -47,10 +53,15 @@ public class MedicineService {
         return medicines;
     }
 
+    @Auditable (
+        action = "MEDICINE_DETAILS_UPDATED",
+        entityType = "MEDICINE",
+        entityId = "#medicineId"
+    )
     public Medicine updateMedicine(UUID medicineId, MedicineRequestDto request){
 
         Medicine medicine = medicineRepository.findById(medicineId).orElseThrow(
-            () -> new RuntimeException("No such medicine exists.")
+            () -> new ResourceNotFoundException("No such medicine exists.")
         );
 
         medicine.setGenericName(request.getGenericName());
@@ -65,17 +76,20 @@ public class MedicineService {
         return medicine;
     }
 
+    @Auditable (
+        action = "MEDICINE_REMOVED",
+        entityType = "MEDICINE",
+        entityId = "#medicineId"
+    )
     public String removeMedicine(UUID medicineId){
 
         Medicine medicine = medicineRepository.findById(medicineId).orElseThrow(
-            () -> new RuntimeException("No such medicine exists.")
+            () -> new ResourceNotFoundException("No such medicine exists.")
         );
 
         medicineRepository.delete(medicine);
 
         return "Medicine removed successfully.";
     }
-
-
 
 }

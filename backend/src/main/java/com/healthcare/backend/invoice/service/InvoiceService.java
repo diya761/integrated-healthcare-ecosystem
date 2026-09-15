@@ -2,11 +2,14 @@ package com.healthcare.backend.invoice.service;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
+import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.repository.UserRepository;
@@ -27,192 +30,250 @@ import com.healthcare.backend.invoice.entity.InvoiceItem;
 import com.healthcare.backend.invoice.enums.InvoiceStatus;
 import com.healthcare.backend.invoice.repository.InvoiceItemRepository;
 import com.healthcare.backend.invoice.repository.InvoiceRepository;
+import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 import com.healthcare.backend.user.entity.Users;
 
 @Service
 public class InvoiceService {
 
-    private final AppointmentRepository appointmentRepository;
-    private final HospitalRepository hospitalRepository;
-    private final RoleRepository roleRepository;
-    private final HospitalJoinRepository hospitalJoinRepository;
-    private final UserRepository userRepository;
-    private InvoiceRepository invoiceRepository;
-    private InvoiceItemRepository invoiceItemRepository;
+        private final NotificationService notificationService;
+        private final AppointmentRepository appointmentRepository;
+        private final HospitalRepository hospitalRepository;
+        private final RoleRepository roleRepository;
+        private final HospitalJoinRepository hospitalJoinRepository;
+        private final UserRepository userRepository;
+        private InvoiceRepository invoiceRepository;
+        private InvoiceItemRepository invoiceItemRepository;
 
-    public InvoiceService(
-            InvoiceRepository invoiceRepository,
-            InvoiceItemRepository invoiceItemRepository, UserRepository userRepository,
-            HospitalJoinRepository hospitalJoinRepository, RoleRepository roleRepository,
-            HospitalRepository hospitalRepository, AppointmentRepository appointmentRepository) {
-        this.invoiceRepository = invoiceRepository;
-        this.invoiceItemRepository = invoiceItemRepository;
-        this.userRepository = userRepository;
-        this.hospitalJoinRepository = hospitalJoinRepository;
-        this.roleRepository = roleRepository;
-        this.hospitalRepository = hospitalRepository;
-        this.appointmentRepository = appointmentRepository;
-    }
-
-    public List<InvoiceResponseDto> viewPatientInvoices(String patientEmail, UUID hospitalId) {
-
-        Users user = userRepository.findByEmail(patientEmail)
-                .orElseThrow(() -> new RuntimeException("No user exists with this email"));
-
-        Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("No such hospital exists."));
-
-        Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
-                .orElseThrow(() -> new RuntimeException("No such role exists in this hospital"));
-
-        HospitalUsersIdentity patient = hospitalJoinRepository.findByUserAndHospitalAndRole(user, hospital, role)
-                .orElseThrow(() -> new RuntimeException("No such patient exists."));
-
-        List<Invoice> invoices = invoiceRepository.findByPatient(patient);
-
-        return invoices.stream().map(invoice -> new InvoiceResponseDto(
-                invoice.getId(),
-                invoice.getHospital().getName(),
-                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
-                (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
-                invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
-                        item.getInvoice().getId(),
-                        item.getInvoiceType(),
-                        item.getInvoiceDetails(),
-                        item.getItemTotal())).toList(),
-                invoice.getGeneratedAt(),
-                invoice.getAdditionalWalkInDetails(),
-                invoice.getInvoiceTotal(),
-                invoice.getStatus())).toList();
-    }
-
-    public List<InvoiceResponseDto> viewAllHospitalInvoices(UUID hospitalId) {
-        Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("No such hospital exists."));
-
-        List<Invoice> invoices = invoiceRepository.findByHospital(hospital);
-
-        return invoices.stream().map(invoice -> new InvoiceResponseDto(
-                invoice.getId(),
-                invoice.getHospital().getName(),
-                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
-                (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
-                invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
-                        item.getInvoice().getId(),
-                        item.getInvoiceType(),
-                        item.getInvoiceDetails(),
-                        item.getItemTotal())).toList(),
-                invoice.getGeneratedAt(),
-                invoice.getAdditionalWalkInDetails(),
-                invoice.getInvoiceTotal(),
-                invoice.getStatus())).toList();
-    }
-
-    public InvoiceResponseDto createInvoice(CreateInvoiceDto request) {
-
-        Invoice invoice = new Invoice();
-
-        Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("No such hospital exists."));
-        invoice.setHospital(hospital);
-
-        if (request.getPatientId() != null) {
-            HospitalUsersIdentity patient = hospitalJoinRepository.findById(request.getPatientId())
-                    .orElseThrow(() -> new RuntimeException("No patient exists with this id"));
-            invoice.setPatient(patient);
+        public InvoiceService(
+                        InvoiceRepository invoiceRepository,
+                        InvoiceItemRepository invoiceItemRepository, UserRepository userRepository,
+                        HospitalJoinRepository hospitalJoinRepository, RoleRepository roleRepository,
+                        HospitalRepository hospitalRepository, AppointmentRepository appointmentRepository,
+                        NotificationService notificationService) {
+                this.invoiceRepository = invoiceRepository;
+                this.invoiceItemRepository = invoiceItemRepository;
+                this.userRepository = userRepository;
+                this.hospitalJoinRepository = hospitalJoinRepository;
+                this.roleRepository = roleRepository;
+                this.hospitalRepository = hospitalRepository;
+                this.appointmentRepository = appointmentRepository;
+                this.notificationService = notificationService;
         }
 
-        if (request.getAppointmentId() != null) {
-            Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
-                    .orElseThrow(() -> new RuntimeException("No such appointment exists."));
-            invoice.setAppointment(appointment);
+        public List<InvoiceResponseDto> viewPatientInvoices(String patientEmail, UUID hospitalId) {
+
+                Users user = userRepository.findByEmail(patientEmail)
+                                .orElseThrow(() -> new ResourceNotFoundException("No user exists with this email"));
+
+                Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
+
+                Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such role exists in this hospital"));
+
+                HospitalUsersIdentity patient = hospitalJoinRepository
+                                .findByUserAndHospitalAndRole(user, hospital, role)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such patient exists."));
+
+                List<Invoice> invoices = invoiceRepository.findByPatient(patient);
+
+                return invoices.stream().map(invoice -> new InvoiceResponseDto(
+                                invoice.getId(),
+                                invoice.getHospital().getName(),
+                                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
+                                (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
+                                invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
+                                                item.getInvoice().getId(),
+                                                item.getInvoiceType(),
+                                                item.getInvoiceDetails(),
+                                                item.getItemTotal())).toList(),
+                                invoice.getGeneratedAt(),
+                                invoice.getAdditionalWalkInDetails(),
+                                invoice.getInvoiceTotal(),
+                                invoice.getStatus())).toList();
         }
 
-        invoice.setAdditionalWalkInDetails(request.getAdditionalWalkInDetails());
+        public List<InvoiceResponseDto> viewAllHospitalInvoices(UUID hospitalId) {
+                Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
 
-        List<InvoiceItem> items = new ArrayList<>();
+                List<Invoice> invoices = invoiceRepository.findByHospital(hospital);
 
-        BigDecimal total = BigDecimal.valueOf(0);
-
-        for (CreateInvoiceItemDto item : request.getItems()) {
-            InvoiceItem newItem = new InvoiceItem();
-            newItem.setInvoice(invoice);
-            newItem.setInvoiceDetails(item.getInvoiceDetails());
-            newItem.setInvoiceType(item.getInvoiceType());
-            newItem.setItemTotal(item.getItemTotal());
-            newItem.setReferenceId(item.getReferenceId());
-
-            total = total.add(item.getItemTotal());
-
-            items.add(invoiceItemRepository.save(newItem));
+                return invoices.stream().map(invoice -> new InvoiceResponseDto(
+                                invoice.getId(),
+                                invoice.getHospital().getName(),
+                                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
+                                (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
+                                invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
+                                                item.getInvoice().getId(),
+                                                item.getInvoiceType(),
+                                                item.getInvoiceDetails(),
+                                                item.getItemTotal())).toList(),
+                                invoice.getGeneratedAt(),
+                                invoice.getAdditionalWalkInDetails(),
+                                invoice.getInvoiceTotal(),
+                                invoice.getStatus())).toList();
         }
 
-        invoice.setItems(items);
-        invoice.setInvoiceTotal(total);
+        @Auditable(
+                action = "INVOICE_GENERATED", 
+                entityType = "HOSPITAL",
+                entityId = "#request.hospitalId"
+        )
+        public InvoiceResponseDto createInvoice(CreateInvoiceDto request) {
 
-        Invoice saved = invoiceRepository.save(invoice);
+                Invoice invoice = new Invoice();
 
-        return new InvoiceResponseDto(
-                saved.getId(),
-                saved.getHospital().getName(),
-                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
-                (saved.getAppointment() != null ? saved.getAppointment().getId() : null),
-                saved.getItems().stream().map(item -> new InvoiceItemResponseDto(
-                        item.getInvoice().getId(),
-                        item.getInvoiceType(),
-                        item.getInvoiceDetails(),
-                        item.getItemTotal())).toList(),
-                saved.getGeneratedAt(),
-                saved.getAdditionalWalkInDetails(),
-                saved.getInvoiceTotal(),
-                saved.getStatus());
-    }
+                Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
+                invoice.setHospital(hospital);
 
-    // create invoice-item and add to an existing invoice for appointments
-    public InvoiceResponseDto createInvoiceItem(UUID appointmentId, CreateInvoiceItemDto request) {
+                if (request.getPatientId() != null) {
+                        HospitalUsersIdentity patient = hospitalJoinRepository.findById(request.getPatientId())
+                                        .orElseThrow(() -> new ResourceNotFoundException("No patient exists with this id"));
+                        invoice.setPatient(patient);
+                }
 
-        Appointment appointment = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new RuntimeException("No such appointment exists."));
+                if (request.getAppointmentId() != null) {
+                        Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
+                                        .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
+                        invoice.setAppointment(appointment);
+                }
 
-        Invoice invoice = invoiceRepository.findByAppointment(appointment)
-                .orElseThrow(() -> new RuntimeException("No such appointment exists."));
+                invoice.setAdditionalWalkInDetails(request.getAdditionalWalkInDetails());
 
-        InvoiceItem item = new InvoiceItem();
-        item.setInvoice(invoice);
-        item.setInvoiceDetails(request.getInvoiceDetails());
-        item.setInvoiceType(request.getInvoiceType());
-        item.setItemTotal(request.getItemTotal());
-        item.setReferenceId(request.getReferenceId());
+                List<InvoiceItem> items = new ArrayList<>();
 
-        invoice.getInvoiceTotal().add(request.getItemTotal());
+                BigDecimal total = BigDecimal.valueOf(0);
 
-        invoice.getItems().add(invoiceItemRepository.save(item));
+                for (CreateInvoiceItemDto item : request.getItems()) {
+                        InvoiceItem newItem = new InvoiceItem();
+                        newItem.setInvoice(invoice);
+                        newItem.setInvoiceDetails(item.getInvoiceDetails());
+                        newItem.setInvoiceType(item.getInvoiceType());
+                        newItem.setItemTotal(item.getItemTotal());
+                        newItem.setReferenceId(item.getReferenceId());
 
-        Invoice saved = invoiceRepository.save(invoice);
+                        total = total.add(item.getItemTotal());
 
-        return new InvoiceResponseDto(
-                saved.getId(),
-                saved.getHospital().getName(),
-                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
-                (saved.getAppointment() != null ? saved.getAppointment().getId() : null),
-                saved.getItems().stream().map(i -> new InvoiceItemResponseDto(
-                        i.getInvoice().getId(),
-                        i.getInvoiceType(),
-                        i.getInvoiceDetails(),
-                        i.getItemTotal())).toList(),
-                saved.getGeneratedAt(),
-                saved.getAdditionalWalkInDetails(),
-                saved.getInvoiceTotal(),
-                saved.getStatus());
-    }
+                        items.add(invoiceItemRepository.save(newItem));
+                }
 
-    // clear-invoice-payment
-    public String clearInvoicePayment(UUID invoiceId) {
-        Invoice invoice = invoiceRepository.findById(invoiceId)
-                .orElseThrow(() -> new RuntimeException("No such appointment exists."));
+                invoice.setItems(items);
+                invoice.setInvoiceTotal(total);
 
-        invoice.setStatus(InvoiceStatus.PAID);
+                Invoice saved = invoiceRepository.save(invoice);
 
-        return "Payment Successfully. Invoice marked paid.";
-    }
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                saved.getPatient().getId(),
+                                "INVOICE_GENERATED",
+                                "Your latest hospital invoice is now ready. Please review and process your payment.");
+                notificationService.createNotification(notifcation);
+
+                return new InvoiceResponseDto(
+                                saved.getId(),
+                                saved.getHospital().getName(),
+                                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
+                                (saved.getAppointment() != null ? saved.getAppointment().getId() : null),
+                                saved.getItems().stream().map(item -> new InvoiceItemResponseDto(
+                                                item.getInvoice().getId(),
+                                                item.getInvoiceType(),
+                                                item.getInvoiceDetails(),
+                                                item.getItemTotal())).toList(),
+                                saved.getGeneratedAt(),
+                                saved.getAdditionalWalkInDetails(),
+                                saved.getInvoiceTotal(),
+                                saved.getStatus());
+        }
+
+        @Auditable(
+                action = "INVOICE_ITEM_ADDED", 
+                entityType = "APPOINTMENT", 
+                entityId = "#appointmentId"
+        )
+        // create invoice-item and add to an existing invoice for appointments
+        public InvoiceResponseDto createInvoiceItem(UUID appointmentId, CreateInvoiceItemDto request) {
+
+                Appointment appointment = appointmentRepository.findById(appointmentId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
+
+                Invoice invoice = invoiceRepository.findByAppointment(appointment)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
+
+                Invoice saved;
+
+                if (invoice.getStatus() == InvoiceStatus.PAID) {
+                        Invoice newInvoice = new Invoice();
+                        newInvoice.setHospital(invoice.getHospital());
+                        newInvoice.setPatient(invoice.getPatient());
+                        newInvoice.setAppointment(invoice.getAppointment());
+                        newInvoice.setAdditionalWalkInDetails(invoice.getAdditionalWalkInDetails());
+
+                        invoiceRepository.save(newInvoice);
+
+                        InvoiceItem item = new InvoiceItem();
+                        item.setInvoice(newInvoice);
+                        item.setInvoiceDetails(request.getInvoiceDetails());
+                        item.setInvoiceType(request.getInvoiceType());
+                        item.setItemTotal(request.getItemTotal());
+                        item.setReferenceId(request.getReferenceId());
+
+                        newInvoice.getInvoiceTotal().add(request.getItemTotal());
+
+                        newInvoice.getItems().add(invoiceItemRepository.save(item));
+
+                        saved = invoiceRepository.save(invoice);
+
+                } else {
+                        InvoiceItem item = new InvoiceItem();
+                        item.setInvoice(invoice);
+                        item.setInvoiceDetails(request.getInvoiceDetails());
+                        item.setInvoiceType(request.getInvoiceType());
+                        item.setItemTotal(request.getItemTotal());
+                        item.setReferenceId(request.getReferenceId());
+
+                        invoice.getInvoiceTotal().add(request.getItemTotal());
+
+                        invoice.getItems().add(invoiceItemRepository.save(item));
+
+                        saved = invoiceRepository.save(invoice);
+                }
+
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                invoice.getPatient().getId(),
+                                "NEW_INVOICE_ITEM_ADDED",
+                                "New invoice item is added to your latest hospital invoice. Please review and process your payment.");
+                notificationService.createNotification(notifcation);
+
+                return new InvoiceResponseDto(
+                                saved.getId(),
+                                saved.getHospital().getName(),
+                                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
+                                (saved.getAppointment() != null ? saved.getAppointment().getId() : null),
+                                saved.getItems().stream().map(i -> new InvoiceItemResponseDto(
+                                                i.getInvoice().getId(),
+                                                i.getInvoiceType(),
+                                                i.getInvoiceDetails(),
+                                                i.getItemTotal())).toList(),
+                                saved.getGeneratedAt(),
+                                saved.getAdditionalWalkInDetails(),
+                                saved.getInvoiceTotal(),
+                                saved.getStatus());
+        }
+
+        @Auditable(
+                action = "INVOICE_PAYMENT_PAID", 
+                entityType = "INVOICE", 
+                entityId = "#invoiceId"
+        )
+        // clear-invoice-payment
+        public String clearInvoicePayment(UUID invoiceId) {
+                Invoice invoice = invoiceRepository.findById(invoiceId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
+
+                invoice.setStatus(InvoiceStatus.PAID);
+
+                return "Payment Successfully. Invoice marked paid.";
+        }
 }

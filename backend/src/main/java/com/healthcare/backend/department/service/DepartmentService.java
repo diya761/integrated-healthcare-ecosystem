@@ -6,6 +6,9 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.RequiredIdentifierMissingException;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.department.dto.CreateDepartmentRequestDto;
 import com.healthcare.backend.department.dto.DepartmentResponseDto;
 import com.healthcare.backend.department.entity.Department;
@@ -22,17 +25,22 @@ public class DepartmentService {
         this.hospitalRepository = hospitalRepository;
     }
 
+    @Auditable(
+        action = "DEPARTMENT_CREATED",
+        entityType = "DEPARTMENT",
+        entityId = "#request.hospitalId"
+    )
     public String createDepartment(CreateDepartmentRequestDto request){
 
         if(request.getName() == null || request.getHospitalId() == null){
-            throw new RuntimeException("Department name or Hospital Id can't be null.");
+            throw new RequiredIdentifierMissingException("Department name or Hospital Id can't be null.");
         }
 
         Department department = new Department();
         department.setName(request.getName());
         department.setHospital(hospitalRepository
                         .findById(request.getHospitalId())
-                        .orElseThrow(() -> new RuntimeException("No hospital exists with id: " + request.getHospitalId())));
+                        .orElseThrow(() -> new ResourceNotFoundException("No hospital exists with id: " + request.getHospitalId())));
         
         Department saved = departmentRepository.save(department);
 
@@ -43,7 +51,7 @@ public class DepartmentService {
     public DepartmentResponseDto findDepartment(String name){
 
         Department department = departmentRepository.findByNameAndActiveTrue(name)
-                                    .orElseThrow(() -> new RuntimeException("No such active department exists."));
+                                    .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
 
         return new DepartmentResponseDto(
             department.getId(),
@@ -67,11 +75,16 @@ public class DepartmentService {
                 .toList();
     }
 
+    @Auditable(
+        action = "DEPARTMENT_DEACTIVATED",
+        entityType = "DEPARTMENT",
+        entityId = "#name"
+    )
     public void deactivateDepartment(String name){
 
         Department department = departmentRepository.findByNameAndActiveTrue(name)
                                 .orElseThrow(() -> 
-                                new RuntimeException("No such active department exists."));
+                                new ResourceNotFoundException("No such active department exists."));
 
         department.setActive(false);
         departmentRepository.save(department);

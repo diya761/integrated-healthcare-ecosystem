@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service;
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.appointment.enums.AppointmentStatus;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.RequiredIdentifierMissingException;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.ehr.dto.EhrRequestDto;
 import com.healthcare.backend.ehr.dto.EhrResponseDto;
 import com.healthcare.backend.ehr.entity.Ehr;
@@ -48,6 +51,10 @@ public class EhrService {
         this.labOrderRepository = labOrderRepository;
     }
 
+    @Auditable(
+        action = "EHR_CREATED",
+        entityType = "EHR"
+    )
     public EhrResponseDto createEhr(EhrRequestDto request) {
 
         Ehr ehr = new Ehr();
@@ -61,7 +68,7 @@ public class EhrService {
         if (request.getAppointmentId() != null) {
             // only in-progress appointments allowed
             Appointment appointment = appointmentRepository.findByIdAndInProgress(request.getAppointmentId())
-                    .orElseThrow(() -> new RuntimeException("No related appointment exists."));
+                    .orElseThrow(() -> new ResourceNotFoundException("No related appointment exists."));
             ehr.setAppointment(appointment);
 
             if (appointment.getLabOrder() != null) {
@@ -78,11 +85,11 @@ public class EhrService {
         } else {
             if (request.getLabOrderId() != null) {
                 LabOrder labOrder = labOrderRepository.findById(request.getLabOrderId())
-                        .orElseThrow(() -> new RuntimeException("No related lab order exists."));
+                        .orElseThrow(() -> new ResourceNotFoundException("No related lab order exists."));
 
                 ehr.setLabOrder(labOrder);
             } else {
-                throw new RuntimeException("Either Appointment Id or Lab Order Id  is required.");
+                throw new RequiredIdentifierMissingException("Either Appointment Id or Lab Order Id  is required.");
             }
         }
 
@@ -103,7 +110,7 @@ public class EhrService {
 
         System.out.println(patientId);
         Users patient = userRepository.findByIdAndEnabledTrue(patientId)
-                .orElseThrow(() -> new RuntimeException("No such user exists"));
+                .orElseThrow(() -> new ResourceNotFoundException("No such user exists"));
 
         List<Role> roles = roleRepository.findByNameAndActiveTrue("ROLE_PATIENT");
 
@@ -122,7 +129,7 @@ public class EhrService {
         }
 
         List<Ehr> ehrs = appointments.stream().map(a -> ehrRepository.findByAppointment(a)
-                .orElseThrow(() -> new RuntimeException("No EHR found for appointment: " + a.getId())))
+                .orElseThrow(() -> new ResourceNotFoundException("No EHR found for appointment: " + a.getId())))
                 .toList();
 
         return ehrs.stream().map(ehr -> new EhrResponseDto(

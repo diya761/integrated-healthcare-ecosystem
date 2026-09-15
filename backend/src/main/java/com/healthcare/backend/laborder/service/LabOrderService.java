@@ -5,6 +5,7 @@ import com.healthcare.backend.ehr.repository.EhrRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
 import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 
+import com.healthcare.backend.notification.service.NotificationService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
+import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
@@ -33,6 +36,7 @@ import com.healthcare.backend.laborder.entity.LabOrder;
 import com.healthcare.backend.laborder.entity.LabOrderItem;
 import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
 import com.healthcare.backend.laborder.repository.LabOrderRepository;
+import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
@@ -44,6 +48,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class LabOrderService {
 
+        private final NotificationService notificationService;
         private final InvoiceService invoiceService;
         private final EhrRepository ehrRepository;
         private final LabOrderItemRepository labOrderItemRepository;
@@ -66,7 +71,7 @@ public class LabOrderService {
                         RoleRepository roleRepository,
                         LabOrderItemRepository labOrderItemRepository,
                         ObjectMapper objectMapper,
-                        EhrRepository ehrRepository, InvoiceService invoiceService) {
+                        EhrRepository ehrRepository, InvoiceService invoiceService, NotificationService notificationService) {
                 this.labOrderRepository = labOrderRepository;
                 this.appointmentRepository = appointmentRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
@@ -78,15 +83,21 @@ public class LabOrderService {
                 this.ehrRepository = ehrRepository;
                 this.objectMapper = objectMapper;
                 this.invoiceService = invoiceService;
+                this.notificationService = notificationService;
         }
 
+        @Auditable (
+                action = "LAB_ORDER_CREATED",
+                entityType = "HOSPITAL",
+                entityId = "#request.hospitalId"
+        )
         public LabOrderResponseDto createLabOrder(CreateLabOrderDto request) {
 
                 LabOrder order = new LabOrder();
 
                 Hospital hospital = hospitalRepository
                                 .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
-                                .orElseThrow(() -> new RuntimeException("No such active hospital exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such active hospital exists."));
 
                 order.setHospital(hospital);
 
@@ -96,7 +107,7 @@ public class LabOrderService {
                 if (request.getAppointmentId() != null) {
                         Appointment appointment = appointmentRepository
                                         .findByIdAndInProgress(request.getAppointmentId())
-                                        .orElseThrow(() -> new RuntimeException("No such appointment exists."));
+                                        .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
 
                         order.setAppointment(appointment);
 
@@ -106,10 +117,10 @@ public class LabOrderService {
                 else if (request.getPatientEmail() != null) {
 
                         Users user = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
-                                        .orElseThrow(() -> new RuntimeException("No such user exists in system."));
+                                        .orElseThrow(() -> new ResourceNotFoundException("No such user exists in system."));
 
                         Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
-                                        .orElseThrow(() -> new RuntimeException("Role not found."));
+                                        .orElseThrow(() -> new ResourceNotFoundException("Role not found."));
 
                         HospitalUsersIdentity patient = hospitalJoinRepository
                                         .findByUserAndHospitalAndRole(user, hospital, role).orElse(null);
@@ -138,7 +149,7 @@ public class LabOrderService {
                 if (!request.getOrderItemsRequest().isEmpty()) {
                         for (CreateLabOrderItemDto dto : request.getOrderItemsRequest()) {
                                 LabTest test = labTestRepository.findById(dto.getLabTestId())
-                                                .orElseThrow(() -> new RuntimeException("No such Lab test exists."));
+                                                .orElseThrow(() -> new ResourceNotFoundException("No such Lab test exists."));
 
                                 LabOrderItem item = new LabOrderItem();
                                 item.setLabOrder(order);
@@ -147,7 +158,7 @@ public class LabOrderService {
                                 if (dto.getLabStaffId() != null) {
                                         HospitalUsersIdentity staff = hospitalJoinRepository
                                                         .findById(dto.getLabStaffId())
-                                                        .orElseThrow(() -> new RuntimeException(
+                                                        .orElseThrow(() -> new ResourceNotFoundException(
                                                                         "No such lab staff identity found."));
 
                                         item.setLabStaff(staff);
@@ -161,6 +172,16 @@ public class LabOrderService {
 
                 LabOrder saved = labOrderRepository.save(order);
 
+                
+                if (saved.getPatient() != null) {
+                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                        saved.getPatient().getId(),
+                                        "PHARMACY_ORDER_CREATED",
+                                        "A pharmacy order has been created for you.");
+
+                        notificationService.createNotification(notifcation);
+                }
+                
                 // auto-create ehr for case 2
                 if (autoCreateEhr) {
                         Ehr ehr = new Ehr();
@@ -195,7 +216,7 @@ public class LabOrderService {
         public LabOrderResponseDto viewLabOrder(UUID labOrderId) {
 
                 LabOrder order = labOrderRepository.findById(labOrderId)
-                                .orElseThrow(() -> new RuntimeException("No such lab order found."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such lab order found."));
 
                 return new LabOrderResponseDto(
                                 order.getId(),
@@ -219,7 +240,7 @@ public class LabOrderService {
 
                 Hospital hospital = hospitalRepository
                                 .findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                                .orElseThrow(() -> new RuntimeException("No such active hospital exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such active hospital exists."));
 
                 List<LabOrder> orders = labOrderRepository.findByHospital(hospital);
 
@@ -244,7 +265,7 @@ public class LabOrderService {
         public LabOrderItemResponseDto viewLabOrderItem(UUID itemId) {
 
                 LabOrderItem item = labOrderItemRepository.findById(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such order item found."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
 
                 return new LabOrderItemResponseDto(
                                 item.getId(),
@@ -255,31 +276,58 @@ public class LabOrderService {
                                 item.getResultReportUrl());
         }
 
+        @Auditable (
+                action = "LAB_ORDER_ITEM_MARKED_IN_PROGRESS",
+                entityType = "LAB_ORDER_ITEM",
+                entityId = "#itemId"
+        )
         public String markInProgressOrderItem(UUID itemId) {
 
                 LabOrderItem item = labOrderItemRepository.findByIdAndNotCancelledOrCompleted(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such order item found."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
 
                 item.setStatus(LabOrderStatusEnum.IN_PROGRESS);
                 labOrderItemRepository.save(item);
 
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
+                                "LAB_ORDER_ITEM_IN_PROGRESS",
+                                "Your lab order item is in progress.");
+                notificationService.createNotification(notifcation);
+
                 return "Status changed to IN_PROGRESS successfully.";
         }
 
+        @Auditable (
+                action = "LAB_ORDER_ITEM_CANCELLED",
+                entityType = "LAB_ORDER_ITEM",
+                entityId = "#itemId"
+        )
         public String cancelOrderItem(UUID itemId) {
 
                 LabOrderItem item = labOrderItemRepository.findByIdAndNotCancelledOrCompleted(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such order item found."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
 
                 item.setStatus(LabOrderStatusEnum.CANCELLED);
                 labOrderItemRepository.save(item);
 
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
+                                "LAB_ORDER_ITEM_CANCELLED",
+                                "Your lab order item is cancelled.");
+                notificationService.createNotification(notifcation);
+
                 return "Status changed to CANCELLED successfully.";
         }
 
+        @Auditable (
+                action = "LAB_ORDER_ITEM_RESULTS_ADDED",
+                entityType = "LAB_ORDER_ITEM",
+                entityId = "#itemId"
+        )
         public String addResults(UUID itemId, String url) {
                 LabOrderItem item = labOrderItemRepository.findByIdAndNotCancelledOrCompleted(itemId)
-                                .orElseThrow(() -> new RuntimeException("No such order item found."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
 
                 item.setResultReportUrl(url);
                 item.setStatus(LabOrderStatusEnum.COMPLETED);
@@ -299,16 +347,28 @@ public class LabOrderService {
 
                 labOrderRepository.save(order);
 
+                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
+                                "LAB_ORDER_ITEM_RESULT_UPLOADED",
+                                "Result Report has been uploaded for your lab order item.");
+                notificationService.createNotification(notifcation);
+
                 return "Successfully added results to Lab Test: " + item.getLabTest().getName();
         }
 
+
+        @Auditable (
+                action = "LAB_ORDER_ITEM_ADDED",
+                entityType = "LAB_ORDER",
+                entityId = "#labOrderId"
+        )
         public String addLabOrderItem(UUID labOrderId, CreateLabOrderItemDto request) {
 
                 LabOrder labOrder = labOrderRepository.findById(labOrderId).orElseThrow(
-                                () -> new RuntimeException("No such lab order found."));
+                                () -> new ResourceNotFoundException("No such lab order found."));
 
                 LabTest labTest = labTestRepository.findById(request.getLabTestId())
-                                .orElseThrow(() -> new RuntimeException("No such Lab test exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such Lab test exists."));
 
                 LabOrderItem item = new LabOrderItem();
                 item.setLabOrder(labOrder);
@@ -330,9 +390,14 @@ public class LabOrderService {
         }
 
 
+        @Auditable (
+                action = "LAB_ORDER_INVOICE_GENERATED",
+                entityType = "LAB_ORDER",
+                entityId = "#orderId"
+        )
         public String generateInvoice(UUID orderId) {
         LabOrder order = labOrderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("No such order exists"));
+                .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
 
         BigDecimal total = BigDecimal.valueOf(0);
         for (LabOrderItem item : order.getOrderItems()) {
@@ -362,6 +427,12 @@ public class LabOrderService {
         invoice.getItems().add(invoiceItem);
 
         invoiceService.createInvoice(invoice);
+
+        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                (order.getPatient() != null ? order.getPatient().getId() : null),
+                                "LAB_ORDER_INVOICE_GENERATED",
+                                "You latest lab order's invoice has been generated. Please review and clear payment.");
+                notificationService.createNotification(notifcation);
 
         return "Order Invoice generated and send to patient successfully.";
     }

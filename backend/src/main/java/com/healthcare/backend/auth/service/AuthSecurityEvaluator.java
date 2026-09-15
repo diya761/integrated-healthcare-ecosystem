@@ -1,6 +1,8 @@
 package com.healthcare.backend.auth.service;
 
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
+import com.healthcare.backend.leave.entity.Leave;
+import com.healthcare.backend.leave.repository.LeaveRepository;
 import com.healthcare.backend.pharmacy.repository.PharmacyInventoryItemRepository;
 import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
 import com.healthcare.backend.pharmacyorder.entity.PharmacyOrder;
@@ -25,6 +27,7 @@ import org.springframework.stereotype.Component;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.department.repository.DepartmentRepository;
 import com.healthcare.backend.hospital.entity.HospitalJoinRequest;
@@ -46,6 +49,7 @@ import com.healthcare.backend.role.repository.RoleRepository;
 @Component("hospitalSecurity")
 public class AuthSecurityEvaluator {
 
+    private final LeaveRepository leaveRepository;
     private final PharmacyOrderItemRepository pharmacyOrderItemRepository;
     private final PharmacyOrderRepository pharmacyOrderRepository;
     private final PrescriptionItemRepository prescriptionItemRepository;
@@ -79,7 +83,8 @@ public class AuthSecurityEvaluator {
             LabTestRepository labTestRepository, PharmacyRepository pharmacyRepository,
             PharmacyInventoryItemRepository pharmacyInventoryItemRepository, UserService userService,
             PrescriptionRepository prescriptionRepository, PrescriptionItemRepository prescriptionItemRepository,
-            PharmacyOrderRepository pharmacyOrderRepository, PharmacyOrderItemRepository pharmacyOrderItemRepository) {
+            PharmacyOrderRepository pharmacyOrderRepository, PharmacyOrderItemRepository pharmacyOrderItemRepository,
+            LeaveRepository leaveRepository) {
         this.hospitalJoinRequestRepository = hospitalJoinRequestRepository;
         this.rolePermissionRepository = rolePermissionRepository;
         this.departmentRepository = departmentRepository;
@@ -98,6 +103,7 @@ public class AuthSecurityEvaluator {
         this.prescriptionItemRepository = prescriptionItemRepository;
         this.pharmacyOrderRepository = pharmacyOrderRepository;
         this.pharmacyOrderItemRepository = pharmacyOrderItemRepository;
+        this.leaveRepository = leaveRepository;
     }
 
     // check if the logged-in user has targetPermission within the hospital with
@@ -220,7 +226,7 @@ public class AuthSecurityEvaluator {
 
         HospitalUsersIdentity requestDoctor = hospitalJoinRepository
                 .findById(doctorId)
-                .orElseThrow(() -> new RuntimeException("No such doctor exists."));
+                .orElseThrow(() -> new ResourceNotFoundException("No such doctor exists."));
 
         try {
             Users user = userService.fetchCurrentUser();
@@ -784,4 +790,40 @@ public class AuthSecurityEvaluator {
         return hasHospitalPermission(targetHospitalId, targetPermission);
     }
 
+    public boolean canHandleLeaves(UUID leaveId, String targetPermission) {
+
+        Users currentUser = userService.fetchCurrentUser();
+
+        if (currentUser == null)
+            return false;
+
+        List<HospitalUsersIdentity> identities = currentUser.getIdentities();
+
+        if (identities == null || identities.isEmpty()) {
+            return false;
+        }
+
+        Leave leave = leaveRepository.findById(leaveId).orElse(null);
+
+        if (leave == null)
+            return false;
+
+        return hasHospitalPermission(leave.getHospital().getId().toString(), targetPermission);
+    }
+
+    public boolean manageOwnLeaves(UUID leaveId, String targetPermission) {
+
+        Users currentUser = userService.fetchCurrentUser();
+
+        if (currentUser == null)
+            return false;
+
+        Leave leave = leaveRepository.findById(leaveId).orElse(null);
+
+        if (leave == null)
+            return false;
+
+        return (currentUser.getId().equals(leave.getTakenBy().getUser().getId()) &&
+                hasHospitalPermission(leave.getHospital().getId().toString(), targetPermission));
+    }
 }
