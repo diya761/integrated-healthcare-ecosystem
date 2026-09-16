@@ -9,6 +9,7 @@ import com.healthcare.backend.notification.service.NotificationService;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController 
@@ -22,6 +23,7 @@ public class NotificationController {
     }
 
     @GetMapping("/view-all")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<NotificationResponseDto>> viewMyNotifications() {
 
         List<NotificationResponseDto> response = notificationService.viewMyNotifications();
