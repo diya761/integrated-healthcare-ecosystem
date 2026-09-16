@@ -124,10 +124,12 @@ public class InvoiceService {
         public InvoiceResponseDto createInvoice(CreateInvoiceDto request) {
 
                 Invoice invoice = new Invoice();
+                System.out.println("Here 3.1.....................");
 
                 Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
                 invoice.setHospital(hospital);
+                System.out.println("Here 3.2.....................");
 
                 if (request.getPatientId() != null) {
                         HospitalUsersIdentity patient = hospitalJoinRepository.findById(request.getPatientId())
@@ -140,6 +142,7 @@ public class InvoiceService {
                                         .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
                         invoice.setAppointment(appointment);
                 }
+                System.out.println("Here 3.3.....................");
 
                 invoice.setAdditionalWalkInDetails(request.getAdditionalWalkInDetails());
 
@@ -164,12 +167,16 @@ public class InvoiceService {
                 invoice.setInvoiceTotal(total);
 
                 Invoice saved = invoiceRepository.save(invoice);
+                System.out.println("Here 3.4.....................");
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
-                                saved.getPatient().getId(),
+                if(saved.getPatient() != null){
+                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                saved.getPatient().getUser().getId(),
                                 "INVOICE_GENERATED",
                                 "Your latest hospital invoice is now ready. Please review and process your payment.");
                 notificationService.createNotification(notifcation);
+                }
+                                System.out.println("Here 3.5.....................");
 
                 return new InvoiceResponseDto(
                                 saved.getId(),

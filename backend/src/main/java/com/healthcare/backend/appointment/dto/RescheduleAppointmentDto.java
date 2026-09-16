@@ -17,6 +17,8 @@ public class RescheduleAppointmentDto {
 
     private UUID doctorId;
 
+    private String departmentName;
+
     @NotNull 
     private LocalDate appointmentDate;
 

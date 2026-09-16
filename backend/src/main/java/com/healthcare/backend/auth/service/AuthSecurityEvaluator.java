@@ -259,6 +259,7 @@ public class AuthSecurityEvaluator {
                 .findByIdAndNotCancelledOrCompleted(appointmentId)
                 .orElseThrow();
 
+        System.out.println(appointment.getDoctor().getUser().getEmail());
         String hospitalId = appointment.getHospital().getId().toString();
 
         return hasHospitalPermission(hospitalId, targetPermission);

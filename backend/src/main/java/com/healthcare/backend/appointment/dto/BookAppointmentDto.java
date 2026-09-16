@@ -24,6 +24,9 @@ public class BookAppointmentDto {
     @NotNull 
     private String patientEmail;
 
+    @NotNull
+    private String departmentName;
+
     private String description;
 
     @NotNull 

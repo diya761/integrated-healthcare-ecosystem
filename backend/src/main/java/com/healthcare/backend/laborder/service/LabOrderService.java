@@ -8,6 +8,7 @@ import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 import com.healthcare.backend.notification.service.NotificationService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,9 +43,6 @@ import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
-
 @Service
 public class LabOrderService {
 
@@ -59,7 +57,6 @@ public class LabOrderService {
         private UserRepository userRepository;
         private HospitalRepository hospitalRepository;
         private RoleRepository roleRepository;
-        private ObjectMapper objectMapper;
 
         public LabOrderService(
                         LabOrderRepository labOrderRepository,
@@ -70,7 +67,6 @@ public class LabOrderService {
                         HospitalRepository hospitalRepository,
                         RoleRepository roleRepository,
                         LabOrderItemRepository labOrderItemRepository,
-                        ObjectMapper objectMapper,
                         EhrRepository ehrRepository, InvoiceService invoiceService, NotificationService notificationService) {
                 this.labOrderRepository = labOrderRepository;
                 this.appointmentRepository = appointmentRepository;
@@ -81,7 +77,6 @@ public class LabOrderService {
                 this.hospitalRepository = hospitalRepository;
                 this.labOrderItemRepository = labOrderItemRepository;
                 this.ehrRepository = ehrRepository;
-                this.objectMapper = objectMapper;
                 this.invoiceService = invoiceService;
                 this.notificationService = notificationService;
         }
@@ -399,9 +394,11 @@ public class LabOrderService {
         LabOrder order = labOrderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
 
+        Map<String, BigDecimal> tests = new HashMap<>();
         BigDecimal total = BigDecimal.valueOf(0);
         for (LabOrderItem item : order.getOrderItems()) {
 
+            tests.put(item.getLabTest().getName(), item.getLabTest().getPrice());
             total = total.add(item.getLabTest().getPrice());
         }
 
@@ -420,9 +417,9 @@ public class LabOrderService {
         invoiceItem.setInvoiceType(InvoiceType.LAB_TESTS_FEE);
         invoiceItem.setItemTotal(total);
         invoiceItem.setReferenceId(orderId);
-        invoiceItem.setInvoiceDetails(objectMapper.convertValue(orderId,
-                new TypeReference<Map<String, Object>>() {
-                }));
+        invoiceItem.getInvoiceDetails().put("LabOrderId", orderId);
+        invoiceItem.getInvoiceDetails().put("Lab Tests", tests);
+        
 
         invoice.getItems().add(invoiceItem);
 

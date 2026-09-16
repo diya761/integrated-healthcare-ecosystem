@@ -20,11 +20,9 @@ import com.healthcare.backend.user.entity.Users;
 
 import com.healthcare.backend.user.repository.UserRepository;
 
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -64,7 +62,6 @@ public class PharmacyOrderService {
         private final PrescriptionRepository prescriptionRepository;
         private PharmacyOrderRepository pharmacyOrderRepository;
         private PharmacyOrderItemRepository pharmacyOrderItemRepository;
-        private ObjectMapper objectMapper;
 
         public PharmacyOrderService(
                         PharmacyOrderRepository pharmacyOrderRepository,
@@ -73,7 +70,7 @@ public class PharmacyOrderService {
                         PharmacyRepository pharmacyRepository, HospitalJoinRepository hospitalJoinRepository,
                         RoleRepository roleRepository, UserRepository userRepository,
                         HospitalRepository hospitalRepository,
-                        PrescriptionItemRepository prescriptionItemRepository, ObjectMapper objectMapper,
+                        PrescriptionItemRepository prescriptionItemRepository,
                         PharmacyInventoryItemRepository pharmacyInventoryItemRepository,
                         InvoiceService invoiceService, NotificationService notificationService) {
                 this.pharmacyOrderRepository = pharmacyOrderRepository;
@@ -87,15 +84,10 @@ public class PharmacyOrderService {
                 this.prescriptionItemRepository = prescriptionItemRepository;
                 this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
                 this.invoiceService = invoiceService;
-                this.objectMapper = objectMapper;
                 this.notificationService = notificationService;
         }
 
-        @Auditable (
-                action = "PHARMACY_ORDER_CREATED",
-                entityType = "PHARMACY",
-                entityId = "#request.pharmacyId"
-        )
+        @Auditable(action = "PHARMACY_ORDER_CREATED", entityType = "PHARMACY", entityId = "#request.pharmacyId")
         public PharmacyOrderResponseDto createOrder(CreatePharmacyOrderDto request) {
 
                 Pharmacy pharmacy = pharmacyRepository.findById(request.getPharmacyId())
@@ -113,7 +105,8 @@ public class PharmacyOrderService {
                 if (request.getPrescriptionId() != null) {
 
                         Prescription prescription = prescriptionRepository.findById(request.getPrescriptionId())
-                                        .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists."));
+                                        .orElseThrow(() -> new ResourceNotFoundException(
+                                                        "No such prescription exists."));
 
                         order.setPrescription(prescription);
 
@@ -312,7 +305,6 @@ public class PharmacyOrderService {
                                 saved.getCreatedAt());
         }
 
-        
         public PharmacyOrderResponseDto viewOrder(UUID orderId) {
 
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
@@ -361,12 +353,7 @@ public class PharmacyOrderService {
                                 order.getCreatedAt())).toList();
         }
 
-        
-        @Auditable (
-                action = "PHARMACY_ORDER_ITEM_ADDED",
-                entityType = "PHARMACY_ORDER",
-                entityId = "#orderId"
-        )
+        @Auditable(action = "PHARMACY_ORDER_ITEM_ADDED", entityType = "PHARMACY_ORDER", entityId = "#orderId")
         public PharmacyOrderItemResponseDto addItem(UUID orderId, CreatePharmacyOrderItemDto request) {
 
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
@@ -377,14 +364,16 @@ public class PharmacyOrderService {
                 if (request.getPrescriptionItemId() != null) {
                         PrescriptionItem prescriptionItem = prescriptionItemRepository
                                         .findById(request.getPrescriptionItemId())
-                                        .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists."));
+                                        .orElseThrow(() -> new ResourceNotFoundException(
+                                                        "No such prescription exists."));
 
                         item.setPrescriptionItem(prescriptionItem);
                 }
                 ;
                 PharmacyInventoryItem inventoryItem = pharmacyInventoryItemRepository
                                 .findById(request.getDispensedMedicineId())
-                                .orElseThrow(() -> new ResourceNotFoundException("No item exists in pharmacy inventory."));
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "No item exists in pharmacy inventory."));
 
                 item.setDispensedMedicine(inventoryItem);
                 if (inventoryItem.getStockQuantity() >= request.getDispensedQuantity()) {
@@ -438,12 +427,7 @@ public class PharmacyOrderService {
 
         }
 
-        
-        @Auditable (
-                action = "PHARMACY_ORDER_ITEM_EDITED",
-                entityType = "PHARMACY_ORDER_ITEM",
-                entityId = "#itemId"
-        )
+        @Auditable(action = "PHARMACY_ORDER_ITEM_EDITED", entityType = "PHARMACY_ORDER_ITEM", entityId = "#itemId")
         public PharmacyOrderItemResponseDto editItem(UUID itemId, CreatePharmacyOrderItemDto request) {
 
                 PharmacyOrderItem item = pharmacyOrderItemRepository.findById(itemId)
@@ -452,14 +436,16 @@ public class PharmacyOrderService {
                 if (request.getPrescriptionItemId() != null) {
                         PrescriptionItem prescriptionItem = prescriptionItemRepository
                                         .findById(request.getPrescriptionItemId())
-                                        .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists."));
+                                        .orElseThrow(() -> new ResourceNotFoundException(
+                                                        "No such prescription exists."));
 
                         item.setPrescriptionItem(prescriptionItem);
                 }
 
                 PharmacyInventoryItem inventoryItem = pharmacyInventoryItemRepository
                                 .findById(request.getDispensedMedicineId())
-                                .orElseThrow(() -> new ResourceNotFoundException("No item exists in pharmacy inventory."));
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "No item exists in pharmacy inventory."));
 
                 item.setDispensedMedicine(inventoryItem);
                 item.setDispensedQuantity(request.getDispensedQuantity());
@@ -476,12 +462,7 @@ public class PharmacyOrderService {
                                 saved.isHasPrescription());
         }
 
-
-        @Auditable (
-                action = "PHARMACY_ORDER_ITEM_REMOVED",
-                entityType = "PHARMACY_ORDER_ITEM",
-                entityId = "#itemId"
-        )
+        @Auditable(action = "PHARMACY_ORDER_ITEM_REMOVED", entityType = "PHARMACY_ORDER_ITEM", entityId = "#itemId")
         public String removeItem(UUID itemId) {
                 PharmacyOrderItem item = pharmacyOrderItemRepository.findById(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order item exists"));
@@ -496,12 +477,7 @@ public class PharmacyOrderService {
                 return "Pharmacy Order Item deleted Successfully";
         }
 
-        
-        @Auditable (
-                action = "PHARMACY_ORDER_CANCELLED",
-                entityType = "PHARMACY_ORDER",
-                entityId = "#orderId"
-        )
+        @Auditable(action = "PHARMACY_ORDER_CANCELLED", entityType = "PHARMACY_ORDER", entityId = "#orderId")
         public String cancelOrder(UUID orderId) {
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
@@ -511,18 +487,12 @@ public class PharmacyOrderService {
                 return "Pharmacy Order cancelled successfully.";
         }
 
-        
-        @Auditable (
-                action = "PHARMACY_ORDER_COMPLETED",
-                entityType = "PHARMACY_ORDER",
-                entityId = "#orderId"
-        )
+        @Auditable(action = "PHARMACY_ORDER_COMPLETED", entityType = "PHARMACY_ORDER", entityId = "#orderId")
         public String completeOrder(UUID orderId) {
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
 
                 order.setOrderStatus(OrderStatusEnum.COMPLETED);
-
 
                 if (order.getPatient() != null) {
                         CreateNotifcationDto notifcation = new CreateNotifcationDto(
@@ -536,7 +506,6 @@ public class PharmacyOrderService {
                 return "Pharmacy Order completed successfully.";
         }
 
-        
         @Auditable (
                 action = "PHARMACY_ORDER_INVOICE_GENERATED",
                 entityType = "PHARMACY_ORDER",
@@ -546,9 +515,13 @@ public class PharmacyOrderService {
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
 
+                Map<String, String> items = new HashMap<>();
+
                 BigDecimal total = BigDecimal.valueOf(0);
                 for (PharmacyOrderItem item : order.getItems()) {
 
+                        items.put(item.getDispensedMedicine().getMedicine().getGenericName(), 
+                        item.getDispensedQuantity() + "*" + item.getDispensedMedicine().getUnitPrice());
                         total = total.add(item.getDispensedMedicine().getUnitPrice()
                                         .multiply(BigDecimal.valueOf(item.getDispensedQuantity())));
                 }
@@ -568,9 +541,9 @@ public class PharmacyOrderService {
                 invoiceItem.setInvoiceType(InvoiceType.PHARMACY_ORDER_FEE);
                 invoiceItem.setItemTotal(total);
                 invoiceItem.setReferenceId(orderId);
-                invoiceItem.setInvoiceDetails(objectMapper.convertValue(orderId,
-                                new TypeReference<Map<String, Object>>() {
-                                }));
+                invoiceItem.getInvoiceDetails().put("Pharmacy OrderId", orderId);
+                invoiceItem.getInvoiceDetails().put("Order Items", items);
+                invoiceItem.getInvoiceDetails().put("Order Date", order.getCreatedAt());
 
                 invoice.getItems().add(invoiceItem);
 

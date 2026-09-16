@@ -106,4 +106,15 @@ public class AppointmentController {
         return ResponseEntity.ok(response);
     }
 
+
+    @PatchMapping("/start")
+    // Only the doctor itself and a receptionist can start doctor appointments
+    @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'START_CONSULTATION')")
+    public ResponseEntity<String> startConsultation(
+            @RequestParam UUID appointmentId) {
+
+        String response = appointmentService.startConsultation(appointmentId);
+
+        return ResponseEntity.ok(response);
+    }
 }

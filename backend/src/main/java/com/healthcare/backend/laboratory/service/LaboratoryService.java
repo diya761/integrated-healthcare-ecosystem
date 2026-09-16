@@ -125,7 +125,7 @@ public class LaboratoryService {
         laboratory.setActive(false);
         laboratoryRepository.save(laboratory);
 
-        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabs(List.of(laboratory));
+        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabsContaining(laboratory);
         
         for(HospitalUsersIdentity user: users){
             CreateNotifcationDto notifcation = new CreateNotifcationDto(
@@ -146,6 +146,9 @@ public class LaboratoryService {
         Laboratory lab = laboratoryRepository.findById(labId).orElseThrow(
             () -> new ResourceNotFoundException("No such laboraory exists.")
         );
+        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabsContaining(lab);
+
+        System.out.println("Here 1......................");
 
         LabTest test = new LabTest();
         test.setLab(lab);
@@ -154,9 +157,10 @@ public class LaboratoryService {
         test.setPrice(request.getPrice());
 
         LabTest saved = labTestRepository.save(test);
+        lab.getTests().add(saved);
+        System.out.println("Here 2......................");
 
-        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabs(List.of(lab));
-
+        
         for(HospitalUsersIdentity user: users){
             CreateNotifcationDto notifcation = new CreateNotifcationDto(
                                 user.getUser().getId(),
@@ -164,6 +168,7 @@ public class LaboratoryService {
                                 "New lab test: " + test.getName() + " added to laboratory: " + lab.getName());
             notificationService.createNotification(notifcation);
         }
+        System.out.println("Here 3......................");
 
         return "Lab test: " + saved.getName() + " added successfully to Lab: " + lab.getName();
     }
@@ -184,7 +189,7 @@ public class LaboratoryService {
         lab.getTests().remove(test);
         laboratoryRepository.save(lab);
 
-        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabs(List.of(lab));
+        List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabsContaining(lab);
 
         for(HospitalUsersIdentity user: users){
             CreateNotifcationDto notifcation = new CreateNotifcationDto(

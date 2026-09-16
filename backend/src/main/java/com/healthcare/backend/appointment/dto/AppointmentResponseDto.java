@@ -23,6 +23,8 @@ public class AppointmentResponseDto {
 
     private UUID doctorID;
 
+    private String departmentName;
+
     private UUID patientId;
 
     private String tokenNo;

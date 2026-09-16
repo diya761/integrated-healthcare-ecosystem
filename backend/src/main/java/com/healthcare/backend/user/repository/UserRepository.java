@@ -38,4 +38,13 @@ public interface UserRepository extends JpaRepository<Users, UUID> {
 
     Optional<Users> findByEmailAndEnabledTrue(String email);
 
+    @Query("""
+            SELECT u FROM Users u
+                LEFT JOIN FETCH u.identities i
+                LEFT JOIN FETCH i.role r
+                LEFT JOIN FETCH i.hospital h
+                WHERE r.name = 'SUPER_ADMIN'
+            """)
+    Optional<Users> findSuperAdmin();
+
 }

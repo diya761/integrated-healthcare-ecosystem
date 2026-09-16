@@ -1,6 +1,8 @@
 package com.healthcare.backend.invoice.dto;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,9 +26,9 @@ public class CreateInvoiceDto {
 
     private UUID appointmentId;
 
-    private List<CreateInvoiceItemDto> items;
+    private List<CreateInvoiceItemDto> items = new ArrayList<>();
 
-    private Map<String, Object> additionalWalkInDetails;
+    private Map<String, Object> additionalWalkInDetails = new HashMap<>();
 
     private BigDecimal invoiceTotal;
 }

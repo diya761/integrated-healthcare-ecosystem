@@ -183,7 +183,8 @@ public class RoleService {
                 "VIEW_LAB_ORDER", "CREATE_EHR", "VIEW_EHR", "UPDATE_LAB_ORDER_ADD_ITEM",
                 "ADD_PRESCRIPTION", "ADD_PRESCRIPTION_ITEM", "EDIT_PRESCRIPTION_ITEM",
                 "REMOVE_PRESRIPTION_ITEM", "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM",
-                "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE"));
+                "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE",
+                "START_CONSULTATION"));
 
         for (String permission : doctorPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);

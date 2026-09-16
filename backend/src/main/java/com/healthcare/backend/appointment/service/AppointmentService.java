@@ -1,5 +1,6 @@
 package com.healthcare.backend.appointment.service;
 
+import com.healthcare.backend.department.repository.DepartmentRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
 import com.healthcare.backend.leave.entity.Leave;
 import com.healthcare.backend.leave.repository.LeaveRepository;
@@ -8,7 +9,6 @@ import com.healthcare.backend.notification.service.NotificationService;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -21,6 +21,7 @@ import com.healthcare.backend.appointment.enums.AppointmentStatus;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
 import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
+import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
@@ -34,12 +35,12 @@ import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import jakarta.transaction.Transactional;
 
 @Service
 public class AppointmentService {
 
+        private final DepartmentRepository departmentRepository;
         private final NotificationService notificationService;
         private final LeaveRepository leaveRepository;
         private final InvoiceService invoiceService;
@@ -48,26 +49,25 @@ public class AppointmentService {
         private HospitalJoinRepository hospitalJoinRepository;
         private UserRepository userRepository;
         private RoleRepository roleRepository;
-        private ObjectMapper objectMapper;
 
         public AppointmentService(
                         AppointmentRepository appointmentRepository, UserRepository userRepository,
                         HospitalRepository hospitalRepository, RoleRepository roleRepository,
-                        HospitalJoinRepository hospitalJoinRepository, ObjectMapper objectMapper,
+                        HospitalJoinRepository hospitalJoinRepository,
                         InvoiceService invoiceService, LeaveRepository leaveRepository,
-                        NotificationService notificationService) {
+                        NotificationService notificationService, DepartmentRepository departmentRepository) {
                 this.appointmentRepository = appointmentRepository;
                 this.hospitalRepository = hospitalRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
                 this.userRepository = userRepository;
                 this.roleRepository = roleRepository;
-                this.objectMapper = objectMapper;
                 this.invoiceService = invoiceService;
                 this.leaveRepository = leaveRepository;
                 this.notificationService = notificationService;
+                this.departmentRepository = departmentRepository;
         }
 
-        @Auditable(action = "APPOINTMENT_BOOKED", entityType = "APPOINTMENT")
+        @Auditable(action = "APPOINTMENT_BOOKED", entityType = "DOCTOR", entityId = "request.doctorId")
         public String bookAppoitment(BookAppointmentDto request) {
 
                 Hospital hospital = hospitalRepository
@@ -78,6 +78,7 @@ public class AppointmentService {
                                 .findById(request.getDoctorId())
                                 .orElseThrow(() -> new ResourceNotFoundException("No such doctor exists."));
 
+                System.out.println(request.getPatientEmail());
                 Users patient = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
                                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
@@ -87,6 +88,10 @@ public class AppointmentService {
                 HospitalUsersIdentity patientHospitalIdentity = hospitalJoinRepository
                                 .findByUserAndHospitalAndRole(patient, hospital, role)
                                 .orElse(null);
+
+                Department department = departmentRepository.findByNameAndActiveTrue(request.getDepartmentName())
+                                    .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
+
 
                 // if user is not yet a patient in hospital, then making it
                 if (patientHospitalIdentity == null) {
@@ -117,6 +122,7 @@ public class AppointmentService {
 
                 Appointment appointment = new Appointment();
                 appointment.setHospital(hospital);
+                appointment.setDepartment(department);
                 appointment.setDoctor(doctor);
                 appointment.setPatient(patientHospitalIdentity);
                 appointment.setAppointmentDate(request.getAppointmentDate());
@@ -131,7 +137,7 @@ public class AppointmentService {
 
                 CreateNotifcationDto notification = new CreateNotifcationDto(
                                 doctor.getUser().getId(),
-                                "Appointment Booked",
+                                "APPOINTMENT_BOOKED",
                                 "Appointment booked for department:" + appointment.getDepartment().getName()
                                                 + " at" + appointment.getHospital().getName() + "hospital for date:"
                                                 + appointment.getAppointmentDate());
@@ -167,6 +173,7 @@ public class AppointmentService {
                                                 appointment.getId(),
                                                 appointment.getHospital().getName(),
                                                 appointment.getDoctor().getId(),
+                                                appointment.getDepartment().getName(),
                                                 appointment.getPatient().getId(),
                                                 appointment.getTokenNo(),
                                                 appointment.getDescription(),
@@ -206,6 +213,7 @@ public class AppointmentService {
                                                 appointment.getId(),
                                                 appointment.getHospital().getName(),
                                                 appointment.getDoctor().getId(),
+                                                appointment.getDepartment().getName(),
                                                 appointment.getPatient().getId(),
                                                 appointment.getTokenNo(),
                                                 appointment.getDescription(),
@@ -228,7 +236,7 @@ public class AppointmentService {
 
                 CreateNotifcationDto notification = new CreateNotifcationDto(
                                 appointment.getPatient().getUser().getId(),
-                                "Appointment Cancelled",
+                                "APPOINTMENT_CANCELLED",
                                 "Appointment cancelled for department:" + appointment.getDepartment().getName()
                                                 + " at" + appointment.getHospital().getName() + "hospital for date:"
                                                 + appointment.getAppointmentDate());
@@ -256,6 +264,11 @@ public class AppointmentService {
                                         .orElseThrow(() -> new ResourceNotFoundException("No such doctor exists."));
                         appointment.setDoctor(doctor);
                 }
+                if (request.getDepartmentName() != null) {
+                        Department department = departmentRepository.findByNameAndActiveTrue(request.getDepartmentName())
+                                    .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
+                        appointment.setDepartment(department);
+                }
                 if (request.getTimeSlot() != null)
                         appointment.setTimeSlot(request.getTimeSlot());
 
@@ -266,7 +279,7 @@ public class AppointmentService {
 
                 CreateNotifcationDto notification = new CreateNotifcationDto(
                                 appointment.getPatient().getUser().getId(),
-                                "Appointment Rescheduled",
+                                "APPOINTMENT_RESCHEDULED",
                                 "Appointment with token:" + appointment.getTokenNo() + " rescheduled. Details: \nDoctor:"
                                                 + appointment.getDoctor().getUser().getEmail() + "\nDepartment:"
                                                 + appointment.getDepartment().getName()
@@ -290,6 +303,7 @@ public class AppointmentService {
                 return "Appointment status: " + status;
         }
 
+        @Transactional
         @Auditable(action = "APPOINTMENT_STARTED", entityType = "APPOINTMENT", entityId = "#appointmentId")
         public String startConsultation(UUID appointmentId) {
 
@@ -305,18 +319,16 @@ public class AppointmentService {
                 invoice.setAppointmentId(appointmentId);
                 invoice.setHospitalId(appointment.getHospital().getId());
                 invoice.setPatientId(appointment.getPatient().getId());
-                invoice.setInvoiceTotal(invoice.getInvoiceTotal()
-                                .add(appointment.getDoctor().getDepartmentConsultationFee()
-                                                .get(appointment.getDepartment())));
+                invoice.setInvoiceTotal(appointment.getDoctor().getDepartmentConsultationFee()
+                                                .get(appointment.getDepartment()));
 
                 CreateInvoiceItemDto invoiceItem = new CreateInvoiceItemDto();
                 invoiceItem.setInvoiceType(InvoiceType.CONSULTATION_FEE);
                 invoiceItem.setItemTotal(appointment.getDoctor().getDepartmentConsultationFee()
                                 .get(appointment.getDepartment()));
                 invoiceItem.setReferenceId(appointment.getDoctor().getId());
-                invoiceItem.setInvoiceDetails(objectMapper.convertValue(appointment.getDoctor(),
-                                new TypeReference<Map<String, Object>>() {
-                                }));
+                invoiceItem.getInvoiceDetails().put("doctorEmail", appointment.getDoctor().getUser().getEmail());
+                invoiceItem.getInvoiceDetails().put("departmentName", appointment.getDepartment().getName());
 
                 invoice.getItems().add(invoiceItem);
 

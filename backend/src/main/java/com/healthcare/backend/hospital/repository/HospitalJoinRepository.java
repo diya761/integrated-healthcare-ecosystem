@@ -31,7 +31,7 @@ public interface HospitalJoinRepository extends JpaRepository<HospitalUsersIdent
 
     List<HospitalUsersIdentity> findByUser(Users user);
 
-    List<HospitalUsersIdentity> findByLabs(List<Laboratory> labs);
-
+    List<HospitalUsersIdentity> findByLabsContaining(Laboratory lab);
+    
     List<HospitalUsersIdentity> findByRoleAndPharmacies(Role role, List<Pharmacy> pharmacies);
 }

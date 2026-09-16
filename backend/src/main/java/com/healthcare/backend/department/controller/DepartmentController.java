@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 
 @RestController 
-@RequestMapping("/dept")
+@RequestMapping("/department")
 public class DepartmentController {
 
     private DepartmentService departmentService;
@@ -30,7 +30,7 @@ public class DepartmentController {
     }
 
     @PostMapping("/create")
-    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.id, 'CREATE_DEPARTMENT')")
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId, 'CREATE_DEPARTMENT')")
     public ResponseEntity<String> createDepartment(@RequestBody CreateDepartmentRequestDto request) {
         
         String response = departmentService.createDepartment(request);
