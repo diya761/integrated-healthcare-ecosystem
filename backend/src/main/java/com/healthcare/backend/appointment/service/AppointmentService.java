@@ -67,7 +67,7 @@ public class AppointmentService {
                 this.departmentRepository = departmentRepository;
         }
 
-        @Auditable(action = "APPOINTMENT_BOOKED", entityType = "DOCTOR", entityId = "request.doctorId")
+        @Auditable(action = "APPOINTMENT_BOOKED", entityType = "DOCTOR", entityId = "#request.doctorId")
         public String bookAppoitment(BookAppointmentDto request) {
 
                 Hospital hospital = hospitalRepository
@@ -78,7 +78,6 @@ public class AppointmentService {
                                 .findById(request.getDoctorId())
                                 .orElseThrow(() -> new ResourceNotFoundException("No such doctor exists."));
 
-                System.out.println(request.getPatientEmail());
                 Users patient = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
                                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 

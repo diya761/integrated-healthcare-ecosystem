@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 import com.healthcare.backend.notification.dto.NotificationResponseDto;
 import com.healthcare.backend.notification.entity.Notification;
@@ -27,6 +28,11 @@ public class NotificationService {
         this.userService = userService;
     }
 
+    @Auditable (
+        action = "NOTIFICATION_CREATED",
+        entityType = "USERS",
+        entityId = "#request.sentToUserId"
+    )
     public void createNotification(CreateNotifcationDto request) {
 
         Users user = userRepository.findById(request.getSentToUserId())

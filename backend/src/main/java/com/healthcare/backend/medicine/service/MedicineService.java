@@ -22,7 +22,8 @@ public class MedicineService {
 
     @Auditable (
         action = "MEDICINE_ADDED",
-        entityType = "MEDICINE"
+        entityType = "MEDICINE",
+        entityId = "#request.genericName"
     )
     public Medicine creatMedicine(MedicineRequestDto request){
 

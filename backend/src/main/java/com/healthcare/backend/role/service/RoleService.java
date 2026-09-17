@@ -123,7 +123,7 @@ public class RoleService {
                 "REMOVE_LAB_TEST", "ADD_PHARMACY", "UPDATE_PHARMACY",
                 "DEACTIVATE_PHARMACY", "VIEW_JOIN_REQUESTS", "VIEW_HOSPITAL_INVOICES",
                 "VIEW_HOSPITAL_INVOICES", "VIEW_PATIENT_INVOICES", "APPROVE_LEAVE", "REJECT_LEAVE",
-                "VIEW_ALL_HOSPITAL_LEAVES", ""));
+                "VIEW_ALL_HOSPITAL_LEAVES"));
 
         UUID permissionId = null;
 

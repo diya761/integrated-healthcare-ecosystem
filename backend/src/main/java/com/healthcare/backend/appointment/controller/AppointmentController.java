@@ -57,7 +57,7 @@ public class AppointmentController {
     }
 
     @GetMapping("/hospital/view-all")
-    // Only receptionispt can view all hospital appointments
+    // Only receptionist can view all hospital appointments
     @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#hospitalId, 'VIEW_HOSPITAL_APPOINTMENTS')")
     public ResponseEntity<List<AppointmentResponseDto>> viewAllAppointments(
             @RequestParam UUID hospitalId,
