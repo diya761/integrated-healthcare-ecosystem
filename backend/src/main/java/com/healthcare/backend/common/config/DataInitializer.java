@@ -2,10 +2,9 @@ package com.healthcare.backend.common.config;
 
 import com.healthcare.backend.role.repository.RoleRepository;
 
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
@@ -14,13 +13,22 @@ import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
-@Configuration
+import jakarta.annotation.PostConstruct;
+
+
+@Service 
 public class DataInitializer {
 
     private final HospitalJoinRepository hospitalJoinRepository;
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.security.super-admin.email}")
+    String superAdminEmail;
+
+    @Value("${app.security.super-admin.password}")
+    String superAdminPassword;
 
     public DataInitializer(
             RoleRepository roleRepository,
@@ -33,18 +41,12 @@ public class DataInitializer {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Bean
-    CommandLineRunner initSuperAdmin() {
-
-        return args -> seedSuperAdminAccountAndDefaultPermissions();
-    }
-
+    @PostConstruct 
     @Transactional
     public void seedSuperAdminAccountAndDefaultPermissions() {
-        String superAdminEmail = "superadmin@healthcare.com";
 
         // Check if a super admin already exists to prevent duplicate users
-        if (!userRepository.existsByEmail(superAdminEmail)) {
+        if (!userRepository.existsByEmailAndEnabledTrue(superAdminEmail)) {
 
             // Find or create the global SUPER_ADMIN role entry
             Role role = roleRepository.findByNameAndActiveTrueAndHospitalIsNull("SUPER_ADMIN")
@@ -58,7 +60,7 @@ public class DataInitializer {
             // Build and save the core user entity
             Users superAdmin = new Users();
             superAdmin.setEmail(superAdminEmail);
-            superAdmin.setPassword(passwordEncoder.encode("SecureSuperPassword123!"));
+            superAdmin.setPassword(passwordEncoder.encode(superAdminPassword));
             superAdmin.setEnabled(true);
 
             Users savedSuperAdmin = userRepository.save(superAdmin);

@@ -56,7 +56,7 @@ public class UserService {
     )
     public RegisterResponseDto registerUser(RegisterRequestDto request) {
 
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+        if (userRepository.existsByEmailAndEnabledTrue(request.getEmail())) {
             throw new DuplicateResourceException("Account already exists with this email.");
         }
 

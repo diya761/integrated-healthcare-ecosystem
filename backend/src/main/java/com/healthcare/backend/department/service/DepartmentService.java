@@ -27,7 +27,7 @@ public class DepartmentService {
 
     @Auditable(
         action = "DEPARTMENT_CREATED",
-        entityType = "DEPARTMENT",
+        entityType = "HOSPITAL",
         entityId = "#request.hospitalId"
     )
     public String createDepartment(CreateDepartmentRequestDto request){
