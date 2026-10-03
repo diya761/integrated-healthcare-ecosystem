@@ -10,7 +10,9 @@ import com.healthcare.backend.hospital.dto.SuperAdminUpdateHospitalDto;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.service.HospitalService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -23,73 +25,83 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-
 @RestController
 @RequestMapping("/hospital")
 public class HospitalController {
 
     private HospitalService hospitalService;
 
-    public HospitalController(HospitalService hospitalService){
+    public HospitalController(HospitalService hospitalService) {
         this.hospitalService = hospitalService;
+    }
+
+    @PostMapping("/add/request")
+    public ResponseEntity<Map<String, String>> createHospitalAddRequest(@RequestBody CreateHospitalDto hospital) {
+
+        String result = hospitalService.createHospitalAddRequest(hospital);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", result);
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/add")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    public ResponseEntity<Hospital> addHospital(@RequestBody CreateHospitalDto request) {
-        
-        Hospital response = hospitalService.createHospital(request);
-        
+    public ResponseEntity<Hospital> approveAndAddHospital(@RequestBody UUID requestId) {
+
+        Hospital response = hospitalService.approveAndAddHospital(requestId);
+
         return ResponseEntity.ok(response);
     }
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<HospitalResponseDto> findHospital(@RequestParam UUID hospitalId) {
-        
+
         HospitalResponseDto result = hospitalService.findHospital(hospitalId);
 
         return ResponseEntity.ok(result);
     }
-    
+
     @GetMapping("/all")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<HospitalResponseDto>> getAllHospital() {
-        
+
         List<HospitalResponseDto> result = hospitalService.getAllHospital();
 
-        if(result.isEmpty()){
+        if (result.isEmpty()) {
             ResponseEntity.noContent().build();
         }
 
         return ResponseEntity.ok(result);
     }
 
-
     @PutMapping("update/{id}")
     @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#id, 'UPDATE_HOSPITAL_DETAILS')")
     public ResponseEntity<String> updateHospital(@PathVariable UUID id, @RequestBody UpdateHospitalDto request) {
 
         hospitalService.updateHospital(id, request);
-        
+
         return ResponseEntity.ok("Successfully Updated hospital with id: " + id);
     }
 
     @PutMapping("update/{id}/admin")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    public ResponseEntity<String> updateHospital(@PathVariable UUID id, @RequestBody SuperAdminUpdateHospitalDto request) {
+    public ResponseEntity<String> updateHospital(@PathVariable UUID id,
+            @RequestBody SuperAdminUpdateHospitalDto request) {
 
         hospitalService.updateHospitalBySuperAdmin(id, request);
-        
+
         return ResponseEntity.ok("Successfully Updated hospital with id: " + id);
     }
-    
+
     @PatchMapping("deactivate/{id}")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<String> deactivateHospital(@PathVariable UUID id) {
 
         hospitalService.deactivateHospital(id);
-        
+
         return ResponseEntity.ok("Successfully deactivated hospital with id: " + id);
     }
 }

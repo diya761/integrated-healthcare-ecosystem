@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { BrowserRouter, Route, Router } from 'react-router-dom'
 import './App.css'
+import LoginPage from './pages/LoginPage'
 
 function App() {
 
   return (
     <>
-      <h1 className='text-white bg-gray-400 text-4xl p-4'>App is running ....</h1>
     </>
   )
 }

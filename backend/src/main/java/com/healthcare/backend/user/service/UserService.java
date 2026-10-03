@@ -71,10 +71,13 @@ public class UserService {
         profile.setPhone(request.getPhone());
         profile.setUser(user);
 
-        userRepository.save(user);
+        Users saved = userRepository.save(user);
         userProfileRepository.save(profile);
 
-        return new RegisterResponseDto("User registered successfully with userId: " + user.getId());
+        return new RegisterResponseDto(
+            saved.getId(),
+            "User registered successfully with userId: " + user.getId()
+        );
 
     }
 

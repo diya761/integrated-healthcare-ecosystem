@@ -27,7 +27,8 @@ public class AuditLogService {
         log.setEntityType(entityType);
         log.setEntityId(entityId);
         if(action.equalsIgnoreCase("LOGIN") || 
-        action.equalsIgnoreCase("USER_REGISTERED")){
+        action.equalsIgnoreCase("USER_REGISTERED") ||
+        action.equalsIgnoreCase("NEW_HOSPITAL_REQUEST_CREATED")){
             log.setUser(null);
         }else
         {log.setUser(userService.fetchCurrentUser());}

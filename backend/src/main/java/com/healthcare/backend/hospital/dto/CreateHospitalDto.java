@@ -1,5 +1,6 @@
 package com.healthcare.backend.hospital.dto;
 
+import com.healthcare.backend.auth.dto.RegisterRequestDto;
 import com.healthcare.backend.common.entity.Address;
 
 import jakarta.validation.constraints.Email;
@@ -18,19 +19,23 @@ import lombok.Setter;
 public class CreateHospitalDto {
 
     @NotBlank
-    private String name;
+    private String hospitalName;
 
     @NotBlank
     private String registrationNo;
 
     @NotBlank
-    @Size(max = 10)
-    private String phone;
+    @Size(max = 15)
+    private String hospitalPhone;
 
     @Email
     @NotNull
-    private String email;
+    private String hospitalEmail;
 
     @NotNull
     private Address address;
+
+    private String adminEmail;
+
+    private RegisterRequestDto userDetails;
 }

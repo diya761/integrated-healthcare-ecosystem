@@ -68,7 +68,7 @@ public class HospitalJoinService {
     }
 
     @Auditable(action = "HOSPITAL_JOIN_REQUEST_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
-    public void joinHospitalRequest(HospitalJoinDto request) {
+    public UUID joinHospitalRequest(HospitalJoinDto request, UUID userId) {
 
         Users currentUser = userService.fetchCurrentUser();
         if (currentUser == null) {
@@ -76,6 +76,10 @@ public class HospitalJoinService {
         }
 
         UUID currentUserId = currentUser.getId();
+
+        if(userId != null){
+            currentUserId = userId;
+        }
 
         if (request.getHospitalId() == null) {
             throw new IllegalArgumentException("Target hospital context is required.");
@@ -154,6 +158,8 @@ public class HospitalJoinService {
             notificationService.createNotification(notifcation);
         }
         System.out.println("Request saved to database successfully.");
+
+        return joinRequest.getId();
     }
 
     @Auditable(action = "HOSPITAL_JOIN_REQUEST_APPROVED", entityType = "HOSPITAL", entityId = "#requestId")

@@ -2,6 +2,7 @@ package com.healthcare.backend.hospital.service;
 
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.user.repository.UserRepository;
+import com.healthcare.backend.user.service.UserService;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,14 +10,19 @@ import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.hospital.dto.UpdateHospitalDto;
 import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.auth.dto.RegisterResponseDto;
 import com.healthcare.backend.common.exception.DuplicateResourceException;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.dto.CreateHospitalDto;
+import com.healthcare.backend.hospital.dto.HospitalJoinDto;
 import com.healthcare.backend.hospital.dto.HospitalResponseDto;
 import com.healthcare.backend.hospital.dto.SuperAdminUpdateHospitalDto;
 import com.healthcare.backend.hospital.entity.Hospital;
+import com.healthcare.backend.hospital.entity.NewHospitalRequest;
+import com.healthcare.backend.hospital.enums.AddHospitalRequestStatus;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
+import com.healthcare.backend.hospital.repository.NewHospitalRequestRepository;
 import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 import com.healthcare.backend.role.service.RoleService;
 import com.healthcare.backend.user.entity.Users;
@@ -24,41 +30,98 @@ import com.healthcare.backend.user.entity.Users;
 @Service
 public class HospitalService {
 
+    private final NewHospitalRequestRepository newHospitalRequestRepository;
+    private final HospitalJoinService hospitalJoinService;
+    private final UserService userService;
     private final NotificationService notificationService;
     private final UserRepository userRepository;
     private HospitalRepository hospitalRepository;
     private RoleService roleService;
 
     public HospitalService(HospitalRepository hospitalRepository,
-            RoleService roleService, UserRepository userRepository, NotificationService notificationService) {
+            RoleService roleService, UserRepository userRepository, NotificationService notificationService,
+            UserService userService, HospitalJoinService hospitalJoinService,
+            NewHospitalRequestRepository newHospitalRequestRepository
+        ) {
         this.hospitalRepository = hospitalRepository;
         this.roleService = roleService;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.userService = userService;
+        this.hospitalJoinService = hospitalJoinService;
+        this.newHospitalRequestRepository = newHospitalRequestRepository;
     }
 
-    @Auditable(
-        action = "HOSPITAL_CREATED", 
-        entityType = "HOSPITAL",
-        entityId = "#request.name"
-    )
-    public Hospital createHospital(CreateHospitalDto request) {
+    @Auditable(action = "NEW_HOSPITAL_REQUEST_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalName")
+    public String createHospitalAddRequest(CreateHospitalDto request) {
 
-        if (hospitalRepository.findByEmailAndStatus(request.getEmail(), HospitalStatus.ACTIVE).isPresent()) {
+        System.out.println(request.getHospitalName());
+        if (request.getAdminEmail().equals("") && request.getUserDetails() == null) {
+            throw new IllegalArgumentException("Admin details are required.");
+        }
+
+        NewHospitalRequest newRequest = new NewHospitalRequest();
+        newRequest.setHospitalName(request.getHospitalName());
+        newRequest.setRegistrationNo(request.getRegistrationNo());
+        newRequest.setHospitalEmail(request.getHospitalEmail());
+        newRequest.setHospitalPhone(request.getHospitalPhone());
+        newRequest.setAddress(request.getAddress());
+        newRequest.setAdminDetails(request.getUserDetails());
+        newRequest.setAdminEmail(request.getAdminEmail());
+
+        newHospitalRequestRepository.save(newRequest);
+
+        return "Hospital addition request sent to Super Admin";
+    }
+
+    @Auditable(action = "HOSPITAL_CREATED", entityType = "NEW_HOSPITAL_REQUEST", entityId = "#requestId")
+    public Hospital approveAndAddHospital(UUID requestId) {
+
+        NewHospitalRequest request = newHospitalRequestRepository.findById(requestId).orElseThrow(
+                () -> new ResourceNotFoundException("Target request not found."));
+
+        if (hospitalRepository.findByEmailAndStatus(request.getHospitalEmail(), HospitalStatus.ACTIVE).isPresent()) {
             throw new DuplicateResourceException("Hospital with this email already exists.");
         }
 
+        UUID adminId = null;
+
+        if (request.getAdminDetails() != null) {
+            RegisterResponseDto response = userService.registerUser(request.getAdminDetails());
+
+            if (response == null)
+                throw new RuntimeException("Some error occured while registering user");
+
+            adminId = response.getUserId();
+        }
+        if (!request.getAdminEmail().equals("")) {
+            Users user = userRepository.findByEmailAndEnabledTrue(request.getAdminEmail()).orElseThrow(
+                    () -> new ResourceNotFoundException("User with this email not found."));
+
+            adminId = user.getId();
+
+        }
+
         Hospital hospital = new Hospital(
-                request.getName(),
+                request.getHospitalName(),
                 request.getRegistrationNo(),
-                request.getPhone(),
-                request.getEmail(),
+                request.getHospitalPhone(),
+                request.getHospitalEmail(),
                 request.getAddress(),
                 HospitalStatus.ACTIVE);
 
-        hospitalRepository.save(hospital);
+        Hospital saved = hospitalRepository.save(hospital);
 
         roleService.createDefaultRolesForHospital(hospital);
+
+        HospitalJoinDto joinRequest = new HospitalJoinDto();
+        joinRequest.setHospitalId(saved.getId());
+        joinRequest.setRoleName("ROLE_HOSPITAL_ADMIN");
+
+        UUID joinRequestId = hospitalJoinService.joinHospitalRequest(joinRequest, adminId);
+        hospitalJoinService.joinHospital(joinRequestId);
+
+        request.setStatus(AddHospitalRequestStatus.APPROVED);
 
         return hospital;
     }
@@ -101,11 +164,7 @@ public class HospitalService {
                 .toList();
     }
 
-    @Auditable(
-        action = "HOSPITAL_DETAILS_UPDATED_BY_HOSPITAL_ADMIN", 
-        entityType = "HOSPITAL", 
-        entityId = "#hospitalId"
-    )
+    @Auditable(action = "HOSPITAL_DETAILS_UPDATED_BY_HOSPITAL_ADMIN", entityType = "HOSPITAL", entityId = "#hospitalId")
     public void updateHospital(UUID hospitalId, UpdateHospitalDto hospital) {
 
         Hospital existing = hospitalRepository
@@ -122,11 +181,7 @@ public class HospitalService {
         hospitalRepository.save(existing);
     }
 
-    @Auditable(
-        action = "HOSPITAL_DETAILS_UPDATED_BY_SUPER_ADMIN", 
-        entityType = "HOSPITAL", 
-        entityId = "#hospitalId"
-    )
+    @Auditable(action = "HOSPITAL_DETAILS_UPDATED_BY_SUPER_ADMIN", entityType = "HOSPITAL", entityId = "#hospitalId")
     public void updateHospitalBySuperAdmin(UUID hospitalId, SuperAdminUpdateHospitalDto hospital) {
 
         Hospital existing = hospitalRepository
@@ -146,11 +201,7 @@ public class HospitalService {
         hospitalRepository.save(existing);
     }
 
-    @Auditable(
-        action = "HOSPITAL_DEACTIVATED", 
-        entityType = "HOSPITAL", 
-        entityId = "#hospitalId"
-    )
+    @Auditable(action = "HOSPITAL_DEACTIVATED", entityType = "HOSPITAL", entityId = "#hospitalId")
     public void deactivateHospital(UUID hospitalId) {
         Hospital existing = hospitalRepository
                 .findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)

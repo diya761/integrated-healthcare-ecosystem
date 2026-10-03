@@ -67,7 +67,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authenticationProvider(authenticationProvider) 
                 .authorizeHttpRequests(auth -> 
-                    auth.requestMatchers("/user/register", "/auth/login").permitAll()
+                    auth.requestMatchers("/user/register", "/auth/login", "/hospital/add/request").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(
                         SessionCreationPolicy.STATELESS))

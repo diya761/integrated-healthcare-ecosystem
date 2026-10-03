@@ -35,7 +35,7 @@ public class HospitalJoinController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> joinHospitalRequest(@RequestBody HospitalJoinDto request) {
 
-        hospitalJoinService.joinHospitalRequest(request);
+        hospitalJoinService.joinHospitalRequest(request, null);
 
         return ResponseEntity.ok("Hospital Join request sent to the Admin");
     }
