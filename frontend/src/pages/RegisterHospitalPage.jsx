@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import RegisterUserPage from './RegisterUserPage';
 import { useLoginMutation } from '../services/authApi';
 import { useRegisterHospitalMutation } from '../services/hospitalApi';
+import { Link } from 'react-router-dom';
 
 function RegisterHospitalPage() {
     const [step, setStep] = useState(1);
@@ -38,7 +39,7 @@ function RegisterHospitalPage() {
             }
 
             console.log(payload);
-            
+
             const response = await registerHospital(payload).unwrap();
 
             console.log(response);
@@ -203,13 +204,18 @@ function RegisterHospitalPage() {
                 )}
 
                 {step === 6 && (
-                <div>
-                    <AuthCard>
-                    <h1 className="text-3xl text-green-700 font-bold mb-4">Registration Request Submitted!</h1>
-                    <p>Your hospital registration has been forwarded to the system administrator for approval.</p>
-                    </AuthCard>
-                </div>
-            )}
+                    <div>
+                        <AuthCard>
+                            <h1 className="text-3xl text-green-700 font-bold mb-4">Registration Request Submitted!</h1>
+                            <p>Your hospital registration has been forwarded to the system administrator for approval.</p>
+                            <div>
+                                <p>Login with your user account to access your dashoard.</p>
+                                <br />
+                                <Link to="/login"><Button>Go to Login Page</Button></Link>
+                            </div>
+                        </AuthCard>
+                    </div>
+                )}
             </div >
         </>
     )

@@ -10,6 +10,7 @@ import { Provider } from 'react-redux'
 import { store } from './store/store.js'
 import AuthInitializer from './components/auth/AuthInitializer.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import ProtectedRoute from './components/auth/ProtectedRoute.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -17,8 +18,11 @@ const router = createBrowserRouter(
       <Route path='/login' element={<LoginPage />} />
       <Route path='/register' element={<RegisterUserPage />} />
       <Route path='/register-hospital' element={<RegisterHospitalPage />} />
-      <Route path='/dashboard' element={<Dashboard />} />
+      <Route path='' element={<ProtectedRoute />}>
+        <Route path='/dashboard' element={<Dashboard />} />
+      </Route>
     </Route>
+
   )
 )
 

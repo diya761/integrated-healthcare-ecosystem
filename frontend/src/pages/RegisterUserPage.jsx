@@ -5,9 +5,15 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerUserSchema } from '../schemas/authSchema';
 import Button from '../components/Button';
-import { useRegisterUserMutation } from '../services/authApi';
+import { useLazyGetMeQuery, useLoginMutation, useRegisterUserMutation } from '../services/authApi';
+import { useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { setCredentials } from '../store/features/authSlice'
 
 function RegisterUserPage({ onSuccess, UserDetails, children }) {
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+
     const {
         register,
         handleSubmit,
@@ -26,14 +32,26 @@ function RegisterUserPage({ onSuccess, UserDetails, children }) {
     });
 
     const [registerUser, { isLoading, error }] = useRegisterUserMutation();
+    const [login, { isLoading: loginLoading, error: loginError }] = useLoginMutation();
+    const [getMe] = useLazyGetMeQuery();
 
     const onSubmit = async (data) => {
         try {
             const response = await registerUser(data).unwrap();
 
-            if(response){
+            if (response) {
                 console.log(response);
                 onSuccess?.(data);
+                const loggedIn = await login(data).unwrap();
+
+                if (loggedIn) {
+                    const user = await getMe().unwrap();
+
+                    dispatch(setCredentials(user))
+                    console.log(user);
+
+                    navigate("/dashboard")
+                }
             }
         } catch (error) {
             console.log(error);

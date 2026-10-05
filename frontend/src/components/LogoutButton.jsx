@@ -7,13 +7,11 @@ import { useNavigate } from 'react-router-dom';
 
 function LogoutButton() {
     const dispatch = useDispatch();
-    const navigate = useNavigate();
+
     const [logout, { isLoading, error }] = useLogoutMutation();
 
     const handleLogout = async () => {
         try {
-            console.log("done 1")
-
             await logout().unwrap();
         }
         catch(error){
@@ -21,7 +19,6 @@ function LogoutButton() {
         }
         finally {
             dispatch(clearCredentials());
-            navigate("/login");
         }
     }
 
