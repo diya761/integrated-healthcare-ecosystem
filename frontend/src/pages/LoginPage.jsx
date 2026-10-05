@@ -5,9 +5,15 @@ import Button from '../components/Button'
 import { useForm } from 'react-hook-form'
 import { loginSchema } from '../schemas/authSchema'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useLoginMutation } from '../services/authApi'
+import { useLazyGetMeQuery, useLoginMutation } from '../services/authApi'
+import { useDispatch } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
+import { setCredentials } from '../store/features/authSlice'
 
 function LoginPage() {
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+
     const {
         register,
         handleSubmit,
@@ -17,11 +23,20 @@ function LoginPage() {
     });
 
     const [login, { isLoading, error }] = useLoginMutation();
+    const [getMe] = useLazyGetMeQuery();
 
     const onSubmit = async (data) => {
         try {
             const response = await login(data).unwrap();
-            console.log(response);
+
+            if (response) {
+                const user = await getMe().unwrap();
+
+                dispatch(setCredentials(user))
+                console.log(user);
+
+                navigate("/dashboard")
+            }
 
         } catch (error) {
             console.log(error);

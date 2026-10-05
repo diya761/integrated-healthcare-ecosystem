@@ -5,6 +5,8 @@ import java.util.Base64;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.servlet.http.Cookie;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,98 +29,127 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 
 import com.healthcare.backend.user.service.CustomUserDetailsService;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity 
+@EnableMethodSecurity
 public class SecurityConfig {
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+        @Bean
+        public PasswordEncoder passwordEncoder() {
+                return new BCryptPasswordEncoder();
+        }
 
-    @Bean
-    public DaoAuthenticationProvider authenticationProvider(
-            CustomUserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-        return provider;
-    }
+        @Bean
+        public DaoAuthenticationProvider authenticationProvider(
+                        CustomUserDetailsService userDetailsService,
+                        PasswordEncoder passwordEncoder) {
+                DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+                provider.setPasswordEncoder(passwordEncoder);
+                return provider;
+        }
 
-    @Bean
-    public AuthenticationManager authenticationManager(
-            HttpSecurity http) {
-        return http.getSharedObject(AuthenticationManagerBuilder.class)
-                .build();
-    }
+        @Bean
+        public AuthenticationManager authenticationManager(
+                        HttpSecurity http) {
+                return http.getSharedObject(AuthenticationManagerBuilder.class)
+                                .build();
+        }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity httpSecurity,
-            JwtAuthenticationConverter jwtAuthenticationConverter,
-            DaoAuthenticationProvider authenticationProvider) {
+        @Bean
+        public BearerTokenResolver bearerTokenResolver() {
+                return request -> {
+                        // Try to read the token from cookies first
+                        if (request.getCookies() != null) {
+                                for (Cookie cookie : request.getCookies()) {
+                                        if ("accessToken".equals(cookie.getName())) {
+                                                return cookie.getValue();
+                                        }
+                                }
+                        }
 
-        httpSecurity
-                .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf.disable())
-                .authenticationProvider(authenticationProvider) 
-                .authorizeHttpRequests(auth -> 
-                    auth.requestMatchers("/user/register", "/auth/login", "/hospital/add/request").permitAll()
-                        .anyRequest().authenticated())
-                .sessionManagement(session -> session.sessionCreationPolicy(
-                        SessionCreationPolicy.STATELESS))
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(
-                        jwtAuthenticationConverter)));
-        return httpSecurity.build();
-    }
+                        // Fallback to default behavior (Authorization: Bearer <token>) so Postman works
+                        String authHeader = request.getHeader("Authorization");
+                        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                                return authHeader.substring(7);
+                        }
 
-    @Bean
-    public JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        authoritiesConverter.setAuthoritiesClaimName(
-                "authorities");
-        
-        authoritiesConverter.setAuthorityPrefix(""); 
+                        return null;
+                };
+        }
 
-        JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
-        authenticationConverter
-                .setJwtGrantedAuthoritiesConverter(
-                        authoritiesConverter);
-        return authenticationConverter;
-    }
+        @Bean
+        public SecurityFilterChain securityFilterChain(
+                        HttpSecurity httpSecurity,
+                        JwtAuthenticationConverter jwtAuthenticationConverter,
+                        DaoAuthenticationProvider authenticationProvider,
+                        BearerTokenResolver bearerTokenResolver
+                ) {
 
-    @Bean
-    public SecretKey jwtSecretKey(
-            @Value("${jwt.secret}") String secret) {
-        byte[] decodedKey = Base64.getDecoder().decode(secret);
-        return new SecretKeySpec(
-                decodedKey,
-                "HmacSHA256");
-    }
+                httpSecurity
+                                .cors(Customizer.withDefaults())
+                                .csrf(csrf -> csrf.disable())
+                                .authenticationProvider(authenticationProvider)
+                                .authorizeHttpRequests(auth -> auth
+                                                .requestMatchers("/user/register", "/auth/login",
+                                                                "/hospital/add/request")
+                                                .permitAll()
+                                                .anyRequest().authenticated())
+                                .sessionManagement(session -> session.sessionCreationPolicy(
+                                                SessionCreationPolicy.STATELESS))
+                                .oauth2ResourceServer(oauth2 -> oauth2
+                                        .bearerTokenResolver(bearerTokenResolver)
+                                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                                                jwtAuthenticationConverter)));
+                return httpSecurity.build();
+        }
 
-    @Bean
-    public JwtEncoder jwtEncoder(
-            SecretKey secretKey) {
-        return NimbusJwtEncoder
-                .withSecretKey(secretKey)
-                .algorithm(MacAlgorithm.HS256)
-                .build();
-    }
+        @Bean
+        public JwtAuthenticationConverter jwtAuthenticationConverter() {
+                JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+                authoritiesConverter.setAuthoritiesClaimName(
+                                "authorities");
 
-    @Bean
-    public JwtDecoder jwtDecoder(
-            SecretKey secretKey,
-            @Value("${jwt.issuer}") String issuer) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder
-                .withSecretKey(secretKey)
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-        decoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer(issuer));
-        return decoder;
-    }
+                authoritiesConverter.setAuthorityPrefix("");
+
+                JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
+                authenticationConverter
+                                .setJwtGrantedAuthoritiesConverter(
+                                                authoritiesConverter);
+                return authenticationConverter;
+        }
+
+        @Bean
+        public SecretKey jwtSecretKey(
+                        @Value("${jwt.secret}") String secret) {
+                byte[] decodedKey = Base64.getDecoder().decode(secret);
+                return new SecretKeySpec(
+                                decodedKey,
+                                "HmacSHA256");
+        }
+
+        @Bean
+        public JwtEncoder jwtEncoder(
+                        SecretKey secretKey) {
+                return NimbusJwtEncoder
+                                .withSecretKey(secretKey)
+                                .algorithm(MacAlgorithm.HS256)
+                                .build();
+        }
+
+        @Bean
+        public JwtDecoder jwtDecoder(
+                        SecretKey secretKey,
+                        @Value("${jwt.issuer}") String issuer) {
+                NimbusJwtDecoder decoder = NimbusJwtDecoder
+                                .withSecretKey(secretKey)
+                                .macAlgorithm(MacAlgorithm.HS256)
+                                .build();
+                decoder.setJwtValidator(
+                                JwtValidators.createDefaultWithIssuer(issuer));
+                return decoder;
+        }
 }

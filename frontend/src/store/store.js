@@ -1,10 +1,10 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { baseApi } from "../services/baseApi";
-// import { authReducer } from ""
+import authReducer from "./features/authSlice"
 
 export const store = configureStore({
     reducer: {
-        // authReducer,
+        auth: authReducer,
 
         [baseApi.reducerPath]: baseApi.reducer,
     },

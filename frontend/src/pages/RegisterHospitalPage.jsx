@@ -54,7 +54,7 @@ function RegisterHospitalPage() {
         try {
             const response = await login(data).unwrap();
 
-            if (response.accessToken != null) {
+            if (response) {
                 setAdminEmail(data.email);
                 setStep(5);
             } else {
@@ -204,8 +204,10 @@ function RegisterHospitalPage() {
 
                 {step === 6 && (
                 <div>
+                    <AuthCard>
                     <h1 className="text-3xl text-green-700 font-bold mb-4">Registration Request Submitted!</h1>
                     <p>Your hospital registration has been forwarded to the system administrator for approval.</p>
+                    </AuthCard>
                 </div>
             )}
             </div >

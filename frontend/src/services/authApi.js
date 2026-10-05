@@ -10,15 +10,30 @@ export const authApi = baseApi.injectEndpoints({
                 body: credentials,
             }),
         }),
+
+        getMe: builder.query({
+            query: () => ("/auth/get-me"),
+            providesTags: ["Auth"],
+        }),
+
         registerUser: builder.mutation({
             query: (userData) => ({
                 url: "/user/register",
                 method: "POST",
                 body: userData
             }),
-
+            invalidatesTags: ["Auth"],
         }),
+
+        logout: builder.mutation({
+            query: () => ({
+                url: "/auth/logout",
+                method: "POST"
+            }),
+            invalidatesTags: ["Auth"],
+        }),
+
     }),
 });
 
-export const { useLoginMutation, useRegisterUserMutation } = authApi;
+export const { useLoginMutation, useGetMeQuery, useLazyGetMeQuery, useRegisterUserMutation, useLogoutMutation } = authApi;

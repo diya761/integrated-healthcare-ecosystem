@@ -8,21 +8,22 @@ import RegisterUserPage from './pages/RegisterUserPage.jsx'
 import RegisterHospitalPage from './pages/RegisterHospitalPage.jsx'
 import { Provider } from 'react-redux'
 import { store } from './store/store.js'
+import AuthInitializer from './components/auth/AuthInitializer.jsx'
+import Dashboard from './pages/Dashboard.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-  <Route>
-    <Route path='/login' element={<LoginPage />} />
-    <Route path='/register' element={<RegisterUserPage />} />
-    <Route path='/register-hospital' element={<RegisterHospitalPage />} />
-  </Route>
+    <Route path='/' element={<App />}>
+      <Route path='/login' element={<LoginPage />} />
+      <Route path='/register' element={<RegisterUserPage />} />
+      <Route path='/register-hospital' element={<RegisterHospitalPage />} />
+      <Route path='/dashboard' element={<Dashboard />} />
+    </Route>
   )
 )
 
 createRoot(document.getElementById('root')).render(
   <Provider store={store}>
-  <RouterProvider router={router}>
-    <App />
-  </RouterProvider>
+    <RouterProvider router={router} />
   </Provider>
 )

@@ -15,8 +15,7 @@ import com.healthcare.backend.user.repository.UserRepository;
 
 import jakarta.annotation.PostConstruct;
 
-
-@Service 
+@Service
 public class DataInitializer {
 
     private final HospitalJoinRepository hospitalJoinRepository;
@@ -41,7 +40,7 @@ public class DataInitializer {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @PostConstruct 
+    @PostConstruct
     @Transactional
     public void seedSuperAdminAccountAndDefaultPermissions() {
 

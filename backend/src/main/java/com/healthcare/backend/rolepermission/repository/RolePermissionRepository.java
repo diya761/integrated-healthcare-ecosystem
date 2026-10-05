@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.healthcare.backend.rolepermission.entity.RolePermission;
+import com.healthcare.backend.role.entity.Role;
+import java.util.List;
+
 
 public interface RolePermissionRepository extends JpaRepository<RolePermission, UUID>{
 
@@ -25,5 +28,7 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
     Boolean hasHospitalPermission(@Param("email") String email,
                                     @Param("hospitalId") UUID hospitalId,
                                     @Param("permission") String permission);
+
+    List<RolePermission> findByRole(Role role);
                                     
 }
