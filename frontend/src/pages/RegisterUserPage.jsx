@@ -1,10 +1,10 @@
 import React from 'react'
-import AuthCard from '../components/AuthCard';
-import InputBox from '../components/InputBox';
+import AuthCard from '../components/auth/AuthCard';
+import InputBox from '../components/ui/InputBox';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerUserSchema } from '../schemas/authSchema';
-import Button from '../components/Button';
+import Button from '../components/ui/Button';
 import { useLazyGetMeQuery, useLoginMutation, useRegisterUserMutation } from '../services/authApi';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';

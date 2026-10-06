@@ -17,5 +17,7 @@ public interface HospitalRepository extends JpaRepository<Hospital, UUID> {
 
     Optional<Hospital> findByEmailAndStatus(String email, HospitalStatus status);
 
+    long countByStatus(HospitalStatus status);
+
     Optional<List<Hospital> > findByStatus(HospitalStatus status);
 }

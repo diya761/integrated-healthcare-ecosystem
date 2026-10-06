@@ -1,11 +1,11 @@
 import React from 'react'
 import AuthCard from './AuthCard'
-import InputBox from './InputBox';
+import InputBox from '../ui/InputBox';
 import { useForm } from 'react-hook-form';
-import Button from './Button';
+import Button from '../ui/Button';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
-import { registerHospitalSchema } from '../schemas/authSchema';
+import { registerHospitalSchema } from '../../schemas/authSchema';
 
 function HospitalRegisterCard({ OnNext, hospitalData }) {
     const {

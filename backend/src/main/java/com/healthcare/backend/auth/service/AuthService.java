@@ -52,7 +52,7 @@ public class AuthService {
         if (user.getId() == superAdmin.getId()) {
 
             Set<String> permissions = new HashSet<>(Set.of(
-               "APPROVE_AND_ADD_HOSPITAL", "UPDATE_HOSPITAL", "DEACTIVATE_HOSPITAL", "VIEW_NEW_HOSPITAL_REQUESTS" 
+               "VIEW_ADMIN_STATS", "APPROVE_AND_ADD_HOSPITAL", "UPDATE_HOSPITAL", "DEACTIVATE_HOSPITAL", "VIEW_NEW_HOSPITAL_REQUESTS" 
             ));
 
             UUID GLOBAL_SYSTEM_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");

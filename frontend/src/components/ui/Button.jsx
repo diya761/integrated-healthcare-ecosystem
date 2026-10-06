@@ -10,7 +10,7 @@ function Button({
         <>
         <button 
         type={type}
-        className='w-full p-3 my-2 mx-auto text-xl text-white bg-green-950 rounded-2xl shadow-md'
+        className='w-full p-2 my-3 mx-2 text-lg text-white bg-bg-primary rounded-xl shadow-md transition-all duration-100 hover:scale-101 active:scale-95"'
         {...props}
         disabled={loading || props.disabled}
         >

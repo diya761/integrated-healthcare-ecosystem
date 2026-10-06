@@ -6,15 +6,8 @@ import AuthInitializer from './components/auth/AuthInitializer'
 
 function App() {
 
-  return (
-    <>
-      <AuthInitializer>
-        <main>
-          <Outlet />
-        </main>
-      </AuthInitializer>
-    </>
-  )
+  return <Outlet />;
+  
 }
 
 export default App

@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import HospitalRegisterCard from '../components/HospitalRegisterCard';
-import InputBox from '../components/InputBox';
-import Button from '../components/Button';
-import AuthCard from '../components/AuthCard';
+import HospitalRegisterCard from '../components/auth/HospitalRegisterCard';
+import InputBox from '../components/ui/InputBox';
+import Button from '../components/ui/Button';
+import AuthCard from '../components/auth/AuthCard';
 import { useForm } from 'react-hook-form'
 import { loginSchema } from '../schemas/authSchema'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -206,7 +206,7 @@ function RegisterHospitalPage() {
                 {step === 6 && (
                     <div>
                         <AuthCard>
-                            <h1 className="text-3xl text-green-700 font-bold mb-4">Registration Request Submitted!</h1>
+                            <h1 className="text-3xl text-text-success font-bold mb-4">Registration Request Submitted!</h1>
                             <p>Your hospital registration has been forwarded to the system administrator for approval.</p>
                             <div>
                                 <p>Login with your user account to access your dashoard.</p>

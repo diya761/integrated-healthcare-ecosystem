@@ -14,6 +14,7 @@ import com.healthcare.backend.auth.dto.RegisterResponseDto;
 import com.healthcare.backend.common.exception.DuplicateResourceException;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.dto.CreateHospitalDto;
+import com.healthcare.backend.hospital.dto.FetchStats;
 import com.healthcare.backend.hospital.dto.HospitalJoinDto;
 import com.healthcare.backend.hospital.dto.HospitalResponseDto;
 import com.healthcare.backend.hospital.dto.SuperAdminUpdateHospitalDto;
@@ -144,10 +145,41 @@ public class HospitalService {
         return dto;
     }
 
+    public String rejectHospitalRequest(UUID requestId){
+        NewHospitalRequest request = newHospitalRequestRepository.findById(requestId).orElseThrow(
+                () -> new ResourceNotFoundException("Target request not found."));
+
+        request.setStatus(AddHospitalRequestStatus.REJECTED);
+
+        newHospitalRequestRepository.save(request);
+
+        return request.getHospitalName() + "'s request rejected.";
+
+    }
+
     public List<HospitalResponseDto> getAllHospital() {
 
+        List<Hospital> hospitals = hospitalRepository.findAll();
+
+        return hospitals.stream()
+                .map(hospital -> {
+                    HospitalResponseDto dto = new HospitalResponseDto();
+                    dto.setId(hospital.getId());
+                    dto.setName(hospital.getName());
+                    dto.setRegistrationNo(hospital.getRegistrationNo());
+                    dto.setPhone(hospital.getPhone());
+                    dto.setEmail(hospital.getEmail());
+                    dto.setAddress(hospital.getAddress());
+                    dto.setStatus(hospital.getStatus());
+                    return dto;
+                })
+                .toList();
+    }
+
+    public List<HospitalResponseDto> getAllActiveHospital() {
+
         List<Hospital> hospitals = hospitalRepository.findByStatus(HospitalStatus.ACTIVE)
-                .orElseThrow(() -> new ResourceNotFoundException("No hospital exists."));
+                .orElseThrow(() -> new ResourceNotFoundException("No active hospital exists."));
 
         return hospitals.stream()
                 .map(hospital -> {
@@ -220,5 +252,34 @@ public class HospitalService {
         existing.setStatus(HospitalStatus.INACTIVE);
 
         hospitalRepository.save(existing);
+    }
+
+
+    public FetchStats fetchStatsforSuperAdmin(){
+
+        long hospitalCount = hospitalRepository.count();
+
+        long activeHospitals = hospitalRepository.countByStatus(HospitalStatus.ACTIVE);
+
+        long deactivatedHospitals = hospitalRepository.countByStatus(HospitalStatus.INACTIVE);
+
+        long pendingRequests = newHospitalRequestRepository.countByStatus(AddHospitalRequestStatus.PENDING);
+
+        return new FetchStats(
+            hospitalCount,
+            activeHospitals,
+            pendingRequests,
+            deactivatedHospitals
+        );
+    }
+
+    public List<NewHospitalRequest> getPendingRequests(){
+
+        return newHospitalRequestRepository.findByStatus(AddHospitalRequestStatus.PENDING);
+    }
+
+    public List<NewHospitalRequest> getAllRequests(){
+
+        return newHospitalRequestRepository.findAll();
     }
 }

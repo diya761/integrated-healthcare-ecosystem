@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+@theme{
+    --color-bg-primary: #032e15;
+    --color-bg-secondary: #629677;
+    --color-bg-card: #e5e7eb;
+    --color-bg-select: #D8EBD8;
+    --color-bg-light-select: #f6faf6;
+    --color-bg-layout: #f2f8f2;
+    --color-bg-light-layout: #fbfcfb;
+    --color-bg-outline1: #bacfba;
+    --color-bg-outline2: #a5d1a5;
+    --color-bg-wait: #fffefb;
+
+    --color-text-input: #364153;
+    --color-text-error: #9f0712;
+    --color-text-success: oklch(44.8% 0.119 151.328);
+}

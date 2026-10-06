@@ -9,25 +9,41 @@ import RegisterHospitalPage from './pages/RegisterHospitalPage.jsx'
 import { Provider } from 'react-redux'
 import { store } from './store/store.js'
 import AuthInitializer from './components/auth/AuthInitializer.jsx'
-import Dashboard from './pages/Dashboard.jsx'
+import Dashboard from './components/dashboard/Dashboard.jsx'
 import ProtectedRoute from './components/auth/ProtectedRoute.jsx'
+import Layout from './pages/Layout.jsx'
+import ViewAllHospitals from './components/hospital/ViewAllHospitals.jsx'
+import PendingHospitalRequests from './components/hospital/PendingHospitalRequests.jsx'
+import HospitalRequests from './components/hospital/HospitalRequests.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route path='/' element={<App />}>
+     <Route 
+      path='/' 
+      element={
+        <AuthInitializer>
+          <App />
+        </AuthInitializer>
+      }
+    >
       <Route path='/login' element={<LoginPage />} />
       <Route path='/register' element={<RegisterUserPage />} />
       <Route path='/register-hospital' element={<RegisterHospitalPage />} />
-      <Route path='' element={<ProtectedRoute />}>
-        <Route path='/dashboard' element={<Dashboard />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route path='/dashboard' element={<Dashboard />} />
+          <Route path='/hospital-requests' element={<PendingHospitalRequests />} />
+          <Route path='/hospitals' element={<ViewAllHospitals />} />
+          <Route path='/all-hospital-requests' element={<HospitalRequests />} />
+        </Route>
       </Route>
     </Route>
-
   )
 )
 
 createRoot(document.getElementById('root')).render(
   <Provider store={store}>
-    <RouterProvider router={router} />
+      <RouterProvider router={router} />
   </Provider>
 )

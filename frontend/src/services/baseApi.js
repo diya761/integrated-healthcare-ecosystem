@@ -6,6 +6,9 @@ export const baseApi = createApi({
     baseQuery: fetchBaseQuery({
         baseUrl: import.meta.env.VITE_API_BASE_URL,
         credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+        },
     }),
 
     tagTypes: [

@@ -11,7 +11,7 @@ function InputBox({
     return (
         <>
             <div>
-                <label className='text-lg text-gray-700 py-2'>{label}</label>
+                <label className='text-lg text-text-input py-2'>{label}</label>
                 <input
                     type={type}
                     placeholder={placeholder}
@@ -19,7 +19,7 @@ function InputBox({
                     {...props}
                 />
 
-                {error && <p className='text-md text-red-800 mb-0'>{error}</p>}
+                {error && <p className='text-md text-text-error mb-0'>{error}</p>}
             </div>
         </>
     )

@@ -3,9 +3,11 @@ import { useGetMeQuery } from '../../services/authApi'
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../../store/features/authSlice';
 import { clearCredentials } from '../../store/features/authSlice';
+import { useNavigate } from 'react-router-dom';
 
-function AuthInitializer({children}) {
+function AuthInitializer({ children }) {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
 
     const {
         data: user,
@@ -15,17 +17,19 @@ function AuthInitializer({children}) {
     } = useGetMeQuery(); // executed immediately when component loaded
 
     useEffect(() => {
-        if(isSuccess && user){
+        if (isSuccess && user) {
             dispatch(setCredentials(user))
         }
 
-        if(isError){
+        if (isError) {
             dispatch(clearCredentials());
+            navigate("/login");
+
         }
 
-    }, [isSuccess, isError, user, dispatch]);
+    }, [isSuccess, isError, user, dispatch, navigate]);
 
-    if(isLoading){
+    if (isLoading) {
         return <div>Loading...</div>;
     }
 
