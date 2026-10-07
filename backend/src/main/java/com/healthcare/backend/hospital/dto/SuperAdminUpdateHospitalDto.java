@@ -1,5 +1,7 @@
 package com.healthcare.backend.hospital.dto;
 
+import java.util.UUID;
+
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 
 import jakarta.validation.constraints.Email;
@@ -14,10 +16,15 @@ import lombok.Setter;
 @AllArgsConstructor
 public class SuperAdminUpdateHospitalDto {
 
-    private String name;
+    private UUID id;
+
+    private String hospitalName;
 
     @Email
-    private String email;
+    private String hospitalEmail;
+
+    @Email
+    private String adminEmail;
 
     private HospitalStatus status;
 

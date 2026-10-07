@@ -20,7 +20,8 @@ public class HospitalResponseDto {
     private String name;
     private String registrationNo;
     private String phone;
-    private String email;
+    private String hospitalEmail;
+    private String adminEmail;
     private Address address;
     private HospitalStatus status;
 

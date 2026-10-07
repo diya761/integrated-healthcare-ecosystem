@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/hospital")
@@ -104,23 +103,24 @@ public class HospitalController {
         return ResponseEntity.ok(result);
     }
 
-    @PutMapping("update/{id}")
-    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#id, 'UPDATE_HOSPITAL_DETAILS')")
-    public ResponseEntity<String> updateHospital(@PathVariable UUID id, @RequestBody UpdateHospitalDto request) {
+    @PutMapping("/update")
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.id, 'UPDATE_HOSPITAL_DETAILS')")
+    public ResponseEntity<String> updateHospital(@RequestBody UpdateHospitalDto request) {
 
-        hospitalService.updateHospital(id, request);
+        hospitalService.updateHospital(request.getId(), request);
 
-        return ResponseEntity.ok("Successfully Updated hospital with id: " + id);
+        return ResponseEntity.ok("Successfully Updated hospital with id: " + request.getId());
     }
 
-    @PutMapping("update/{id}/admin")
+
+    @PutMapping("/update/admin")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    public ResponseEntity<String> updateHospital(@PathVariable UUID id,
+    public ResponseEntity<String> updateHospital(
             @RequestBody SuperAdminUpdateHospitalDto request) {
 
-        hospitalService.updateHospitalBySuperAdmin(id, request);
+        hospitalService.updateHospitalBySuperAdmin(request.getId(), request);
 
-        return ResponseEntity.ok("Successfully Updated hospital with id: " + id);
+        return ResponseEntity.ok("Successfully Updated hospital with id: " + request.getId());
     }
 
     @PatchMapping("deactivate")

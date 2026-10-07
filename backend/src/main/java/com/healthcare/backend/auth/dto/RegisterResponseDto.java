@@ -14,6 +14,7 @@ import lombok.Setter;
 public class RegisterResponseDto {
 
     private UUID userId;
+    private String email;
 
     private String message;
 }

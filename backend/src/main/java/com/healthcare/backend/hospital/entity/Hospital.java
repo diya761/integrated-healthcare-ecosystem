@@ -59,6 +59,9 @@ public class Hospital {
     @Column(nullable = false)
     private HospitalStatus status;
 
+    @Column(nullable = false)
+    private String adminEmail;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -75,12 +78,13 @@ public class Hospital {
 
     public Hospital(String name, String registrationNo,
             String phone, String email, Address address,
-            HospitalStatus status) {
+            HospitalStatus status, String adminEmail) {
         this.name = name;
         this.registrationNo = registrationNo;
         this.phone = phone;
         this.email = email;
         this.address = address;
         this.status = status;
+        this.adminEmail = adminEmail;
     }
 }

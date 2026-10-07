@@ -76,6 +76,7 @@ public class UserService {
 
         return new RegisterResponseDto(
             saved.getId(),
+            saved.getEmail(),
             "User registered successfully with userId: " + user.getId()
         );
 

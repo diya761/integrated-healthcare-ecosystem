@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.hospital.dto.UpdateHospitalDto;
 import com.healthcare.backend.auditlog.annotation.Auditable;
-import com.healthcare.backend.auth.dto.RegisterResponseDto;
 import com.healthcare.backend.common.exception.DuplicateResourceException;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.dto.CreateHospitalDto;
@@ -42,8 +41,7 @@ public class HospitalService {
     public HospitalService(HospitalRepository hospitalRepository,
             RoleService roleService, UserRepository userRepository, NotificationService notificationService,
             UserService userService, HospitalJoinService hospitalJoinService,
-            NewHospitalRequestRepository newHospitalRequestRepository
-        ) {
+            NewHospitalRequestRepository newHospitalRequestRepository) {
         this.hospitalRepository = hospitalRepository;
         this.roleService = roleService;
         this.userRepository = userRepository;
@@ -86,20 +84,22 @@ public class HospitalService {
         }
 
         UUID adminId = null;
+        String adminEmail = "";
 
         if (request.getAdminDetails() != null) {
-            RegisterResponseDto response = userService.registerUser(request.getAdminDetails());
 
-            if (response == null)
-                throw new RuntimeException("Some error occured while registering user");
+            Users user = userRepository.findByEmailAndEnabledTrue(request.getAdminDetails().getEmail())
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-            adminId = response.getUserId();
+            adminId = user.getId();
+            adminEmail = user.getEmail();
         }
         if (!request.getAdminEmail().equals("")) {
             Users user = userRepository.findByEmailAndEnabledTrue(request.getAdminEmail()).orElseThrow(
                     () -> new ResourceNotFoundException("User with this email not found."));
 
             adminId = user.getId();
+            adminEmail = user.getEmail();
 
         }
 
@@ -109,7 +109,10 @@ public class HospitalService {
                 request.getHospitalPhone(),
                 request.getHospitalEmail(),
                 request.getAddress(),
-                HospitalStatus.ACTIVE);
+                HospitalStatus.ACTIVE,
+                adminEmail
+
+        );
 
         Hospital saved = hospitalRepository.save(hospital);
 
@@ -139,13 +142,14 @@ public class HospitalService {
                 result.getRegistrationNo(),
                 result.getPhone(),
                 result.getEmail(),
+                result.getAdminEmail(),
                 result.getAddress(),
                 result.getStatus());
 
         return dto;
     }
 
-    public String rejectHospitalRequest(UUID requestId){
+    public String rejectHospitalRequest(UUID requestId) {
         NewHospitalRequest request = newHospitalRequestRepository.findById(requestId).orElseThrow(
                 () -> new ResourceNotFoundException("Target request not found."));
 
@@ -168,7 +172,8 @@ public class HospitalService {
                     dto.setName(hospital.getName());
                     dto.setRegistrationNo(hospital.getRegistrationNo());
                     dto.setPhone(hospital.getPhone());
-                    dto.setEmail(hospital.getEmail());
+                    dto.setHospitalEmail(hospital.getEmail());
+                    dto.setAdminEmail(hospital.getAdminEmail());
                     dto.setAddress(hospital.getAddress());
                     dto.setStatus(hospital.getStatus());
                     return dto;
@@ -188,7 +193,9 @@ public class HospitalService {
                     dto.setName(hospital.getName());
                     dto.setRegistrationNo(hospital.getRegistrationNo());
                     dto.setPhone(hospital.getPhone());
-                    dto.setEmail(hospital.getEmail());
+                    dto.setHospitalEmail(hospital.getEmail());
+                    dto.setAdminEmail(hospital.getAdminEmail());
+
                     dto.setAddress(hospital.getAddress());
                     dto.setStatus(hospital.getStatus());
                     return dto;
@@ -220,11 +227,11 @@ public class HospitalService {
                 .findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("No hospital exists with id: " + hospitalId));
 
-        if (hospital.getName() != null) {
-            existing.setName(hospital.getName());
+        if (hospital.getHospitalName() != null) {
+            existing.setName(hospital.getHospitalName());
         }
-        if (hospital.getEmail() != null) {
-            existing.setEmail(hospital.getEmail());
+        if (hospital.getHospitalEmail() != null) {
+            existing.setEmail(hospital.getHospitalEmail());
         }
         if (hospital.getStatus() != null) {
             existing.setStatus(hospital.getStatus());
@@ -254,8 +261,7 @@ public class HospitalService {
         hospitalRepository.save(existing);
     }
 
-
-    public FetchStats fetchStatsforSuperAdmin(){
+    public FetchStats fetchStatsforSuperAdmin() {
 
         long hospitalCount = hospitalRepository.count();
 
@@ -266,19 +272,18 @@ public class HospitalService {
         long pendingRequests = newHospitalRequestRepository.countByStatus(AddHospitalRequestStatus.PENDING);
 
         return new FetchStats(
-            hospitalCount,
-            activeHospitals,
-            pendingRequests,
-            deactivatedHospitals
-        );
+                hospitalCount,
+                activeHospitals,
+                pendingRequests,
+                deactivatedHospitals);
     }
 
-    public List<NewHospitalRequest> getPendingRequests(){
+    public List<NewHospitalRequest> getPendingRequests() {
 
         return newHospitalRequestRepository.findByStatus(AddHospitalRequestStatus.PENDING);
     }
 
-    public List<NewHospitalRequest> getAllRequests(){
+    public List<NewHospitalRequest> getAllRequests() {
 
         return newHospitalRequestRepository.findAll();
     }
