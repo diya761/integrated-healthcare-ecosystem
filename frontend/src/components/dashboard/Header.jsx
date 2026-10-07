@@ -1,5 +1,5 @@
 import React from 'react'
-import LogoutButton from '../auth/LogoutButton'
+import LogoutButton from './LogoutButton'
 import AppLogo from "../../assets/MediConnect1.svg"
 import { IoNotificationsOutline } from "react-icons/io5";
 import { useSelector } from 'react-redux';

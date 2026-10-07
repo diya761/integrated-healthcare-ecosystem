@@ -1,16 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDeactivateHospitalMutation, useGetAllActiveHospitalsQuery, useGetAllHospitalsQuery } from '../../services/hospitalApi';
 import { useSelector } from 'react-redux';
 import Button from '../ui/Button';
 import { FaEdit } from 'react-icons/fa';
+import HospitalDetails from './HospitalDetails';
 
 function ViewAllHospitals() {
     const { user } = useSelector(state => state.auth);
     const isSuperAdmin = user?.hospitalRoles
         ? Object.values(user.hospitalRoles).includes("SUPER_ADMIN")
         : false;
-    
-    const [deactivatedHospital, {isLoading: deactivateLoading, error}] = useDeactivateHospitalMutation();
+
+    const [deactivatedHospital, { isLoading: deactivateLoading, error }] = useDeactivateHospitalMutation();
 
     const handleDeactivate = async (hospitalId) => {
         const response = await deactivatedHospital(JSON.stringify(hospitalId)).unwrap();
@@ -27,6 +28,21 @@ function ViewAllHospitals() {
 
     const currentResult = isSuperAdmin ? superAdminResult : activeHospitalsResult;
     const { data: hospitals, isSuccess, isLoading, isError } = currentResult;
+
+
+    const [selectedHospital, setSelectedHospital] = useState(null);
+    const [viewMode, setViewMode] = useState(true);
+
+    const handleDetails = (data, vMode) => {
+        setSelectedHospital(data);
+        console.log(data);
+        setViewMode(vMode);
+    }
+
+    const onClose = () => {
+        setSelectedHospital(null);
+        setViewMode(true);
+    }
 
 
     if (isLoading) {
@@ -74,14 +90,17 @@ function ViewAllHospitals() {
                                     <h3 className=" inline font-bold text-xl text-gray-900 truncate pr-3" title={item.name}>
                                         {item.name || 'Unnamed Hospital'}
                                     </h3>
-                                    {item.status == "ACTIVE" && <button><FaEdit size={20} className='inline mb-2' /></button>}
+                                    {item.status == "ACTIVE" && (user?.userEmail == item?.adminEmail || isSuperAdmin) &&
+                                        <button onClick={() => handleDetails(item, false)}>
+                                            <FaEdit size={20} className='inline mb-2' />
+                                        </button>}
                                     <p className="text-xs text-gray-500 mt-0.5">Reg No: {item.registrationNo || 'N/A'}</p>
                                 </div>
                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium flex-shrink-0 ${item.status === 'ACTIVE'
-                                        ? 'bg-green-100 text-green-800'
-                                        : item.status === 'PENDING'
-                                            ? 'bg-amber-100 text-amber-800'
-                                            : 'bg-red-100 text-red-800'
+                                    ? 'bg-green-100 text-green-800'
+                                    : item.status === 'PENDING'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : 'bg-red-100 text-red-800'
                                     }`}>
                                     {item.status || 'UNKNOWN'}
                                 </span>
@@ -89,8 +108,8 @@ function ViewAllHospitals() {
 
                             <div className="mt-5 space-y-1.5 text-sm text-gray-600 border-t border-gray-100 pt-3">
                                 <p><span className="font-medium text-gray-700">Phone:</span> {item.phone || 'N/A'}</p>
-                                <p className="truncate" title={item.email}>
-                                    <span className="font-medium text-gray-700">Email:</span> {item.email || 'N/A'}
+                                <p className="truncate" title={item.hospitalEmail}>
+                                    <span className="font-medium text-gray-700">Email:</span> {item.hospitalEmail || 'N/A'}
                                 </p>
 
                                 {item.address && (
@@ -111,17 +130,30 @@ function ViewAllHospitals() {
                         </div>
                         {isSuperAdmin ? <>
                             <div className='flex flex-wrap px-2 pt-4 justify-between'>
-                            <Button>View Details</Button>
-                            {item.status == "ACTIVE" && <Button onClick={() => handleDeactivate(item.id)}>Deactivate</Button>}
+                                <Button onClick={() => handleDetails(item, true)} className="rounded-xl my-2">View Details</Button>
+                                {item.status == "ACTIVE" && (user?.userEmail == item?.adminEmail || isSuperAdmin) && <Button className="rounded-xl my-2" onClick={() => handleDeactivate(item.id)}>Deactivate</Button>}
                             </div>
                         </> : <>
-                        <div className='flex flex-wrap gap-2 px-2 pt-4 justify-between'>
-                            <Button>View Details</Button>
-                        </div>
+                            <div className='flex flex-wrap gap-2 px-2 pt-4 justify-between'>
+                                <Button onClick={() => handleDetails(item, true)} className="rounded-xl my-2">View Details</Button>
+                            </div>
                         </>}
                     </div>
                 ))}
             </div>
+            {selectedHospital && (
+                <HospitalDetails
+                    details={{ 
+                        ...selectedHospital, 
+                        hospitalName: selectedHospital.name,
+                        hospitalPhone: selectedHospital.phone
+                    }}
+                    inViewMode={viewMode}
+                    setInViewMode={setViewMode}
+                    onClose={onClose}
+                />
+            )}
+
         </div>
     );
 }

@@ -1,28 +1,54 @@
-import React from 'react'
+import React from "react";
 
 function InputBox({
-    label = "",
-    placeholder = "",
-    type = "text",
-    error,
-    ...props
-
+  label = "",
+  placeholder = "",
+  type = "text",
+  error,
+  readOnly = false,
+  ...props
 }) {
-    return (
-        <>
-            <div>
-                <label className='text-lg text-text-input py-2'>{label}</label>
-                <input
-                    type={type}
-                    placeholder={placeholder}
-                    className='text-lg text-black bg-white p-3 m-2 rounded-2xl shadow-md'
-                    {...props}
-                />
 
-                {error && <p className='text-md text-text-error mb-0'>{error}</p>}
-            </div>
-        </>
-    )
+  const isMuted = readOnly || props.disabled;
+
+  return (
+    <div className="mb-5 w-full">
+      <label className="mb-1.5 block text-md font-semibold text-[#174d49]">
+        {label}
+      </label>
+
+      <input
+        type={type}
+        placeholder={placeholder}
+        readOnly={readOnly}
+        className={`
+          w-full rounded-xl border
+          bg-white px-4 py-3
+          text-md 
+          outline-none
+          transition-all duration-200
+          placeholder:text-[#a2b7b5]
+          ${
+            error
+              ? "border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-50"
+              : "border-[#dce9e6] focus:border-[#1a6a56] focus:ring-4 focus:ring-[#e5f6f1]"
+          }
+          ${
+            isMuted 
+              ? "text-gray-400 bg-gray-50 border-gray-100 cursor-not-allowed pointer-events-none" 
+              : "text-black"
+          }
+        `}
+        {...props}
+      />
+
+      {error && (
+        <p className="mt-1.5 text-xs font-medium text-red-500">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
 
-export default InputBox
+export default InputBox;

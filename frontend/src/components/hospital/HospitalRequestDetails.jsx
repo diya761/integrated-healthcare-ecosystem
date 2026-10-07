@@ -181,35 +181,38 @@ function HospitalRequestDetails({ details, onClose }) {
 
                 <div className="sticky bottom-0 border-t border-gray-200 bg-white px-6 py-4">
                     <div className="flex justify-end items-center gap-4">
+                        <div className='flex flex-wrap gap-2'>
 
-                        {details.status === "PENDING" &&
-                            <div>
-                                <button
-                                    onClick={() => {
-                                        onApprove(details.id);
-                                        onClose();
-                                    }}
-                                    className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
-                                >
-                                    Approve
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        onReject(details.id);
-                                        onClose();
-                                    }}
-                                    className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 hover:ring-rose-300 transition-colors"
-                                >
-                                    Reject
-                                </button>
-                            </div>
-                        }
-                        <button
-                            onClick={onClose}
-                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
-                        >
-                            Close
-                        </button>
+                            {details.status === "PENDING" &&
+                                <>
+                                    <button
+                                        onClick={() => {
+                                            onApprove(details.id);
+                                            onClose();
+                                        }}
+                                        className="rounded-md bg-emerald-600 px-3 py-1.5 text-md font-semibold text-white shadow-sm hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
+                                    >
+                                        Approve
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            onReject(details.id);
+                                            onClose();
+                                        }}
+                                        className="rounded-md bg-white px-4 py-2 text-md font-semibold text-rose-900 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 hover:ring-rose-300 transition-colors"
+                                    >
+                                        Reject
+                                    </button>
+                                </>
+                            }
+                            <button
+                                onClick={onClose}
+                                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-md font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+                            >
+                                Close
+                            </button>
+                        </div>
+
                     </div>
                 </div>
 

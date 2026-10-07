@@ -1,5 +1,5 @@
 import React from 'react'
-import Button from '../ui//Button'
+import Button from '../ui/Button'
 import { useDispatch } from 'react-redux'
 import { useLogoutMutation } from '../../services/authApi';
 import { clearCredentials } from '../../store/features/authSlice';
@@ -25,8 +25,10 @@ function LogoutButton() {
         <Button
             type="click"
             onClick={handleLogout}
+                                                className="rounded-xl my-5 px-4"
+
         >
-            { isLoading ? "Loading..." : "Logout"}
+            { isLoading ? "Logging out..." : "Logout"}
         </Button>
     )
 }

@@ -49,3 +49,18 @@ export const registerHospitalSchema = z.object({
         pinCode: z.string().min(1, "Pin Code is required").regex(/^\d{6}$/, "Enter a valid 6-digit pin code.")
     })
 })
+
+export const updateHospitalSchema = z.object({
+    hospitalName: z.string().min(1, "Hospital Name is required"),
+    registrationNo: z.string().min(1, "Registration Number is required"),
+    hospitalPhone: z.string().min(1, "Phone number is required").regex(/^([+]?\d{1,2}[-\s]?|)\d{3}[-\s]?\d{3}[-\s]?\d{4}$/, "Enter a valid phone number"),
+    hospitalEmail: emailSchema,
+    adminEmail: emailSchema,
+    address: z.object({
+        addressLine: z.string().min(1, "Address Line is required"),
+        city: z.string().min(1, "City is required"),
+        state: z.string().min(1, "State is required"),
+        country: z.string().min(1, "Country is required"),
+        pinCode: z.string().min(1, "Pin Code is required").regex(/^\d{6}$/, "Enter a valid 6-digit pin code.")
+    })
+})

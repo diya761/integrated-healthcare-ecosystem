@@ -82,10 +82,30 @@ export const hospitalApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Hospital"],
         }),
+
+        updateHospitalByAdmin: builder.mutation({
+            query: (data) => ({
+                url: "/hospital/update/admin",
+                method: "PUT",
+                body: data
+            }),
+            invalidatesTags: ["Hospital"],
+
+        }),
+
+        updateHospital: builder.mutation({
+            query: (data) => ({
+                url: "/hospital/update",
+                method: "PUT",
+                body: data
+            }),
+            invalidatesTags: ["Hospital"],
+
+        }),
     })
 });
 
-export const { 
+export const {
     useRegisterHospitalMutation,
     useFetchStatsQuery,
     useGetPendingRequestsQuery,
@@ -94,5 +114,7 @@ export const {
     useGetAllActiveHospitalsQuery,
     useApproveHospitalRequestMutation,
     useRejectHospitalRequestMutation,
-    useDeactivateHospitalMutation
+    useDeactivateHospitalMutation,
+    useUpdateHospitalByAdminMutation,
+    useUpdateHospitalMutation
 } = hospitalApi;
