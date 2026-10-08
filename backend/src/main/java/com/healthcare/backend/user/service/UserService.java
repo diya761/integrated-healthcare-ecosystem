@@ -49,6 +49,13 @@ public class UserService {
         this.hospitalRepository = hospitalRepository;
     }
 
+    public Boolean isUserExists(String email){
+
+        Boolean result = userRepository.existsByEmailAndEnabledTrue(email);
+
+        return result;
+    }
+
     @Auditable (
         action = "USER_REGISTERED",
         entityType = "USERS",

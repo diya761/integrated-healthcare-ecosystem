@@ -72,7 +72,9 @@ public class SecurityConfig {
                         if ("/auth/login".equals(uri) ||
                                         "/auth/logout".equals(uri) ||
                                         "/user/register".equals(uri) ||
-                                        "/hospital/add/request".equals(uri)) {
+                                        "/hospital/add/request".equals(uri) ||
+                                        "/user/exists".equals(uri)        
+                        ) {
 
                                 return null;
                         }
@@ -112,7 +114,9 @@ public class SecurityConfig {
                                                                 "/user/register",
                                                                 "/auth/login",
                                                                 "/auth/logout",
-                                                                "/hospital/add/request")
+                                                                "/hospital/add/request",
+                                                                "/user/exists"
+                                                        )
                                                 .permitAll()
                                                 .anyRequest().authenticated())
                                 .sessionManagement(session -> session.sessionCreationPolicy(

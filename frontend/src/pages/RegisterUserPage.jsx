@@ -11,7 +11,7 @@ import { useDispatch } from 'react-redux';
 import { setCredentials } from '../store/features/authSlice'
 import PublicHeader from '../components/public/PublicHeader';
 
-function RegisterUserPage({ registeringHospital = false, onSuccess, UserDetails, children }) {
+function RegisterUserPage({ registeringHospital = false, onSuccess, UserDetails, adminEmail, children }) {
     const navigate = useNavigate();
     const dispatch = useDispatch();
 
@@ -26,7 +26,7 @@ function RegisterUserPage({ registeringHospital = false, onSuccess, UserDetails,
             lastName: "",
             phone: "",
             dateOfBirth: "",
-            email: "",
+            email: adminEmail || "",
             password: "",
             confirmPassword: ""
         }

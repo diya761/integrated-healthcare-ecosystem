@@ -7,29 +7,25 @@ import { useForm } from 'react-hook-form'
 import { loginSchema } from '../schemas/authSchema'
 import { zodResolver } from '@hookform/resolvers/zod'
 import RegisterUserPage from './RegisterUserPage';
-import { useLoginMutation } from '../services/authApi';
+import { useLoginMutation, useLazyUserExistsQuery } from '../services/authApi';
 import { useRegisterHospitalMutation } from '../services/hospitalApi';
 import { Link } from 'react-router-dom';
 import PublicHeader from '../components/public/PublicHeader';
 
 function RegisterHospitalPage() {
     const [step, setStep] = useState(1);
-    const [hasExistingAccount, setHasExistingAccount] = useState(true);
+    const [verificationFailed, setVerificationFailed] = useState(false);
 
     const [hospitalData, setHospitalData] = useState(null);
     const [adminEmail, setAdminEmail] = useState("");
     const [userDetails, setUserDetails] = useState(null);
+    const [needRegister, setNeedRegister] = useState(true);
+    const [adminPassword, setPassword] = useState("");
+
 
     const [login, { isLoading: isLoginLoading, error: loginError }] = useLoginMutation();
     const [registerHospital, { isLoading, error }] = useRegisterHospitalMutation();
-
-    const {
-        register: registerLogin,
-        handleSubmit: handleLoginSubmit,
-        formState: { errors: loginErrors }
-    } = useForm({
-        resolver: zodResolver(loginSchema)
-    });
+    const [userExists, { isLoading: verifyingUser, error: userError }] = useLazyUserExistsQuery();
 
     const onHospitalDetailsSubmit = async () => {
         try {
@@ -52,19 +48,36 @@ function RegisterHospitalPage() {
         }
     }
 
-    const onLoginSubmit = async (data) => {
+    const handleUserEmail = async () => {
         try {
-            const response = await login(data).unwrap();
+            const response = await userExists(adminEmail).unwrap();
 
             if (response) {
-                setAdminEmail(data.email);
-                setStep(5);
-            } else {
-                setHasExistingAccount(false);
+                setNeedRegister(false);
                 setStep(3);
+            } else {
+                setStep(4);
+                setNeedRegister(true);
             }
+        } catch (error) {
+            console.log(error);
+        }
+
+    }
+
+    const onVerifyEmail = async (data) => {
+        try {
+
+            const response = await login({
+                email: adminEmail,
+                password: adminPassword
+            }).unwrap();
+
+            setStep(5);
+
         } catch (loginError) {
-            console.log(loginError);
+            setVerificationFailed(true);
+            setStep(3);
         }
     }
 
@@ -78,11 +91,6 @@ function RegisterHospitalPage() {
         setStep(5);
         setAdminEmail(data.email);
         setUserDetails(data);
-    }
-
-    const handleUserChoice = (value, step) => {
-        setHasExistingAccount(value);
-        setStep(step);
     }
 
     return (
@@ -103,23 +111,23 @@ function RegisterHospitalPage() {
 
                             <div className='grid place-content-center gap-y-1 text-left'>
                                 <AuthCard description={"Partner with MediConnect to scale your healthcare delivery and provide a modern, patient-first experience. Seamlessly manage your appointment schedules, coordinate staff, and track clinical data all in one secure platform."}>
-                                    <h1 className='text-2xl text-green-950 p-4'>
-                                        Do you have an existing admin user account registered with the platform?
+                                    
+                                    <h1 className='text-3xl font-bold mb-5  text-green-950 py-4'>
+                                        Enter email for Hospital Admin's Account
                                     </h1>
 
+                                    <InputBox
+                                        label='Admin Email'
+                                        placeholder='Enter email address'
+                                        type='email'
+                                        onChange={(e) => setAdminEmail(e.target.value)}
+                                    />
                                     <Button
                                         type="button"
-                                        onClick={() => handleUserChoice(true, 3)}
+                                        onClick={handleUserEmail}
                                         className="rounded-xl my-2"
 
-                                    >Yes</Button>
-
-                                    <Button
-                                        type="button"
-                                        onClick={() => handleUserChoice(false, 4)}
-                                        className="rounded-xl my-2"
-
-                                    >No</Button>
+                                    >Next</Button>
                                     <Button
                                         type="button"
                                         onClick={() => setStep(prev => prev - 1)}
@@ -133,69 +141,59 @@ function RegisterHospitalPage() {
                     </>
                 }
 
-                {step === 3 &&
+                {(step === 3 && !needRegister) &&
                     <div className="min-h-screen bg-white mx-5 pb-2">
 
                         <PublicHeader type="register-hospital" />
 
-
                         <div className='grid place-content-center gap-y-1 text-left'>
                             <AuthCard description={"Partner with MediConnect to scale your healthcare delivery and provide a modern, patient-first experience. Seamlessly manage your appointment schedules, coordinate staff, and track clinical data all in one secure platform."}>
-                                <form onSubmit={handleLoginSubmit(onLoginSubmit)}>
-                                    <div className="mb-10">
-                                        <h2 className="text-3xl font-bold text-[#174d49]">
-                                            Login with your Admin Account
-                                        </h2>
+                                <div className="mb-10">
+                                    <h2 className="text-3xl font-bold text-[#174d49]">
+                                        Verify your Admin Account
+                                    </h2>
 
-                                        <p className="mt-2 text-sm leading-6 text-[#7a9692]">
-                                            Sign in as admin to register your hospital
-                                        </p>
+                                    <p className="mt-2 text-sm leading-6 text-[#7a9692]">
+                                        We found admin account exists with our system, please enter password to continue.
+                                    </p>
+                                </div>
+                                <InputBox
+                                    label='Password'
+                                    placeholder='Enter your password'
+                                    type='password'
+                                    onChange={(e) => setPassword(e.target.value)}
+                                />
+                                <Button
+                                    type="button"
+                                    onClick={() => setStep(prev => prev - 1)}
+                                    className="rounded-xl my-2"
+
+                                >Go Back</Button>
+                                <Button
+                                    type='button'
+                                    className="rounded-xl my-2"
+                                    onClick={onVerifyEmail}
+                                >
+                                    Next
+                                </Button>
+
+
+                                {((step === 3 && verificationFailed) && !needRegister) &&
+                                    <div className='my-5 text-text-error text-lg text-center'>
+                                        <h1>Verification failed. Please try again.</h1>
+                                    <p className='text-gray-700 text-sm pt-4'>Don't have an account?</p>
+                                        <Button type="button" onClick={() => setStep(4)} className="rounded-xl my-2"
+                                        >Create New Admin Account</Button>
                                     </div>
-                                    <InputBox
-                                        label='Admin Email'
-                                        placeholder='Enter admin email'
-                                        type='email'
-                                        error={loginErrors.email?.message}
-                                        {...registerLogin("email")}
-                                    />
-                                    <InputBox
-                                        label='Password'
-                                        placeholder='Enter your password'
-                                        type='password'
-                                        error={loginErrors.password?.message}
-                                        {...registerLogin("password")}
-                                    />
-                                    <Button
-                                        type="button"
-                                        onClick={() => setStep(prev => prev - 1)}
-                                        className="rounded-xl my-2"
-
-                                    >Go Back</Button>
-                                    <Button
-                                        type='submit'
-                                        className="rounded-xl my-2"
-                                    >
-                                        Next
-                                    </Button>
-                                </form>
+                                }
                             </AuthCard>
                         </div>
                     </div>
-
-
                 }
 
-                {step === 3 && !hasExistingAccount &&
-                    <div>
-                        <h1>No such account exists. Kindly register admin to proceed further</h1>
 
-                        <Button type="button" onClick={() => setStep(4)} className="rounded-xl my-2"
-                        >Register Admin</Button>
-                    </div>
-                }
-
-                {step === 4 && !hasExistingAccount &&
-                    <RegisterUserPage registeringHospital={true} onSuccess={(data) => handleAdminDetails(data)} UserDetails={userDetails}>
+                {(step === 4 && needRegister) &&
+                    <RegisterUserPage registeringHospital={true} onSuccess={(data) => handleAdminDetails(data)} UserDetails={userDetails} adminEmail={adminEmail}>
                         <Button
                             type="button"
                             onClick={() => setStep(prev => prev - 2)}
@@ -287,7 +285,10 @@ function RegisterHospitalPage() {
                                                 type="button"
                                                 variant="outline"
                                                 className="w-full sm:w-auto px-5 py-2 rounded-xl text-gray-600 hover:bg-gray-50 transition-colors order-2 sm:order-1 text-md font-medium"
-                                                onClick={() => setStep(hasExistingAccount ? 3 : 4)}
+                                                onClick={() => {
+                                                    setStep(needRegister ? 4 : 3);
+                                                    setVerificationFailed(false);
+                                                }}
                                             >
                                                 Go Back
                                             </Button>

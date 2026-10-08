@@ -45,7 +45,21 @@ export const authApi = baseApi.injectEndpoints({
             invalidatesTags: ["Auth"],
         }),
 
+        userExists: builder.query({
+            query: (email) => ({
+                url: `/user/exists?email=${email}`,
+                method: "GET",
+            }),
+        }),
+
     }),
 });
 
-export const { useLoginMutation, useGetMeQuery, useLazyGetMeQuery, useRegisterUserMutation, useLogoutMutation } = authApi;
+export const { 
+    useLoginMutation, 
+    useGetMeQuery, 
+    useLazyGetMeQuery, 
+    useRegisterUserMutation, 
+    useLogoutMutation, 
+    useLazyUserExistsQuery 
+} = authApi;

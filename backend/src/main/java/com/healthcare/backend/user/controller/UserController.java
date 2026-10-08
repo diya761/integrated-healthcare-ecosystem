@@ -33,6 +33,14 @@ public class UserController {
         this.userService = userService;
     }
 
+    @GetMapping("/exists")
+    public ResponseEntity<Boolean> isUserExists(@RequestParam String email) {
+
+        Boolean response = userService.isUserExists(email);
+
+        return ResponseEntity.ok(response);
+    }
+    
     @PostMapping("/register")
     public ResponseEntity<RegisterResponseDto> registerUser(@RequestBody RegisterRequestDto request) {
 
