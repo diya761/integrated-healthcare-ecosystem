@@ -15,6 +15,7 @@ import Layout from './pages/Layout.jsx'
 import ViewAllHospitals from './components/hospital/ViewAllHospitals.jsx'
 import PendingHospitalRequests from './components/hospital/PendingHospitalRequests.jsx'
 import HospitalRequests from './components/hospital/HospitalRequests.jsx'
+import HospitalJoinRequest from './components/hospital/HospitalJoinRequest.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -36,6 +37,7 @@ const router = createBrowserRouter(
           <Route path='/hospital-requests' element={<PendingHospitalRequests />} />
           <Route path='/hospitals' element={<ViewAllHospitals />} />
           <Route path='/all-hospital-requests' element={<HospitalRequests />} />
+          <Route path='/join-hospital' element={<HospitalJoinRequest />} />
         </Route>
       </Route>
     </Route>

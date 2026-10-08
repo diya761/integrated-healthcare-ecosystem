@@ -55,10 +55,12 @@ function HospitalRegisterCard({ OnNext, hospitalData }) {
                                     Enter your hospital details to join us.
                                 </p>
                             </div>
-                            <div className="grid md:grid-cols-2 gap-x-3 mt-0">
+                            <p className='text-lg my-2 text-bg-primary font-semibold'>Hospital Details:</p>
+
+                            <div className="grid md:grid-cols-2 gap-x-3 mt-0 border-t-1 border-gray-300 pt-4">
 
                                 <InputBox
-                                    label='Hospital Name'
+                                    label='Name'
                                     placeholder='Enter hospital name'
                                     error={errors.hospitalName?.message}
                                     {...register("hospitalName")}
@@ -71,20 +73,20 @@ function HospitalRegisterCard({ OnNext, hospitalData }) {
                                     {...register("registrationNo")}
                                 />
                                 <InputBox
-                                    label='Hospital Contact'
+                                    label='Contact'
                                     placeholder="Enter hospital's phone number"
                                     error={errors.hospitalPhone?.message}
                                     {...register("hospitalPhone")}
                                 />
                                 <InputBox
-                                    label='Hospital Email'
+                                    label='Email'
                                     placeholder="Enter hospital's email"
                                     type='email'
                                     error={errors.hospitalEmail?.message}
                                     {...register("hospitalEmail")}
                                 />
                             </div>
-                            <p className='text-lg my-2 text-bg-primary font-semibold'>Address details:</p>
+                            <p className='text-lg my-2 text-bg-primary font-semibold'>Address Details:</p>
 
                             <div className='w-full border-t-1 border-gray-300 pt-4'>
                                 <InputBox
@@ -115,7 +117,7 @@ function HospitalRegisterCard({ OnNext, hospitalData }) {
                                     />
                                     <InputBox
                                         label='Pin Code'
-                                        placeholder="Enter pinCode name"
+                                        placeholder="Enter pin code"
                                         error={errors.address?.pinCode?.message}
                                         {...register("address.pinCode")}
                                     />

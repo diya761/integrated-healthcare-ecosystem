@@ -102,6 +102,14 @@ export const hospitalApi = baseApi.injectEndpoints({
             invalidatesTags: ["Hospital"],
 
         }),
+
+        joinHospitalRequest: builder.mutation({
+            query: (data) => ({
+                url: "/join-hospital/request",
+                method: "POST",
+                body: data
+            }),
+        })
     })
 });
 
@@ -116,5 +124,6 @@ export const {
     useRejectHospitalRequestMutation,
     useDeactivateHospitalMutation,
     useUpdateHospitalByAdminMutation,
-    useUpdateHospitalMutation
+    useUpdateHospitalMutation,
+    useJoinHospitalRequestMutation
 } = hospitalApi;

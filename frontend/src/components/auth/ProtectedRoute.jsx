@@ -4,7 +4,11 @@ import { Outlet, useNavigate } from 'react-router-dom'
 
 function ProtectedRoute() {
     const navigate = useNavigate();
-    const { isAuthenticated } = useSelector(state => state.auth)
+    const { isAuthenticated, isLoading } = useSelector(state => state.auth)
+
+    if(isLoading){
+        return <div>Loading</div>
+    }
 
     if(!isAuthenticated){
         navigate("/login")

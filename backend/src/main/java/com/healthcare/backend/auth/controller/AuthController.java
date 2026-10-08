@@ -87,7 +87,6 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Boolean> Logout() {
 
         ResponseCookie cookie = ResponseCookie.from(

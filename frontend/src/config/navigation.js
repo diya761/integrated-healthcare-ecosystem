@@ -33,5 +33,12 @@ export const SidebarItems = [
         iconActive: FaHospital,
         path: "/hospitals",
         permission: null
-    }
+    },
+    {
+        label: "Join a Hospital",
+        icon: FaRegHospital,
+        iconActive: FaHospital,
+        path: "/join-hospital",
+        permission: null
+    },
 ]

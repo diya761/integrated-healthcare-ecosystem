@@ -10,6 +10,9 @@ import jakarta.servlet.http.Cookie;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
@@ -62,7 +65,19 @@ public class SecurityConfig {
         @Bean
         public BearerTokenResolver bearerTokenResolver() {
                 return request -> {
-                        // Try to read the token from cookies first
+
+                        String uri = request.getRequestURI();
+
+                        // avoid reading jwt for public endpoints
+                        if ("/auth/login".equals(uri) ||
+                                        "/auth/logout".equals(uri) ||
+                                        "/user/register".equals(uri) ||
+                                        "/hospital/add/request".equals(uri)) {
+
+                                return null;
+                        }
+
+                        // try to read the token from cookies for browser
                         if (request.getCookies() != null) {
                                 for (Cookie cookie : request.getCookies()) {
                                         if ("accessToken".equals(cookie.getName())) {
@@ -71,7 +86,7 @@ public class SecurityConfig {
                                 }
                         }
 
-                        // Fallback to default behavior (Authorization: Bearer <token>) so Postman works
+                        // fallback to default behavior (Authorization: Bearer <token>) so Postman works
                         String authHeader = request.getHeader("Authorization");
                         if (authHeader != null && authHeader.startsWith("Bearer ")) {
                                 return authHeader.substring(7);
@@ -86,24 +101,46 @@ public class SecurityConfig {
                         HttpSecurity httpSecurity,
                         JwtAuthenticationConverter jwtAuthenticationConverter,
                         DaoAuthenticationProvider authenticationProvider,
-                        BearerTokenResolver bearerTokenResolver
-                ) {
+                        BearerTokenResolver bearerTokenResolver) {
 
                 httpSecurity
                                 .cors(Customizer.withDefaults())
                                 .csrf(csrf -> csrf.disable())
                                 .authenticationProvider(authenticationProvider)
                                 .authorizeHttpRequests(auth -> auth
-                                                .requestMatchers("/user/register", "/auth/login",
+                                                .requestMatchers(
+                                                                "/user/register",
+                                                                "/auth/login",
+                                                                "/auth/logout",
                                                                 "/hospital/add/request")
                                                 .permitAll()
                                                 .anyRequest().authenticated())
                                 .sessionManagement(session -> session.sessionCreationPolicy(
                                                 SessionCreationPolicy.STATELESS))
                                 .oauth2ResourceServer(oauth2 -> oauth2
-                                        .bearerTokenResolver(bearerTokenResolver)
-                                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
-                                                jwtAuthenticationConverter)));
+                                                .bearerTokenResolver(bearerTokenResolver)
+                                                .authenticationEntryPoint( // when jwt validation fails
+                                                                (request, response, authException) -> {
+                                                                        ResponseCookie expiredCookie = ResponseCookie
+                                                                                        .from(
+                                                                                                        "accessToken",
+                                                                                                        "")
+                                                                                        .httpOnly(true)
+                                                                                        .secure(false)
+                                                                                        .sameSite("Lax")
+                                                                                        .path("/")
+                                                                                        .maxAge(0)
+                                                                                        .build();
+
+                                                                        response.addHeader(HttpHeaders.SET_COOKIE,
+                                                                                        expiredCookie.toString());
+
+                                                                        response.setStatus(
+                                                                                        HttpStatus.UNAUTHORIZED
+                                                                                                        .value());
+                                                                })
+                                                .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                                                                jwtAuthenticationConverter)));
                 return httpSecurity.build();
         }
 

@@ -3,31 +3,31 @@ import { useGetMeQuery } from '../../services/authApi'
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../../store/features/authSlice';
 import { clearCredentials } from '../../store/features/authSlice';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+const publicRoutes = [
+    "/login",
+    "/register",
+    "/register-hospital"
+]
 
 function AuthInitializer({ children }) {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
+    const location = useLocation();
+    const isPublicRoute = publicRoutes.includes(location.pathname);
+
     const {
-        data: user,
-        isSuccess,
-        isError,
         isLoading,
-    } = useGetMeQuery(); // executed immediately when component loaded
-
-    useEffect(() => {
-        if (isSuccess && user) {
-            dispatch(setCredentials(user))
+        isFetching,
+    } = useGetMeQuery(
+        undefined,
+        {
+            skip: isPublicRoute,
         }
+    ); // executed immediately when component loaded
 
-        if (isError) {
-            dispatch(clearCredentials());
-            navigate("/login");
-
-        }
-
-    }, [isSuccess, isError, user, dispatch, navigate]);
 
     if (isLoading) {
         return <div>Loading...</div>;

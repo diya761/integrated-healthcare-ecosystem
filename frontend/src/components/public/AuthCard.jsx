@@ -9,7 +9,7 @@ function AuthCard({ description, children }) {
         {/* Left panel */}
         <div className="relative hidden overflow-hidden bg-[#eefaf7] md:flex md:flex-col">
 
-          <div className="absolute p-10 -left-20 -top-20 h-52 w-52 rounded-full bg-[#d9f2eb]" />
+          <div className="absolute p-27 -left-20 -top-20 h-52 w-52 rounded-full bg-[#d9f2eb]" />
           <div className="absolute p-10 -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#d5f1e9]" />
 
           <div className="relative z-10 m-10">

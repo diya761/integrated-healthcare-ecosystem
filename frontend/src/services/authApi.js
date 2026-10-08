@@ -1,3 +1,5 @@
+import { setCredentials } from "../store/features/authSlice";
+import { clearCredentials } from "../store/features/authSlice";
 import { baseApi } from "./baseApi";
 
 export const authApi = baseApi.injectEndpoints({
@@ -14,6 +16,16 @@ export const authApi = baseApi.injectEndpoints({
         getMe: builder.query({
             query: () => ("/auth/get-me"),
             providesTags: ["Auth"],
+
+            async onQueryStarted(_, {dispatch, queryFulfilled}){
+                try {
+                    const { data } = await queryFulfilled;
+
+                    dispatch(setCredentials(data));
+                } catch (error) {
+                    dispatch(clearCredentials)
+                }
+            }
         }),
 
         registerUser: builder.mutation({

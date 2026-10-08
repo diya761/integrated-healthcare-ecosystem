@@ -35,10 +35,8 @@ function LoginPage() {
         try {
             await login(data).unwrap();
 
-            const user = await getMe().unwrap();
-
-            dispatch(setCredentials(user));
-
+            await getMe().unwrap();
+            
             navigate("/dashboard");
         } catch (error) {
             console.error(error);

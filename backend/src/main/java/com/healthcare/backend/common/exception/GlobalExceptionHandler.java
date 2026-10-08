@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -18,141 +19,157 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ValidationExceptionResponseDto> handleMethodArgumentNotValidException(
-            MethodArgumentNotValidException ex, HttpServletRequest request) {
+        @ExceptionHandler(AuthorizationDeniedException.class)
+        public ResponseEntity<ExceptionResponseDto> handleAuthorizationDeniedException(AuthorizationDeniedException ex,
+                        HttpServletRequest request) {
 
-        Map<String, String> fieldErrors = new HashMap<>();
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.FORBIDDEN.value(),
+                                HttpStatus.FORBIDDEN.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
 
-        ex.getBindingResult().getFieldErrors()
-                .forEach(error -> fieldErrors.put(error.getField(), error.getDefaultMessage()));
+                return ResponseEntity
+                                .status(HttpStatus.FORBIDDEN)
+                                .body(resp);
+        }
 
-        ValidationExceptionResponseDto resp = new ValidationExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                "Validation failed",
-                request.getRequestURI(),
-                fieldErrors);
+        @ExceptionHandler(MethodArgumentNotValidException.class)
+        public ResponseEntity<ValidationExceptionResponseDto> handleMethodArgumentNotValidException(
+                        MethodArgumentNotValidException ex, HttpServletRequest request) {
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(resp);
-    }
+                Map<String, String> fieldErrors = new HashMap<>();
 
-    @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ExceptionResponseDto> handleDuplicateResourceException(
-        DuplicateResourceException ex,
-            HttpServletRequest request) {
+                ex.getBindingResult().getFieldErrors()
+                                .forEach(error -> fieldErrors.put(error.getField(), error.getDefaultMessage()));
 
-        ExceptionResponseDto resp = new ExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.CONFLICT.value(),
-                HttpStatus.CONFLICT.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI());
+                ValidationExceptionResponseDto resp = new ValidationExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.BAD_REQUEST.value(),
+                                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                                "Validation failed",
+                                request.getRequestURI(),
+                                fieldErrors);
 
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(resp);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.BAD_REQUEST)
+                                .body(resp);
+        }
 
-    @ExceptionHandler(InsufficientStockException.class)
-    public ResponseEntity<ExceptionResponseDto> InsufficientStockException(
-        InsufficientStockException ex,
-            HttpServletRequest request) {
+        @ExceptionHandler(DuplicateResourceException.class)
+        public ResponseEntity<ExceptionResponseDto> handleDuplicateResourceException(
+                        DuplicateResourceException ex,
+                        HttpServletRequest request) {
 
-        ExceptionResponseDto resp = new ExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.CONFLICT.value(),
-                HttpStatus.CONFLICT.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI());
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.CONFLICT.value(),
+                                HttpStatus.CONFLICT.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
 
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(resp);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.CONFLICT)
+                                .body(resp);
+        }
 
-    @ExceptionHandler(RequiredIdentifierMissingException.class)
-    public ResponseEntity<ExceptionResponseDto> RequiredIdentifierMissingException(
-        RequiredIdentifierMissingException ex,
-            HttpServletRequest request) {
+        @ExceptionHandler(InsufficientStockException.class)
+        public ResponseEntity<ExceptionResponseDto> InsufficientStockException(
+                        InsufficientStockException ex,
+                        HttpServletRequest request) {
 
-        ExceptionResponseDto resp = new ExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI());
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.CONFLICT.value(),
+                                HttpStatus.CONFLICT.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(resp);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.CONFLICT)
+                                .body(resp);
+        }
 
-    @ExceptionHandler(UnauthorizedActionException.class)
-    public ResponseEntity<ExceptionResponseDto> UnauthorizedActionException(
-        UnauthorizedActionException ex,
-            HttpServletRequest request) {
+        @ExceptionHandler(RequiredIdentifierMissingException.class)
+        public ResponseEntity<ExceptionResponseDto> RequiredIdentifierMissingException(
+                        RequiredIdentifierMissingException ex,
+                        HttpServletRequest request) {
 
-        ExceptionResponseDto resp = new ExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.UNAUTHORIZED.value(),
-                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI());
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.BAD_REQUEST.value(),
+                                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
 
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(resp);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.BAD_REQUEST)
+                                .body(resp);
+        }
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ExceptionResponseDto> handleResourceNotFoundException(ResourceNotFoundException ex,
-            HttpServletRequest request) {
+        @ExceptionHandler(UnauthorizedActionException.class)
+        public ResponseEntity<ExceptionResponseDto> UnauthorizedActionException(
+                        UnauthorizedActionException ex,
+                        HttpServletRequest request) {
 
-        ExceptionResponseDto resp = new ExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.NOT_FOUND.value(),
-                HttpStatus.NOT_FOUND.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI());
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.UNAUTHORIZED.value(),
+                                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
 
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(resp);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.UNAUTHORIZED)
+                                .body(resp);
+        }
 
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ExceptionResponseDto> handleRuntimeException(RuntimeException ex,
-            HttpServletRequest request) {
+        @ExceptionHandler(ResourceNotFoundException.class)
+        public ResponseEntity<ExceptionResponseDto> handleResourceNotFoundException(ResourceNotFoundException ex,
+                        HttpServletRequest request) {
 
-        ExceptionResponseDto resp = new ExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI());
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.NOT_FOUND.value(),
+                                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
 
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(resp);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.NOT_FOUND)
+                                .body(resp);
+        }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ExceptionResponseDto> handleGenericException(Exception ex, HttpServletRequest request) {
+        @ExceptionHandler(RuntimeException.class)
+        public ResponseEntity<ExceptionResponseDto> handleRuntimeException(RuntimeException ex,
+                        HttpServletRequest request) {
 
-        ExceptionResponseDto resp = new ExceptionResponseDto(
-                LocalDateTime.now(),
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI());
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
 
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(resp);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body(resp);
+        }
+
+        @ExceptionHandler(Exception.class)
+        public ResponseEntity<ExceptionResponseDto> handleGenericException(Exception ex, HttpServletRequest request) {
+
+                ExceptionResponseDto resp = new ExceptionResponseDto(
+                                LocalDateTime.now(),
+                                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+                                ex.getMessage(),
+                                request.getRequestURI());
+
+                return ResponseEntity
+                                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body(resp);
+        }
 
 }

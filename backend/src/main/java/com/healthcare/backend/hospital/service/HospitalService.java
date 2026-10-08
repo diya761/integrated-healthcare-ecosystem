@@ -2,7 +2,6 @@ package com.healthcare.backend.hospital.service;
 
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.user.repository.UserRepository;
-import com.healthcare.backend.user.service.UserService;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,7 +31,6 @@ public class HospitalService {
 
     private final NewHospitalRequestRepository newHospitalRequestRepository;
     private final HospitalJoinService hospitalJoinService;
-    private final UserService userService;
     private final NotificationService notificationService;
     private final UserRepository userRepository;
     private HospitalRepository hospitalRepository;
@@ -40,13 +38,12 @@ public class HospitalService {
 
     public HospitalService(HospitalRepository hospitalRepository,
             RoleService roleService, UserRepository userRepository, NotificationService notificationService,
-            UserService userService, HospitalJoinService hospitalJoinService,
+            HospitalJoinService hospitalJoinService,
             NewHospitalRequestRepository newHospitalRequestRepository) {
         this.hospitalRepository = hospitalRepository;
         this.roleService = roleService;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
-        this.userService = userService;
         this.hospitalJoinService = hospitalJoinService;
         this.newHospitalRequestRepository = newHospitalRequestRepository;
     }

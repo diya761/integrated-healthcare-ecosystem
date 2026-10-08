@@ -11,6 +11,7 @@ function AdminStats() {
         isSuccess,
         isError,
         isLoading,
+        error,
     } = useFetchStatsQuery();
 
     if (isLoading) {
@@ -26,7 +27,7 @@ function AdminStats() {
     if (isError) {
         return (
             <div className="p-6 text-center text-red-500 bg-red-50 rounded-2xl border border-red-200 m-6">
-                Failed to load system statistics. Please try refreshing.
+                {error?.status ===403 ? "Access denied. Please contact your administrator if you believe this is a mistake." : "Failed to load hospital statistics. Please try refreshing."}
             </div>
         );
     }
