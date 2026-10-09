@@ -14,8 +14,10 @@ import ProtectedRoute from './components/auth/ProtectedRoute.jsx'
 import Layout from './pages/Layout.jsx'
 import ViewAllHospitals from './components/hospital/ViewAllHospitals.jsx'
 import PendingHospitalRequests from './components/hospital/PendingHospitalRequests.jsx'
-import HospitalRequests from './components/hospital/HospitalRequests.jsx'
+import NewHospitalRequests from './components/hospital/NewHospitalRequests.jsx'
 import HospitalJoinRequest from './components/hospital/HospitalJoinRequest.jsx'
+import NewStaffRequests from './components/hospital/NewStaffRequests.jsx'
+import ManageHospital from './pages/ManageHospital.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -36,8 +38,10 @@ const router = createBrowserRouter(
           <Route path='/dashboard' element={<Dashboard />} />
           <Route path='/hospital-requests' element={<PendingHospitalRequests />} />
           <Route path='/hospitals' element={<ViewAllHospitals />} />
-          <Route path='/all-hospital-requests' element={<HospitalRequests />} />
+          <Route path='/all-hospital-requests' element={<NewHospitalRequests />} />
           <Route path='/join-hospital' element={<HospitalJoinRequest />} />
+          <Route path='/staff-requests' element={<NewStaffRequests />} />
+          <Route path='/manage-hospital' element={<ManageHospital />} />
         </Route>
       </Route>
     </Route>

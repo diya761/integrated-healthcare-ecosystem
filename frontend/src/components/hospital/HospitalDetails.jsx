@@ -1,5 +1,5 @@
-import React from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { updateHospitalSchema } from '../../schemas/authSchema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSelector } from 'react-redux';
@@ -9,10 +9,10 @@ import InputBox from "../../components/ui/InputBox";
 import Button from '../ui/Button';
 
 function HospitalDetails({ details, inViewMode, setInViewMode, onClose }) {
-    const { 
-        register, 
-        handleSubmit, 
-        formState: { errors, isSubmitting } 
+    const {
+        register,
+        handleSubmit,
+        formState: { errors, isSubmitting }
     } = useForm({
         resolver: zodResolver(updateHospitalSchema),
         defaultValues: details || {
@@ -34,17 +34,28 @@ function HospitalDetails({ details, inViewMode, setInViewMode, onClose }) {
     const { user } = useSelector(state => state.auth);
     const isSuperAdmin = user?.hospitalRoles ? Object.values(user.hospitalRoles).includes("SUPER_ADMIN") : false;
 
-    const [updateByAdmin, { isLoading: adminLoading }] = useUpdateHospitalByAdminMutation();
+    const [updateByAdmin, { isLoading: adminLoading, isError, error }] = useUpdateHospitalByAdminMutation();
     const [updateHospital, { isLoading }] = useUpdateHospitalMutation();
 
     const onSubmit = async (data) => {
         try {
             if (isSuperAdmin) {
-                const response = await updateByAdmin(data).unwrap();
-                console.log(response);
+                const payload = {
+                    ...data,
+                    id: details.id,
+                }
+                const response = await updateByAdmin(payload).unwrap();
+
+                onClose(true);
+
             } else {
-                const response = await updateHospital(data).unwrap();
-                console.log(response);
+                const payload = {
+                    ...data,
+                    id: details.id,
+                }
+
+                const response = await updateHospital(payload).unwrap();
+                onClose(true);
             }
         } catch (error) {
             console.log(error);
@@ -66,12 +77,12 @@ function HospitalDetails({ details, inViewMode, setInViewMode, onClose }) {
 
                 <form onSubmit={handleSubmit(onSubmit)} className="p-6">
                     <div className="grid md:grid-cols-2 gap-x-3 mt-0">
-                        <InputBox label='Hospital Name' placeholder='Enter hospital name' readOnly={inViewMode} error={errors.hospitalName?.message} {...register("hospitalName")} />
+                        <InputBox label='Hospital Name' placeholder='Enter hospital name' readOnly={!isSuperAdmin || inViewMode} error={errors.hospitalName?.message} {...register("hospitalName")} />
                         <InputBox label='Registration Number' placeholder="Enter hospital's registration number" readOnly error={errors.registrationNo?.message} {...register("registrationNo")} />
                         <InputBox label='Hospital Contact' placeholder="Enter hospital's phone number" readOnly={isSuperAdmin || inViewMode} error={errors.hospitalPhone?.message} {...register("hospitalPhone")} />
                         <InputBox label='Hospital Email' placeholder="Enter hospital's email" type='email' readOnly={!isSuperAdmin || inViewMode} error={errors.hospitalEmail?.message} {...register("hospitalEmail")} />
                     </div>
-                        <InputBox label='Admin Email' placeholder="Enter admin's email" type='email' readOnly={!isSuperAdmin || inViewMode} error={errors.adminEmail?.message} {...register("adminEmail")} />
+                    <InputBox label='Admin Email' placeholder="Enter admin's email" type='email' readOnly error={errors.adminEmail?.message} {...register("adminEmail")} />
 
                     <p className='text-lg my-2 text-bg-primary font-semibold'>Address details:</p>
                     <div className='w-full border-t border-gray-300 pt-4'>
@@ -84,18 +95,20 @@ function HospitalDetails({ details, inViewMode, setInViewMode, onClose }) {
                             <InputBox label='Pin Code' placeholder="Enter pinCode name" readOnly={inViewMode || isSuperAdmin} error={errors.address?.pinCode?.message} {...register("address.pinCode")} />
                         </div>
 
-                        {!inViewMode ? (
+                        {!inViewMode && (
                             <Button type='submit' loading={isLoading || adminLoading} className="rounded-xl my-5">
                                 Submit Details
-                            </Button>
-                        ) : (
-                            <Button type='button' className="rounded-xl my-5" onClick={() => setInViewMode(false)}>
-                                Update Details
                             </Button>
                         )}
                     </div>
                 </form>
-
+                <div className='px-6 mb-6'>
+                {inViewMode && (
+                    <Button type='button' className="rounded-xl" onClick={() => setInViewMode(false)}>
+                        Update Details
+                    </Button>
+                )}
+</div>
             </div>
         </div>
     );

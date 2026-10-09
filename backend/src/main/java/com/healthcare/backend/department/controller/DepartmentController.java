@@ -7,7 +7,10 @@ import com.healthcare.backend.department.dto.CreateDepartmentRequestDto;
 import com.healthcare.backend.department.dto.DepartmentResponseDto;
 import com.healthcare.backend.department.service.DepartmentService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,26 +19,26 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.PathVariable;
 
-
-@RestController 
+@RestController
 @RequestMapping("/department")
 public class DepartmentController {
 
     private DepartmentService departmentService;
 
-    public DepartmentController(DepartmentService departmentService){
+    public DepartmentController(DepartmentService departmentService) {
         this.departmentService = departmentService;
     }
 
     @PostMapping("/create")
     @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId, 'CREATE_DEPARTMENT')")
-    public ResponseEntity<String> createDepartment(@RequestBody CreateDepartmentRequestDto request) {
-        
+    public ResponseEntity<Map<String, String>> createDepartment(@RequestBody CreateDepartmentRequestDto request) {
+
         String response = departmentService.createDepartment(request);
-        
-        return ResponseEntity.ok(response);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", response);
+
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/all")
@@ -46,7 +49,18 @@ public class DepartmentController {
 
         return ResponseEntity.ok(departments);
     }
-    
+
+    @GetMapping("/hospital")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<DepartmentResponseDto>> viewHospitalDepartments(@RequestParam String hospitalId) {
+
+        UUID id = UUID.fromString(hospitalId);
+
+        List<DepartmentResponseDto> departments = departmentService.viewHospitalDepartments(id);
+
+        return ResponseEntity.ok(departments);
+    }
+
     @GetMapping("/{name}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<DepartmentResponseDto> findDepartment(@RequestParam String name) {
@@ -56,14 +70,16 @@ public class DepartmentController {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/{name}")
-    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#deptName)")
-    public ResponseEntity<String> deactivateDepartment(@PathVariable String deptName){
+    @PatchMapping("/deactivate")
+    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#id)")
+    public ResponseEntity<Map<String, String>> deactivateDepartment(@RequestParam String id) {
 
-        departmentService.deactivateDepartment(deptName);
+        UUID deptId = UUID.fromString(id);
+        departmentService.deactivateDepartment(deptId);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", "Department Deactivated");
 
-        return ResponseEntity.ok(deptName + "Department deactivated.");
+        return ResponseEntity.ok(result);
     }
-    
-    
+
 }

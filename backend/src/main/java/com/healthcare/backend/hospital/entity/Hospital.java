@@ -40,7 +40,7 @@ public class Hospital {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false)
     private String name;
 
     @Column(nullable = false, updatable = false)
@@ -49,7 +49,7 @@ public class Hospital {
     @Column(nullable = false)
     private String phone;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false)
     private String email;
 
     @Embedded
@@ -59,7 +59,7 @@ public class Hospital {
     @Column(nullable = false)
     private HospitalStatus status;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private String adminEmail;
 
     @CreationTimestamp

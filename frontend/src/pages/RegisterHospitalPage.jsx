@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import HospitalRegisterCard from '../components/public/HospitalRegisterCard';
+import HospitalRegisterCard from '../components/ui/HospitalRegisterCard';
 import InputBox from '../components/ui/InputBox';
 import Button from '../components/ui/Button';
-import AuthCard from '../components/public/AuthCard';
+import AuthCard from '../components/ui/AuthCard';
 import { useForm } from 'react-hook-form'
 import { loginSchema } from '../schemas/authSchema'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -10,7 +10,7 @@ import RegisterUserPage from './RegisterUserPage';
 import { useLoginMutation, useLazyUserExistsQuery } from '../services/authApi';
 import { useRegisterHospitalMutation } from '../services/hospitalApi';
 import { Link } from 'react-router-dom';
-import PublicHeader from '../components/public/PublicHeader';
+import PublicHeader from '../components/ui/PublicHeader';
 
 function RegisterHospitalPage() {
     const [step, setStep] = useState(1);

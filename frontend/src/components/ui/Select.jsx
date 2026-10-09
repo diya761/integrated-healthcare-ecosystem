@@ -5,14 +5,17 @@ function Select({
   placeholder = "", 
   options = [], 
   error, 
-  disabled = false, 
+  disabled = false,
+  emptyOption = false,
+  emptyLabel = "None", 
+  required = false,
   ...props 
 }) {
   return (
     <div className="mb-5 w-full">
       {label && (
         <label className="mb-1.5 block text-md font-semibold text-[#174d49]">
-          {label}
+          {label} {required && <span className="text-red-700">*</span>}
         </label>
       )}
       
@@ -36,6 +39,12 @@ function Select({
           </option>
         )}
 
+        {emptyOption && (
+          <option value="" disabled hidden>
+            {emptyLabel}
+          </option>
+        )}
+
         {options.map((option) => {
           const isObject = typeof option === "object" && option !== null;
           const value = isObject ? option.value : option;
@@ -43,7 +52,7 @@ function Select({
 
           return (
             <option key={value} value={value}>
-              {labelText}
+              {labelText} 
             </option>
           );
         })}

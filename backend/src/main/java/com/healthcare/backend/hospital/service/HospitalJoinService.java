@@ -4,6 +4,9 @@ import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
 
 import com.healthcare.backend.user.repository.UserRepository;
+
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -68,18 +71,11 @@ public class HospitalJoinService {
     }
 
     @Auditable(action = "HOSPITAL_JOIN_REQUEST_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
-    public UUID joinHospitalRequest(HospitalJoinDto request, UUID userId) {
+    public UUID joinHospitalRequest(HospitalJoinDto request) {
+        UUID currentUserId = request.getUserId();
 
-        Users currentUser = userService.fetchCurrentUser();
-        if (currentUser == null) {
-            throw new ResourceNotFoundException("No authenticated user found.");
-        }
-
-        UUID currentUserId = currentUser.getId();
-
-        if(userId != null){
-            currentUserId = userId;
-        }
+        Users currentUser = userRepository.findById(currentUserId).orElseThrow(
+                () -> new ResourceNotFoundException("User not found"));
 
         if (request.getHospitalId() == null) {
             throw new IllegalArgumentException("Target hospital context is required.");
@@ -148,7 +144,7 @@ public class HospitalJoinService {
                     "User: " + joinRequest.getUser().getEmail() + " requested to join your hospital as "
                             + joinRequest.getRequestedRoleName());
             notificationService.createNotification(notifcation);
-            
+
         } else if (admin != null) {
             CreateNotifcationDto notifcation = new CreateNotifcationDto(
                     admin.getId(),
@@ -293,6 +289,11 @@ public class HospitalJoinService {
                     request.getHospital().getName(),
                     request.getRequestedRoleName(),
                     request.getUser().getEmail(),
+                    userService.viewProfile(request.getUser().getId()).getFirstName() + " "
+                            + userService.viewProfile(request.getUser().getId()).getLastName(),
+                    userService.viewProfile(request.getUser().getId()).getPhone(),
+                    Period.between(userService.viewProfile(request.getUser().getId()).getDateOfBirth(), LocalDate.now())
+                            .getYears(),
                     (request.getDepartment() != null ? request.getDepartment().getName() : null),
                     request.getConsulationFee(),
                     (request.getLab() != null ? request.getLab().getName() : null),
@@ -319,6 +320,11 @@ public class HospitalJoinService {
                 request.getHospital().getName(),
                 request.getRequestedRoleName(),
                 request.getUser().getEmail(),
+                userService.viewProfile(request.getUser().getId()).getFirstName() + " "
+                        + userService.viewProfile(request.getUser().getId()).getLastName(),
+                userService.viewProfile(request.getUser().getId()).getPhone(),
+                Period.between(userService.viewProfile(request.getUser().getId()).getDateOfBirth(), LocalDate.now())
+                        .getYears(),
                 (request.getDepartment() != null ? request.getDepartment().getName() : null),
                 request.getConsulationFee(),
                 (request.getLab() != null ? request.getLab().getName() : null),

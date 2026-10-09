@@ -1,5 +1,5 @@
 import React from "react";
-import AuthCard from "../components/public/AuthCard";
+import AuthCard from "../components/ui/AuthCard";
 import InputBox from "../components/ui/InputBox";
 import Button from "../components/ui/Button";
 import { useForm } from "react-hook-form";
@@ -14,7 +14,7 @@ import {
 import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { setCredentials } from "../store/features/authSlice";
-import PublicHeader from "../components/public/PublicHeader";
+import PublicHeader from "../components/ui/PublicHeader";
 
 function LoginPage() {
     const dispatch = useDispatch();
@@ -28,7 +28,7 @@ function LoginPage() {
         resolver: zodResolver(loginSchema),
     });
 
-    const [login, { isLoading }] = useLoginMutation();
+    const [login, { isSuccess: loginSuccess, isLoading, isError: loginError, error }] = useLoginMutation();
     const [getMe] = useLazyGetMeQuery();
 
     const onSubmit = async (data) => {
@@ -36,7 +36,7 @@ function LoginPage() {
             await login(data).unwrap();
 
             await getMe().unwrap();
-            
+
             navigate("/dashboard");
         } catch (error) {
             console.error(error);
@@ -52,7 +52,7 @@ function LoginPage() {
             {/* Auth card */}
             <div className="mx-auto max-w-5xl pb-30">
                 <AuthCard
-                description={`Sign in to your MediConnect account and continue your
+                    description={`Sign in to your MediConnect account and continue your
               healthcare journey.`}
                 >
                     <form
@@ -124,6 +124,11 @@ function LoginPage() {
                             Login
                         </Button>
 
+                        {loginError &&
+                            <div className='mb-5 text-text-error text-md text-center'>
+                                <h1>Login attempt failed. Please ensure correct credentials.</h1>
+                            </div>
+                        }
                         <div className="my-6 text-center">
                             <Link to="/register">
                                 <p className="cursor-pointer text-md text-[#013d2f] font-medium                 

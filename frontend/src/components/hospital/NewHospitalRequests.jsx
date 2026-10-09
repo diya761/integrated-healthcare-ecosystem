@@ -7,7 +7,7 @@ import { FaArrowCircleRight } from 'react-icons/fa';
 import HospitalRequestDetails from './HospitalRequestDetails';
 import ResponseHandler from '../auth/ResponseHandler';
 
-function HospitalRequests() {
+function NewHospitalRequests() {
     const { data: requests, isSuccess, isError, isLoading, error } = useGetAllHospitalRequestsQuery();
 
     const [selectedRequest, setSelectedRequest] = useState(null);
@@ -170,4 +170,4 @@ function HospitalRequests() {
     );
 }
 
-export default HospitalRequests;
+export default NewHospitalRequests;

@@ -6,8 +6,8 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import com.healthcare.backend.auth.dto.RegisterRequestDto;
 import com.healthcare.backend.common.entity.Address;
+import com.healthcare.backend.hospital.dto.HospitalAdminDetailsDto;
 import com.healthcare.backend.hospital.enums.AddHospitalRequestStatus;
 
 import jakarta.persistence.Column;
@@ -52,7 +52,7 @@ public class NewHospitalRequest {
 
     @Column(nullable = true)
     @Embedded 
-    private RegisterRequestDto adminDetails;
+    private HospitalAdminDetailsDto adminDetails;
 
     @Embedded
     private Address address;

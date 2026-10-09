@@ -33,7 +33,7 @@ public class Department {
     private boolean active = true;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "dept_id", nullable = false)
+    @JoinColumn(name = "hospital_id", nullable = false)
     private Hospital hospital;
 
 }

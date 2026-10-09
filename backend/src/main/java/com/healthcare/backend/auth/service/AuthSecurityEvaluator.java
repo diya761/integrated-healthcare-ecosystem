@@ -124,10 +124,12 @@ public class AuthSecurityEvaluator {
     }
 
     // check if current user can approve hospital join requests
-    public boolean canAdminApproveRequest(UUID requestId) {
+    public boolean canAdminApproveRequest(String requestId) {
+
+        UUID id = UUID.fromString(requestId);
 
         // Fetch request entry
-        HospitalJoinRequest joinRequest = hospitalJoinRequestRepository.findById(requestId)
+        HospitalJoinRequest joinRequest = hospitalJoinRequestRepository.findById(id)
                 .orElse(null);
         if (joinRequest == null || joinRequest.getHospital() == null) {
             return false;
@@ -139,9 +141,11 @@ public class AuthSecurityEvaluator {
         return hasHospitalPermission(targetHospitalId, "APPROVE_HOSPITAL_JOIN_REQUEST");
     }
 
-    public boolean canDeactivateDept(String deptName) {
+    public boolean canDeactivateDept(String deptId) {
 
-        Department department = departmentRepository.findByNameAndActiveTrue(deptName)
+        UUID id = UUID.fromString(deptId);
+
+        Department department = departmentRepository.findByIdAndActiveTrue(id)
                 .orElse(null);
         if (department == null || department.getHospital() == null) {
             return false;

@@ -1,5 +1,5 @@
 import React from 'react'
-import AuthCard from './AuthCard'
+import AuthCard from '../ui/AuthCard'
 
 import InputBox from '../ui/InputBox';
 import { useForm } from 'react-hook-form';

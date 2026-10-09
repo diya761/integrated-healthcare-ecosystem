@@ -5,6 +5,7 @@ function InputBox({
   placeholder = "",
   type = "text",
   error,
+  required = false,
   readOnly = false,
   ...props
 }) {
@@ -14,7 +15,7 @@ function InputBox({
   return (
     <div className="mb-5 w-full">
       <label className="mb-1.5 block text-md font-semibold text-[#174d49]">
-        {label}
+        {label} {required && <span className="text-red-700">*</span>}
       </label>
 
       <input

@@ -1,6 +1,18 @@
 package com.healthcare.backend.hospital.controller;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.hospital.dto.HospitalJoinDto;
@@ -8,17 +20,6 @@ import com.healthcare.backend.hospital.dto.HospitalJoinRequestViewDto;
 import com.healthcare.backend.hospital.dto.HospitalJoinResponseDto;
 import com.healthcare.backend.hospital.enums.HospitalJoinRequestStatus;
 import com.healthcare.backend.hospital.service.HospitalJoinService;
-
-import java.util.List;
-import java.util.UUID;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/join-hospital")
@@ -33,42 +34,47 @@ public class HospitalJoinController {
     @PostMapping("/request")
     // Any authenticated system user can submit a join request to any hospital
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<String> joinHospitalRequest(@RequestBody HospitalJoinDto request) {
+    public ResponseEntity<Map<String, String>> joinHospitalRequest(@RequestBody HospitalJoinDto request) {
 
-        hospitalJoinService.joinHospitalRequest(request, null);
+        hospitalJoinService.joinHospitalRequest(request);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", "Hospital Join request sent to the Admin");
 
-        return ResponseEntity.ok("Hospital Join request sent to the Admin");
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/view-requests")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.hasHospitalPermission(#hospitalId, 'VIEW_JOIN_REQUESTS')")
     public ResponseEntity<List<HospitalJoinRequestViewDto>> viewRequests(
             @RequestParam(required = false) HospitalJoinRequestStatus status,
-            @RequestParam(required = false) UUID hospitalId
-        ) {
+            @RequestParam UUID hospitalId) {
 
         List<HospitalJoinRequestViewDto> response = hospitalJoinService.viewRequests(status, hospitalId);
 
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/approve/{requestId}")
+    @PatchMapping("/approve")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
     public ResponseEntity<HospitalJoinResponseDto> joinHospitalApproved(
-            @PathVariable UUID requestId) {
+            @RequestParam String requestId) {
 
-        HospitalJoinResponseDto response = hospitalJoinService.joinHospital(requestId);
+        UUID id = UUID.fromString(requestId);
+        HospitalJoinResponseDto response = hospitalJoinService.joinHospital(id);
 
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/reject/{requestId}")
+    @PatchMapping("/reject")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
-    public ResponseEntity<String> joinHospitalReject(
-            @PathVariable UUID requestId) {
+    public ResponseEntity<Map<String, String>> joinHospitalReject(
+            @RequestParam String requestId) {
 
-        String response = hospitalJoinService.rejectJoinRequest(requestId);
+        UUID id = UUID.fromString(requestId);
+        String response = hospitalJoinService.rejectJoinRequest(id);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", response);
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(result);
     }
 }

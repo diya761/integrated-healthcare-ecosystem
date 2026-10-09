@@ -16,4 +16,5 @@ public class DepartmentResponseDto {
     private UUID deptId;
     private String deptName;
     private String hospitalName;
+    private boolean active;
 }

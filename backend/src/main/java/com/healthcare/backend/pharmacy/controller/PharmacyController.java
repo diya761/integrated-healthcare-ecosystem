@@ -50,7 +50,7 @@ public class PharmacyController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/hospital/view-all")
+    @GetMapping("/hospital")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<PharmacyResponseDto>> viewAllHospitalsPharmacy(
             @RequestParam UUID hospitalId) {

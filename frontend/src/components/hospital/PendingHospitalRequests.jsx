@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { FaArrowCircleRight } from 'react-icons/fa';
 import { ImCross } from "react-icons/im";
 import ResponseHandler from '../auth/ResponseHandler';
+import Loader from '../ui/Loader';
 
 function PendingHospitalRequests({ dashboardView = false }) {
     const { data: requests, isSuccess, isError, isLoading, error } = useGetPendingRequestsQuery();
@@ -40,13 +41,13 @@ function PendingHospitalRequests({ dashboardView = false }) {
     if (isApprovalError) {
         dashboardError = (approvalError.status === 403)
             ? "Action not allowed. Please contact your administrator if you believe this is a mistake."
-            : "Something went wrong. Please try again later.";
+            : (approvalError?.data?.message || "Something went wrong. Please try again later.");
     }
 
     if (isRejectionError) {
         dashboardError = (rejectionError.status === 403)
             ? "Action not allowed. Please contact your administrator if you believe this is a mistake."
-            : "Something went wrong. Please try again later.";
+            : (rejectionError?.data?.message || "Something went wrong. Please try again later.");
             console.log(error)
     }
 
@@ -78,7 +79,9 @@ function PendingHospitalRequests({ dashboardView = false }) {
                         </button>
                     </div>
                 )}
-
+                {
+                    (approvalLoading || rejectionLoading) && <Loader loaderMsg='Applying action...' />
+                }
 
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-5">
 

@@ -1,6 +1,5 @@
 package com.healthcare.backend.hospital.dto;
 
-import com.healthcare.backend.auth.dto.RegisterRequestDto;
 import com.healthcare.backend.common.entity.Address;
 
 import jakarta.validation.constraints.Email;
@@ -37,5 +36,5 @@ public class CreateHospitalDto {
 
     private String adminEmail;
 
-    private RegisterRequestDto userDetails;
+    private HospitalAdminDetailsDto userDetails;
 }

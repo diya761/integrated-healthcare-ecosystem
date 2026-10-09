@@ -103,12 +103,45 @@ export const hospitalApi = baseApi.injectEndpoints({
 
         }),
 
-        joinHospitalRequest: builder.mutation({
+        joinHospitalStaffRequest: builder.mutation({
             query: (data) => ({
                 url: "/join-hospital/request",
                 method: "POST",
                 body: data
             }),
+            invalidatesTags: ["HospitalStaffRequests"]
+        }),
+
+        getHospitalRoles: builder.query({
+            query: (hospitalId) => ({
+                url: `/hospital/get-roles?hospitalId=${hospitalId}`,
+                method: "GET"
+            }),
+            providesTags: ["Hospital"],
+        }),
+
+        getHospitalDepartments: builder.query({
+            query: (hospitalId) => ({
+                url: `/department/hospital?hospitalId=${hospitalId}`,
+                method: "GET"
+            }),
+            providesTags: ["Hospital", "Department"],
+        }),
+
+        getHospitalLabs: builder.query({
+            query: (hospitalId) => ({
+                url: `/laboratory/hospital?hospitalId=${hospitalId}`,
+                method: "GET"
+            }),
+            providesTags: ["Hospital", "Lab"],
+        }),
+
+        getHospitalPharmacies: builder.query({
+            query: (hospitalId) => ({
+                url: `/pharmacy/hospital?hospitalId=${hospitalId}`,
+                method: "GET"
+            }),
+            providesTags: ["Hospital", "Pharmacy"],
         })
     })
 });
@@ -125,5 +158,9 @@ export const {
     useDeactivateHospitalMutation,
     useUpdateHospitalByAdminMutation,
     useUpdateHospitalMutation,
-    useJoinHospitalRequestMutation
+    useGetHospitalRolesQuery,
+    useJoinHospitalStaffRequestMutation,
+    useGetHospitalDepartmentsQuery,
+    useGetHospitalLabsQuery,
+    useGetHospitalPharmaciesQuery
 } = hospitalApi;

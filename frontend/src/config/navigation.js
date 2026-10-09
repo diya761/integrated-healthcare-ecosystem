@@ -1,7 +1,8 @@
 import { IoDocumentsOutline, IoDocuments, IoHomeOutline, IoHomeSharp } from "react-icons/io5";
-import { HiOutlineDocumentText, HiDocumentText } from "react-icons/hi2";
-import { FaHospital, FaRegHospital } from "react-icons/fa";
+import { HiOutlineDocumentText, HiDocumentText, HiOutlineClipboardDocumentList, HiClipboardDocumentList } from "react-icons/hi2";
+import { FaHospital, FaRegHospital, FaRegAddressBook, FaAddressBook } from "react-icons/fa";
 import {  } from "react-icons/io5";
+import { MdMedicalInformation, MdOutlineMedicalInformation } from "react-icons/md";
 
 export const SidebarItems = [
     {
@@ -36,9 +37,23 @@ export const SidebarItems = [
     },
     {
         label: "Join a Hospital",
-        icon: FaRegHospital,
-        iconActive: FaHospital,
+        icon: MdOutlineMedicalInformation,
+        iconActive: MdMedicalInformation,
         path: "/join-hospital",
         permission: null
+    },
+    {
+        label: "New Staff Requests",
+        icon: FaRegAddressBook,
+        iconActive: FaAddressBook,
+        path: "/staff-requests",
+        permission: "VIEW_JOIN_REQUESTS"
+    },
+     {
+        label: "Manage Hospital",
+        icon: HiOutlineClipboardDocumentList,
+        iconActive: HiClipboardDocumentList,
+        path: "/manage-hospital",
+        permission: "VIEW_JOIN_REQUESTS"
     },
 ]

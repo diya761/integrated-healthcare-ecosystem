@@ -105,22 +105,27 @@ public class HospitalController {
 
     @PutMapping("/update")
     @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.id, 'UPDATE_HOSPITAL_DETAILS')")
-    public ResponseEntity<String> updateHospital(@RequestBody UpdateHospitalDto request) {
+    public ResponseEntity<Map<String, String>> updateHospital(@RequestBody UpdateHospitalDto request) {
 
         hospitalService.updateHospital(request.getId(), request);
 
-        return ResponseEntity.ok("Successfully Updated hospital with id: " + request.getId());
-    }
+        Map<String, String> result = new HashMap<>();
+        result.put("message", "Successfully Updated hospital with id: " + request.getId());
 
+        return ResponseEntity.ok(result);
+    }
 
     @PutMapping("/update/admin")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    public ResponseEntity<String> updateHospital(
+    public ResponseEntity<Map<String, String>> updateHospital(
             @RequestBody SuperAdminUpdateHospitalDto request) {
 
         hospitalService.updateHospitalBySuperAdmin(request.getId(), request);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", "Successfully Updated hospital with id: " + request.getId());
 
-        return ResponseEntity.ok("Successfully Updated hospital with id: " + request.getId());
+        return ResponseEntity.ok(result);
+
     }
 
     @PatchMapping("deactivate")
@@ -138,7 +143,7 @@ public class HospitalController {
 
     @GetMapping("/fetch-stats")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    public ResponseEntity<FetchStats> fetchStatsforSuperAdmin(){
+    public ResponseEntity<FetchStats> fetchStatsforSuperAdmin() {
 
         FetchStats response = hospitalService.fetchStatsforSuperAdmin();
 
@@ -148,7 +153,7 @@ public class HospitalController {
     @GetMapping("/view-pending-requests")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<List<NewHospitalRequest>> getPendingRequests() {
-        
+
         List<NewHospitalRequest> response = hospitalService.getPendingRequests();
 
         return ResponseEntity.ok(response);
@@ -157,10 +162,20 @@ public class HospitalController {
     @GetMapping("/view-all-requests")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<List<NewHospitalRequest>> getAllRequests() {
-        
+
         List<NewHospitalRequest> response = hospitalService.getAllRequests();
 
         return ResponseEntity.ok(response);
     }
-    
+
+    @GetMapping("/get-roles")
+    public ResponseEntity<List<String>> getHospitalRoles(@RequestParam String hospitalId) {
+
+        UUID id = UUID.fromString(hospitalId);
+
+        List<String> response = hospitalService.getHospitalRoles(id);
+
+        return ResponseEntity.ok(response);
+    }
+
 }

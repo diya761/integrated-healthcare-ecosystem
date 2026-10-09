@@ -11,7 +11,7 @@ function ResponseHandler({error, isLoading, loaderMsg = "Loading...", children})
 
     if (error) {
         console.log(error);
-        return <GeneralError />
+        return <GeneralError error={error} />
     }
 
     return children;

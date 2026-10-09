@@ -118,8 +118,9 @@ public class HospitalService {
         HospitalJoinDto joinRequest = new HospitalJoinDto();
         joinRequest.setHospitalId(saved.getId());
         joinRequest.setRoleName("ROLE_HOSPITAL_ADMIN");
+        joinRequest.setUserId(adminId);
 
-        UUID joinRequestId = hospitalJoinService.joinHospitalRequest(joinRequest, adminId);
+        UUID joinRequestId = hospitalJoinService.joinHospitalRequest(joinRequest);
         hospitalJoinService.joinHospital(joinRequestId);
 
         request.setStatus(AddHospitalRequestStatus.APPROVED);
@@ -207,6 +208,7 @@ public class HospitalService {
                 .findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("No hospital exists with id: " + hospitalId));
 
+                
         if (hospital.getPhone() != null) {
             existing.setPhone(hospital.getPhone());
         }
@@ -233,7 +235,7 @@ public class HospitalService {
         if (hospital.getStatus() != null) {
             existing.setStatus(hospital.getStatus());
         }
-
+        
         hospitalRepository.save(existing);
     }
 
@@ -283,5 +285,15 @@ public class HospitalService {
     public List<NewHospitalRequest> getAllRequests() {
 
         return newHospitalRequestRepository.findAll();
+    }
+
+
+    public List<String> getHospitalRoles(UUID hospitalId){
+
+        Hospital hospital = hospitalRepository.findById(hospitalId).orElseThrow(
+            () -> new ResourceNotFoundException("Hospital not found")
+        );
+
+        return hospital.getRoles().stream().map(role -> role.getName()).toList();
     }
 }

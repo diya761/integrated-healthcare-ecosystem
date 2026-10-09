@@ -1,5 +1,5 @@
 import React from 'react'
-import AuthCard from '../components/public/AuthCard';
+import AuthCard from '../components/ui/AuthCard';
 import InputBox from '../components/ui/InputBox';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,7 +9,7 @@ import { useLazyGetMeQuery, useLoginMutation, useRegisterUserMutation } from '..
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../store/features/authSlice'
-import PublicHeader from '../components/public/PublicHeader';
+import PublicHeader from '../components/ui/PublicHeader';
 
 function RegisterUserPage({ registeringHospital = false, onSuccess, UserDetails, adminEmail, children }) {
     const navigate = useNavigate();

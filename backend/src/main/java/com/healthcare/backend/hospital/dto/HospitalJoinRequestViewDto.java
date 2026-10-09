@@ -21,6 +21,9 @@ public class HospitalJoinRequestViewDto {
     private String hospitalName;
     private String roleName;
     private String userEmail;
+    private String userName;
+    private String userPhone;
+    private long age;
     private String deptName;
     private BigDecimal consultationFee;
     private String labName;

@@ -46,6 +46,16 @@ public class LaboratoryController {
 
         return ResponseEntity.ok(Laboratorys);
     }
+
+    @GetMapping("/hospital")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<String>> viewHospitalLabs(@RequestParam String hospitalId) {
+
+        UUID id = UUID.fromString(hospitalId);
+        List<String> Laboratorys = laboratoryService.viewHospitalLabs(id);
+
+        return ResponseEntity.ok(Laboratorys);
+    }
     
     @GetMapping("/get/{name}")
     @PreAuthorize("isAuthenticated()")
