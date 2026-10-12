@@ -6,6 +6,7 @@ import com.healthcare.backend.leave.entity.Leave;
 import com.healthcare.backend.leave.repository.LeaveRepository;
 import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 import com.healthcare.backend.notification.service.NotificationService;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.appointment.enums.AppointmentStatus;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
 import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.DuplicateResourceException;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.hospital.entity.Hospital;
@@ -68,29 +70,34 @@ public class AppointmentService {
         }
 
         @Auditable(action = "APPOINTMENT_BOOKED", entityType = "DOCTOR", entityId = "#request.doctorId")
-        public String bookAppoitment(BookAppointmentDto request) {
+        public String bookAppointment(BookAppointmentDto request) {
 
                 Hospital hospital = hospitalRepository
                                 .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such active hospital exists."));
 
+                Role roleDoctor = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_DOCTOR", hospital)
+                                .orElseThrow(() -> new ResourceNotFoundException("Doctor Role not found."));
+
+                Users doctorUser = userRepository.findById(request.getDoctorId())
+                                .orElseThrow(() -> new ResourceNotFoundException("Doctor User not found."));
+
                 HospitalUsersIdentity doctor = hospitalJoinRepository
-                                .findById(request.getDoctorId())
+                                .findByUserAndHospitalAndRole(doctorUser, hospital, roleDoctor)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such doctor exists."));
 
                 Users patient = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
-                                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+                                .orElseThrow(() -> new ResourceNotFoundException("Patient User not found."));
 
                 Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
-                                .orElseThrow(() -> new ResourceNotFoundException("Role not found."));
+                                .orElseThrow(() -> new ResourceNotFoundException("Patient Role not found."));
 
                 HospitalUsersIdentity patientHospitalIdentity = hospitalJoinRepository
                                 .findByUserAndHospitalAndRole(patient, hospital, role)
                                 .orElse(null);
 
-                Department department = departmentRepository.findByNameAndActiveTrue(request.getDepartmentName())
-                                    .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
-
+                Department department = departmentRepository.findByIdAndActiveTrue(request.getDepartmentId())
+                                .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
 
                 // if user is not yet a patient in hospital, then making it
                 if (patientHospitalIdentity == null) {
@@ -103,6 +110,11 @@ public class AppointmentService {
                         patientHospitalIdentity = hospitalJoinRepository.save(newIdentity);
                 }
 
+                List<Appointment> existing = appointmentRepository.findByHospitalAndDoctorAndDepartmentAndPatientAndAppointmentDate(hospital, doctor, department, patientHospitalIdentity, request.getAppointmentDate());
+                
+                if(!existing.isEmpty()){
+                        throw new DuplicateResourceException("An appointment is already scheduled for this patient, date, and department.");
+                }
                 List<Leave> leaves = leaveRepository.findByTakenBy(doctor);
 
                 for (Leave leave : leaves) {
@@ -253,7 +265,8 @@ public class AppointmentService {
                 if (request.getHospitalId() != null) {
                         Hospital hospital = hospitalRepository
                                         .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
-                                        .orElseThrow(() -> new ResourceNotFoundException("No such active hospital exists."));
+                                        .orElseThrow(() -> new ResourceNotFoundException(
+                                                        "No such active hospital exists."));
 
                         appointment.setHospital(hospital);
                 }
@@ -264,8 +277,10 @@ public class AppointmentService {
                         appointment.setDoctor(doctor);
                 }
                 if (request.getDepartmentName() != null) {
-                        Department department = departmentRepository.findByNameAndActiveTrue(request.getDepartmentName())
-                                    .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
+                        Department department = departmentRepository
+                                        .findByNameAndActiveTrue(request.getDepartmentName())
+                                        .orElseThrow(() -> new ResourceNotFoundException(
+                                                        "No such active department exists."));
                         appointment.setDepartment(department);
                 }
                 if (request.getTimeSlot() != null)
@@ -279,7 +294,8 @@ public class AppointmentService {
                 CreateNotifcationDto notification = new CreateNotifcationDto(
                                 appointment.getPatient().getUser().getId(),
                                 "APPOINTMENT_RESCHEDULED",
-                                "Appointment with token:" + appointment.getTokenNo() + " rescheduled. Details: \nDoctor:"
+                                "Appointment with token:" + appointment.getTokenNo()
+                                                + " rescheduled. Details: \nDoctor:"
                                                 + appointment.getDoctor().getUser().getEmail() + "\nDepartment:"
                                                 + appointment.getDepartment().getName()
                                                 + " at" + appointment.getHospital().getName() + "hospital \nDate:"
@@ -319,7 +335,7 @@ public class AppointmentService {
                 invoice.setHospitalId(appointment.getHospital().getId());
                 invoice.setPatientId(appointment.getPatient().getId());
                 invoice.setInvoiceTotal(appointment.getDoctor().getDepartmentConsultationFee()
-                                                .get(appointment.getDepartment()));
+                                .get(appointment.getDepartment()));
 
                 CreateInvoiceItemDto invoiceItem = new CreateInvoiceItemDto();
                 invoiceItem.setInvoiceType(InvoiceType.CONSULTATION_FEE);
@@ -335,5 +351,4 @@ public class AppointmentService {
 
                 return "Appointment status: IN_PROGRESS";
         }
-
 }

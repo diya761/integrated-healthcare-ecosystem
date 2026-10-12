@@ -3,6 +3,7 @@ package com.healthcare.backend.hospital.service;
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
 
+import com.healthcare.backend.user.repository.UserProfileRepository;
 import com.healthcare.backend.user.repository.UserRepository;
 
 import java.time.LocalDate;
@@ -14,6 +15,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.exception.DuplicateResourceException;
+import com.healthcare.backend.common.exception.RequiredIdentifierMissingException;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.common.exception.UnauthorizedActionException;
 import com.healthcare.backend.department.entity.Department;
@@ -35,12 +38,14 @@ import com.healthcare.backend.notification.dto.CreateNotifcationDto;
 import com.healthcare.backend.pharmacy.entity.Pharmacy;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
+import com.healthcare.backend.user.entity.UserProfile;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.service.UserService;
 
 @Service
 public class HospitalJoinService {
 
+    private final UserProfileRepository userProfileRepository;
     private final NotificationService notificationService;
     private final UserRepository userRepository;
     private final PharmacyRepository pharmacyRepository;
@@ -57,7 +62,7 @@ public class HospitalJoinService {
             LaboratoryRepository laboratoryRepository, UserService userService,
             RoleRepository roleRepository, HospitalJoinRequestRepository hospitalJoinRequestRepository,
             PharmacyRepository pharmacyRepository, UserRepository userRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService, UserProfileRepository userProfileRepository) {
         this.hospitalJoinRepository = hospitalJoinRepository;
         this.hospitalRepository = hospitalRepository;
         this.departmentRepository = departmentRepository;
@@ -68,6 +73,7 @@ public class HospitalJoinService {
         this.pharmacyRepository = pharmacyRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.userProfileRepository = userProfileRepository;
     }
 
     @Auditable(action = "HOSPITAL_JOIN_REQUEST_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
@@ -106,6 +112,7 @@ public class HospitalJoinService {
         joinRequest.setHospital(hospital);
         joinRequest.setUser(currentUser);
         joinRequest.setRequestedRoleName(request.getRoleName());
+        joinRequest.setMetadata(request.getMetadata());
 
         if (request.getDepartmentName() != null && !request.getDepartmentName().isBlank()) {
             Department department = departmentRepository.findByNameAndHospital(request.getDepartmentName(), hospital)
@@ -197,19 +204,64 @@ public class HospitalJoinService {
                         "The requested role '" + pendingRequest.getRequestedRoleName()
                                 + "' is not configured for this hospital."));
 
-        HospitalUsersIdentity identity = new HospitalUsersIdentity();
-        identity.setHospital(hospital);
-        identity.setUser(pendingRequest.getUser());
-        identity.setRole(role);
-        if (pendingRequest.getDepartment() != null)
-            identity.getDepartmentConsultationFee().put(pendingRequest.getDepartment(),
-                    pendingRequest.getConsulationFee());
-        if (pendingRequest.getLab() != null)
-            identity.getLabs().add((pendingRequest.getLab()));
-        if (pendingRequest.getPharmacy() != null)
-            identity.getPharmacies().add((pendingRequest.getPharmacy()));
+        HospitalUsersIdentity savedIdentity;
 
-        HospitalUsersIdentity savedIdentity = hospitalJoinRepository.save(identity);
+        HospitalUsersIdentity existing = hospitalJoinRepository
+                .findByUserAndHospitalAndRole(pendingRequest.getUser(), hospital, role).orElse(null);
+
+        if (existing != null) {
+            System.out.println(role.getName());
+
+            if (role.getName().equals("ROLE_DOCTOR")) {
+
+                if (pendingRequest.getDepartment() != null && pendingRequest.getConsulationFee() != null) {
+                    existing.getDepartmentConsultationFee().put(pendingRequest.getDepartment(),
+                            pendingRequest.getConsulationFee());
+                } else {
+                    throw new RequiredIdentifierMissingException(
+                            "Department and Consultation Fee can't be null for doctor.");
+                }
+
+                UserProfile profile = userProfileRepository.findByUser(pendingRequest.getUser()).orElse(null);
+
+                if (profile != null) {
+                    profile.setMetadata(pendingRequest.getMetadata());
+                }
+                userProfileRepository.save(profile);
+
+            } else if (role.getName().equals("ROLE_PHARMACY_MANAGER") || role.getName().equals("ROLE_PHARMACY_STAFF")) {
+                if (pendingRequest.getPharmacy() != null) {
+                    existing.getPharmacies().add(pendingRequest.getPharmacy());
+                } else {
+                    throw new RequiredIdentifierMissingException("Pharmacy can't be null.");
+                }
+            } else if (role.getName().equals("ROLE_LAB_STAFF")) {
+                if (pendingRequest.getLab() != null) {
+                    existing.getLabs().add(pendingRequest.getLab());
+                } else {
+                    throw new RequiredIdentifierMissingException("Laboratory can't be null for Lab Staff.");
+                }
+            } else {
+                throw new DuplicateResourceException("You already have this role in this hospital");
+            }
+            savedIdentity = hospitalJoinRepository.save(existing);
+
+        } else {
+            HospitalUsersIdentity identity = new HospitalUsersIdentity();
+            identity.setHospital(hospital);
+            identity.setUser(pendingRequest.getUser());
+            identity.setRole(role);
+            if (pendingRequest.getDepartment() != null && pendingRequest.getConsulationFee() != null) {
+                identity.getDepartmentConsultationFee().put(pendingRequest.getDepartment(),
+                        pendingRequest.getConsulationFee());
+            }
+            if (pendingRequest.getLab() != null)
+                identity.getLabs().add((pendingRequest.getLab()));
+            if (pendingRequest.getPharmacy() != null)
+                identity.getPharmacies().add((pendingRequest.getPharmacy()));
+
+            savedIdentity = hospitalJoinRepository.save(identity);
+        }
 
         pendingRequest.setStatus(HospitalJoinRequestStatus.APPROVED);
         hospitalJoinRequestRepository.save(pendingRequest);
@@ -299,6 +351,7 @@ public class HospitalJoinService {
                     (request.getLab() != null ? request.getLab().getName() : null),
                     (request.getPharmacy() != null ? request.getPharmacy().getName() : null),
                     request.getStatus(),
+                    request.getMetadata(),
                     request.getCreatedAt())).toList();
         }
 
@@ -330,6 +383,7 @@ public class HospitalJoinService {
                 (request.getLab() != null ? request.getLab().getName() : null),
                 (request.getPharmacy() != null ? request.getPharmacy().getName() : null),
                 request.getStatus(),
+                request.getMetadata(),
                 request.getCreatedAt())).toList();
     }
 

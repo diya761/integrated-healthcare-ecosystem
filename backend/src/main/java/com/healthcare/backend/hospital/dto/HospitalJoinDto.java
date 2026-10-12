@@ -1,6 +1,7 @@
 package com.healthcare.backend.hospital.dto;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -27,4 +28,6 @@ public class HospitalJoinDto {
     private String labName;
 
     private String pharmacyName;
+
+    private Map<String, Object> metadata;
 }

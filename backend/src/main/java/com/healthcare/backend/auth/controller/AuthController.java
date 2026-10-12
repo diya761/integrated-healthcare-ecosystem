@@ -51,7 +51,7 @@ public class AuthController {
 
             // generate jwt token
             String token = jwtService.generateToken(authentication);
-
+            System.out.println(token);
             // Build Secure HTTP-Only Cookie
             ResponseCookie cookie = ResponseCookie.from(
                     "accessToken",

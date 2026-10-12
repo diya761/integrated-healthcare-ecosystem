@@ -3,7 +3,9 @@ package com.healthcare.backend.department.service;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -19,82 +21,86 @@ import com.healthcare.backend.department.repository.DepartmentRepository;
 @Service
 public class DepartmentService {
 
-    private final HospitalRepository hospitalRepository;
-    private DepartmentRepository departmentRepository;
+        private final HospitalRepository hospitalRepository;
+        private DepartmentRepository departmentRepository;
 
-    public DepartmentService(DepartmentRepository departmentRepository, HospitalRepository hospitalRepository) {
-        this.departmentRepository = departmentRepository;
-        this.hospitalRepository = hospitalRepository;
-    }
-
-    @Auditable(action = "DEPARTMENT_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
-    public String createDepartment(CreateDepartmentRequestDto request) {
-
-        if (request.getName() == null || request.getHospitalId() == null) {
-            throw new RequiredIdentifierMissingException("Department name or Hospital Id can't be null.");
+        public DepartmentService(DepartmentRepository departmentRepository, HospitalRepository hospitalRepository) {
+                this.departmentRepository = departmentRepository;
+                this.hospitalRepository = hospitalRepository;
         }
 
-        Department department = new Department();
-        department.setName(request.getName());
-        department.setHospital(hospitalRepository
-                .findById(request.getHospitalId())
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("No hospital exists with id: " + request.getHospitalId())));
+        @Auditable(action = "DEPARTMENT_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
+        public String createDepartment(CreateDepartmentRequestDto request) {
 
-        Department saved = departmentRepository.save(department);
+                if (request.getName() == null || request.getHospitalId() == null) {
+                        throw new RequiredIdentifierMissingException("Department name or Hospital Id can't be null.");
+                }
 
-        return "Department created with id: " + saved.getId();
+                Department department = new Department();
+                department.setName(request.getName());
+                department.setHospital(hospitalRepository
+                                .findById(request.getHospitalId())
+                                .orElseThrow(
+                                                () -> new ResourceNotFoundException("No hospital exists with id: "
+                                                                + request.getHospitalId())));
 
-    }
+                Department saved = departmentRepository.save(department);
 
-    public DepartmentResponseDto findDepartment(String name) {
+                return "Department created with id: " + saved.getId();
 
-        Department department = departmentRepository.findByNameAndActiveTrue(name)
-                .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
+        }
 
-        return new DepartmentResponseDto(
-                department.getId(),
-                department.getName(),
-                department.getHospital().getName(),
-                department.isActive());
-    }
+        public DepartmentResponseDto findDepartment(String name) {
 
-    public List<DepartmentResponseDto> viewDepartments() {
+                Department department = departmentRepository.findByNameAndActiveTrue(name)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
 
-        List<Department> departments = departmentRepository.findByActive(true);
+                return new DepartmentResponseDto(
+                                department.getId(),
+                                department.getName(),
+                                department.getHospital().getId(),
+                                department.getHospital().getName(),
+                                department.isActive());
+        }
 
-        return departments.stream()
-                .map(dept -> new DepartmentResponseDto(
-                        dept.getId(),
-                        dept.getName(),
-                        dept.getHospital().getName(),
-                        dept.isActive()))
-                .toList();
-    }
+        public List<DepartmentResponseDto> viewDepartments() {
 
-    public List<DepartmentResponseDto> viewHospitalDepartments(UUID hospitalId) {
+                Set<Department> departments = new HashSet<>(departmentRepository.findByActive(true));
 
-        Hospital hospital = hospitalRepository.findById(hospitalId).orElseThrow(
-                () -> new ResourceNotFoundException("Hospital not found"));
+                return departments.stream()
+                                .map(dept -> new DepartmentResponseDto(
+                                                dept.getId(),
+                                                dept.getName(),
+                                                dept.getHospital().getId(),
+                                                dept.getHospital().getName(),
+                                                dept.isActive()))
+                                .toList();
+        }
 
-        List<Department> departments = departmentRepository.findByHospital(hospital);
+        public List<DepartmentResponseDto> viewHospitalDepartments(UUID hospitalId) {
 
-        return departments.stream()
-                .map(dept -> new DepartmentResponseDto(
-                        dept.getId(),
-                        dept.getName(),
-                        dept.getHospital().getName(),
-                        dept.isActive()))
-                .toList();
-    }
+                Hospital hospital = hospitalRepository.findById(hospitalId).orElseThrow(
+                                () -> new ResourceNotFoundException("Hospital not found"));
 
-    @Auditable(action = "DEPARTMENT_DEACTIVATED", entityType = "DEPARTMENT", entityId = "#name")
-    public void deactivateDepartment(UUID id) {
+                List<Department> departments = departmentRepository.findByHospital(hospital);
 
-        Department department = departmentRepository.findByIdAndActiveTrue(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
+                return departments.stream()
+                                .map(dept -> new DepartmentResponseDto(
+                                                dept.getId(),
+                                                dept.getName(),
+                                                dept.getHospital().getId(),
+                                                dept.getHospital().getName(),
+                                                dept.isActive()))
+                                .toList();
+        }
 
-        department.setActive(false);
-        departmentRepository.save(department);
-    }
+        @Auditable(action = "DEPARTMENT_DEACTIVATED", entityType = "DEPARTMENT", entityId = "#name")
+        public void deactivateDepartment(UUID id) {
+
+                Department department = departmentRepository.findByIdAndActiveTrue(id)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such active department exists."));
+
+                department.setActive(false);
+                departmentRepository.save(department);
+        }
 }

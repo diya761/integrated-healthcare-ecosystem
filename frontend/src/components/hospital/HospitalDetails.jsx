@@ -32,8 +32,9 @@ function HospitalDetails({ details, inViewMode, setInViewMode, onClose }) {
     });
 
     const { user } = useSelector(state => state.auth);
-    const isSuperAdmin = user?.hospitalRoles ? Object.values(user.hospitalRoles).includes("SUPER_ADMIN") : false;
+    const isSuperAdmin = user?.hospitalRoles ? Object.values(user.hospitalRoles).flat().includes("SUPER_ADMIN") : false;
 
+    console.log(isSuperAdmin)
     const [updateByAdmin, { isLoading: adminLoading, isError, error }] = useUpdateHospitalByAdminMutation();
     const [updateHospital, { isLoading }] = useUpdateHospitalMutation();
 

@@ -2,6 +2,7 @@ package com.healthcare.backend.hospital.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 import com.healthcare.backend.hospital.enums.HospitalJoinRequestStatus;
@@ -29,5 +30,6 @@ public class HospitalJoinRequestViewDto {
     private String labName;
     private String pharmacyName;
     private HospitalJoinRequestStatus status;
+    private Map<String, Object> metadata;
     private LocalDateTime createdAt;
 }

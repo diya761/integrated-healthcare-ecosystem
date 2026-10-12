@@ -1,5 +1,7 @@
 package com.healthcare.backend.hospital.entity;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -8,6 +10,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.department.entity.Department;
@@ -55,6 +59,10 @@ public class HospitalJoinRequest {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private HospitalJoinRequestStatus status = HospitalJoinRequestStatus.PENDING;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "metadata", columnDefinition = "jsonb")
+    private Map<String, Object> metadata = new HashMap<>();
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

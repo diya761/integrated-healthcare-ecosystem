@@ -142,7 +142,15 @@ export const hospitalApi = baseApi.injectEndpoints({
                 method: "GET"
             }),
             providesTags: ["Hospital", "Pharmacy"],
-        })
+        }),
+
+        getHospitalDoctors: builder.query({
+            query: (hospitalId) => ({
+                url: `/hospital/get-doctors?hospitalId=${hospitalId}`,
+                method: "GET"
+            }),
+            providesTags: ["Hospital", "Doctor", "Appointment"],
+        }),
     })
 });
 
@@ -162,5 +170,6 @@ export const {
     useJoinHospitalStaffRequestMutation,
     useGetHospitalDepartmentsQuery,
     useGetHospitalLabsQuery,
-    useGetHospitalPharmaciesQuery
+    useGetHospitalPharmaciesQuery,
+    useGetHospitalDoctorsQuery
 } = hospitalApi;

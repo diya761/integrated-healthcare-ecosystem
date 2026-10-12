@@ -10,7 +10,9 @@ import com.healthcare.backend.appointment.enums.AppointmentStatus;
 import com.healthcare.backend.appointment.service.AppointmentService;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -28,16 +30,17 @@ public class AppointmentController {
 
     private AppointmentService appointmentService;
 
-    public AppointmentController(AppointmentService appointmentService) 
-    {
+    public AppointmentController(AppointmentService appointmentService) {
         this.appointmentService = appointmentService;
     }
 
     @PostMapping("/book")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<String> bookAppoitment(@RequestBody BookAppointmentDto request) {
-
-        String response = appointmentService.bookAppoitment(request);
+    public ResponseEntity<Map<String, String>> bookAppointment(@RequestBody BookAppointmentDto request) {
+        
+        String result = appointmentService.bookAppointment(request);
+        Map<String, String> response = new HashMap<>();
+        response.put("message", result);
 
         return ResponseEntity.ok(response);
     }
@@ -50,7 +53,8 @@ public class AppointmentController {
             @RequestParam(required = false) LocalDate appointmentDate,
             @RequestParam(required = false) String timeSlot) {
 
-        List<AppointmentResponseDto> appointments = appointmentService.viewAllAppointmentsByDoctor(doctorId, appointmentDate,
+        List<AppointmentResponseDto> appointments = appointmentService.viewAllAppointmentsByDoctor(doctorId,
+                appointmentDate,
                 timeSlot);
 
         return ResponseEntity.ok(appointments);
@@ -69,7 +73,6 @@ public class AppointmentController {
 
         return ResponseEntity.ok(appointments);
     }
-
 
     @PatchMapping("/cancel")
     // Only the doctor itself and a receptionist can cancel doctor appointments
@@ -95,7 +98,8 @@ public class AppointmentController {
     }
 
     @PatchMapping("/change-status")
-    // Only the doctor itself and a receptionist can change status of doctor appointments
+    // Only the doctor itself and a receptionist can change status of doctor
+    // appointments
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'CHANGE_STATUS_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<String> changeStatusOfAppointment(
             @RequestParam UUID appointmentId,
@@ -105,7 +109,6 @@ public class AppointmentController {
 
         return ResponseEntity.ok(response);
     }
-
 
     @PatchMapping("/start")
     // Only the doctor itself and a receptionist can start doctor appointments

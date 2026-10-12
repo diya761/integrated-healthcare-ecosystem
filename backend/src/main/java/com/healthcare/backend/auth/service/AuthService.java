@@ -8,6 +8,7 @@ import com.healthcare.backend.user.repository.UserProfileRepository;
 import com.healthcare.backend.user.repository.UserRepository;
 import com.healthcare.backend.user.service.UserService;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -43,22 +44,19 @@ public class AuthService {
     }
 
     public LoginResponseDto getUserDetails() {
-
         Users user = userService.fetchCurrentUser();
-
         Users superAdmin = userRepository.findSuperAdmin()
                 .orElseThrow(() -> new ResourceNotFoundException("Super Admin not found."));
 
-        if (user.getId() == superAdmin.getId()) {
-
-            Set<String> permissions = new HashSet<>(Set.of(
-               "VIEW_ADMIN_STATS", "APPROVE_AND_ADD_HOSPITAL", "UPDATE_HOSPITAL", "DEACTIVATE_HOSPITAL", "VIEW_NEW_HOSPITAL_REQUESTS" 
-            ));
-
+        if (user.getId().equals(superAdmin.getId())) {
+            Set<String> permissions = Set.of(
+                    "VIEW_ADMIN_STATS",
+                    "APPROVE_AND_ADD_HOSPITAL",
+                    "UPDATE_HOSPITAL",
+                    "DEACTIVATE_HOSPITAL",
+                    "VIEW_NEW_HOSPITAL_REQUESTS");
             UUID GLOBAL_SYSTEM_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
-
-            Map<UUID, String> roleMap = new HashMap<>();
-            roleMap.put(GLOBAL_SYSTEM_ID, "SUPER_ADMIN");
+            Map<UUID, List<String>> roleMap = Map.of(GLOBAL_SYSTEM_ID, List.of("SUPER_ADMIN"));
 
             return new LoginResponseDto(
                     user.getId(),
@@ -67,20 +65,20 @@ public class AuthService {
                     null,
                     roleMap,
                     permissions);
-
         }
 
-        UserProfile userProfile = userProfileRepository.findByUser(user).orElseThrow(
-                () -> new ResourceNotFoundException("No profile exists for this user."));
+        UserProfile userProfile = userProfileRepository.findByUser(user)
+                .orElseThrow(() -> new ResourceNotFoundException("No profile exists for this user."));
 
         List<HospitalUsersIdentity> identities = hospitalJoinRepository.findByUser(user);
-
-        Map<UUID, String> userHospitalRoles = new HashMap<>();
-
+        Map<UUID, List<String>> userHospitalRoles = new HashMap<>();
         Set<String> userPermissions = new HashSet<>();
 
         for (HospitalUsersIdentity identity : identities) {
-            userHospitalRoles.put(identity.getHospital().getId(), identity.getRole().getName());
+            UUID hospitalId = identity.getHospital().getId();
+            String roleName = identity.getRole().getName();
+
+            userHospitalRoles.computeIfAbsent(hospitalId, k -> new ArrayList<>()).add(roleName);
 
             List<RolePermission> permissions = rolePermissionRepository.findByRole(identity.getRole());
             for (RolePermission rp : permissions) {
@@ -95,7 +93,5 @@ public class AuthService {
                 userProfile.getLastName(),
                 userHospitalRoles,
                 userPermissions);
-
     }
-
 }

@@ -15,14 +15,13 @@ function Department() {
   const { user } = useSelector(state => state.auth);
 
   const ifHospitalAdmin = user?.hospitalRoles 
-    ? Object.values(user.hospitalRoles).includes("ROLE_HOSPITAL_ADMIN") 
+    ? Object.values(user.hospitalRoles).flat().includes("ROLE_HOSPITAL_ADMIN") 
     : false;
 
   const hospitalId = ifHospitalAdmin && Object.keys(user.hospitalRoles).find(
-    key => user.hospitalRoles[key] === "ROLE_HOSPITAL_ADMIN"
+    key => user.hospitalRoles[key].includes("ROLE_HOSPITAL_ADMIN")
   );
 
-  // Queries and Mutations
   const { 
     data: depts, 
     isLoading: deptLoading, 
@@ -39,8 +38,12 @@ function Department() {
   });
 
   const onSubmit = async (data) => {
+    if(!hospitalId){
+      
+    }
     const payload = { ...data, hospitalId: hospitalId };
     try {
+      console.log(payload)
       await addDept(payload).unwrap();
       resetField("name");
       setShowAddForm(false); // Hide form on successful addition

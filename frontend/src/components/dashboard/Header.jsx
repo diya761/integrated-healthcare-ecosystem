@@ -9,7 +9,7 @@ import InputBox from '../ui/InputBox';
 function Header() {
     const { user } = useSelector(state => state.auth);
     const isSuperAdmin = user?.hospitalRoles
-        ? Object.values(user.hospitalRoles).includes("SUPER_ADMIN")
+        ? Object.values(user.hospitalRoles).flat().includes("SUPER_ADMIN")
         : false;
 
     return (

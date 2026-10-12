@@ -1,5 +1,6 @@
 package com.healthcare.backend.auth.dto;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -19,6 +20,6 @@ public class LoginResponseDto {
     private String userEmail;
     private String firstName;
     private String lastName;
-    private Map<UUID, String> hospitalRoles;
+    private Map<UUID, List<String>> hospitalRoles;
     private Set<String> permissions;
 }

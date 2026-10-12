@@ -25,7 +25,7 @@ public class BookAppointmentDto {
     private String patientEmail;
 
     @NotNull
-    private String departmentName;
+    private UUID departmentId;
 
     private String description;
 
@@ -34,3 +34,4 @@ public class BookAppointmentDto {
 
     private String timeSlot;
 }
+

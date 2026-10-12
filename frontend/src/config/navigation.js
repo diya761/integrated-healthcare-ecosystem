@@ -1,8 +1,8 @@
 import { IoDocumentsOutline, IoDocuments, IoHomeOutline, IoHomeSharp } from "react-icons/io5";
 import { HiOutlineDocumentText, HiDocumentText, HiOutlineClipboardDocumentList, HiClipboardDocumentList } from "react-icons/hi2";
 import { FaHospital, FaRegHospital, FaRegAddressBook, FaAddressBook } from "react-icons/fa";
-import {  } from "react-icons/io5";
-import { MdMedicalInformation, MdOutlineMedicalInformation } from "react-icons/md";
+import { MdLibraryAdd, MdMedicalInformation, MdOutlineMedicalInformation } from "react-icons/md";
+import { BiAddToQueue } from "react-icons/bi";
 
 export const SidebarItems = [
     {
@@ -55,5 +55,12 @@ export const SidebarItems = [
         iconActive: HiClipboardDocumentList,
         path: "/manage-hospital",
         permission: "VIEW_JOIN_REQUESTS"
+    },
+    {
+        label: "Book Appointment",
+        icon: BiAddToQueue,
+        iconActive: MdLibraryAdd,
+        path: "/book-appointment",
+        permission: null
     },
 ]

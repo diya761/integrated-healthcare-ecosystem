@@ -1,14 +1,22 @@
 package com.healthcare.backend.hospital.service;
 
+import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.user.repository.UserRepository;
+
+import com.healthcare.backend.user.service.UserService;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.hospital.dto.UpdateHospitalDto;
 import com.healthcare.backend.auditlog.annotation.Auditable;
+import com.healthcare.backend.common.dto.DoctorDetailsDto;
 import com.healthcare.backend.common.exception.DuplicateResourceException;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.dto.CreateHospitalDto;
@@ -17,6 +25,7 @@ import com.healthcare.backend.hospital.dto.HospitalJoinDto;
 import com.healthcare.backend.hospital.dto.HospitalResponseDto;
 import com.healthcare.backend.hospital.dto.SuperAdminUpdateHospitalDto;
 import com.healthcare.backend.hospital.entity.Hospital;
+import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.entity.NewHospitalRequest;
 import com.healthcare.backend.hospital.enums.AddHospitalRequestStatus;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
@@ -29,6 +38,8 @@ import com.healthcare.backend.user.entity.Users;
 @Service
 public class HospitalService {
 
+    private final UserService userService;
+    private final HospitalJoinRepository hospitalJoinRepository;
     private final NewHospitalRequestRepository newHospitalRequestRepository;
     private final HospitalJoinService hospitalJoinService;
     private final NotificationService notificationService;
@@ -39,13 +50,15 @@ public class HospitalService {
     public HospitalService(HospitalRepository hospitalRepository,
             RoleService roleService, UserRepository userRepository, NotificationService notificationService,
             HospitalJoinService hospitalJoinService,
-            NewHospitalRequestRepository newHospitalRequestRepository) {
+            NewHospitalRequestRepository newHospitalRequestRepository, HospitalJoinRepository hospitalJoinRepository, UserService userService) {
         this.hospitalRepository = hospitalRepository;
         this.roleService = roleService;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.hospitalJoinService = hospitalJoinService;
         this.newHospitalRequestRepository = newHospitalRequestRepository;
+        this.hospitalJoinRepository = hospitalJoinRepository;
+        this.userService = userService;
     }
 
     @Auditable(action = "NEW_HOSPITAL_REQUEST_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalName")
@@ -296,4 +309,50 @@ public class HospitalService {
 
         return hospital.getRoles().stream().map(role -> role.getName()).toList();
     }
+
+
+    public List<DoctorDetailsDto> getHospitalDoctors(UUID hospitalId){
+
+        List<HospitalUsersIdentity> doctors = hospitalJoinRepository.findByHospitalAndRoleName(hospitalId, "ROLE_DOCTOR");
+
+                List<DoctorDetailsDto> list = new ArrayList<>();
+
+                for (HospitalUsersIdentity doctor : doctors) {
+                        DoctorDetailsDto dto = new DoctorDetailsDto();
+                        System.out.println(doctor.getId());
+                        System.out.println(doctor.getRole().getName());
+                        dto.setDetailId(doctor.getId());
+                        dto.setDoctorId(doctor.getUser().getId());
+                        dto.setDoctorEmail(doctor.getUser().getEmail());
+                        System.out.println(doctor.getUser().getId());
+                        dto.setDoctorName(userService.viewProfile(doctor.getUser().getId()).getFirstName() + " "
+                                        + userService.viewProfile(doctor.getUser().getId()).getLastName());
+                        dto.setDoctorPhone(userService.viewProfile(doctor.getUser().getId()).getPhone());
+
+                        List<Map<String, Object>> deptFees = Optional.ofNullable(doctor.getDepartmentConsultationFee())
+                                        .stream()
+                                        .flatMap(map -> map.entrySet().stream())
+                                        .filter(entry -> entry != null && entry.getKey() != null
+                                                        && entry.getValue() != null)
+                                        .map(entry -> {
+                                                Map<String, Object> item = new HashMap<>();
+                                                item.put("deptId", entry.getKey().getId());
+                                                item.put("deptName", entry.getKey().getName());
+                                                item.put("fee", entry.getValue());
+                                                return item;
+                                        })
+                                        .toList();
+
+                        dto.setDepartmentConsulationFee(deptFees);
+                        dto.setHospitalId(doctor.getHospital().getId());
+                        dto.setHospitalName(doctor.getHospital().getName());
+                        dto.setHospitalAddress(doctor.getHospital().getAddress());
+                        dto.setHospitalEmail(doctor.getHospital().getEmail());
+                        dto.setAdditionalInfo(userService.viewProfile(doctor.getUser().getId()).getMetadata());
+
+                        list.add(dto);
+                }
+
+                return list;
+        }
 }

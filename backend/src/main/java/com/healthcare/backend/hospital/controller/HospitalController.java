@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.hospital.dto.UpdateHospitalDto;
+import com.healthcare.backend.common.dto.DoctorDetailsDto;
 import com.healthcare.backend.hospital.dto.CreateHospitalDto;
 import com.healthcare.backend.hospital.dto.FetchStats;
 import com.healthcare.backend.hospital.dto.HospitalResponseDto;
@@ -117,7 +118,7 @@ public class HospitalController {
 
     @PutMapping("/update/admin")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    public ResponseEntity<Map<String, String>> updateHospital(
+    public ResponseEntity<Map<String, String>> updateHospitalBySuperAdmin(
             @RequestBody SuperAdminUpdateHospitalDto request) {
 
         hospitalService.updateHospitalBySuperAdmin(request.getId(), request);
@@ -178,4 +179,14 @@ public class HospitalController {
         return ResponseEntity.ok(response);
     }
 
+
+    @GetMapping("/get-doctors")
+    public ResponseEntity<List<DoctorDetailsDto>> getHospitalDoctors(@RequestParam String hospitalId) {
+        
+        UUID id = UUID.fromString(hospitalId);
+
+        List<DoctorDetailsDto> response = hospitalService.getHospitalDoctors(id);
+
+        return ResponseEntity.ok(response);
+    }
 }

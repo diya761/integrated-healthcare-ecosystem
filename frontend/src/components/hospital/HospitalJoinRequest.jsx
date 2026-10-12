@@ -10,16 +10,33 @@ import {
     useGetHospitalLabsQuery,
     useGetHospitalPharmaciesQuery,
     useGetHospitalRolesQuery,
-    useJoinHospitalStaffRequestMutation
+    useJoinHospitalStaffRequestMutation,
 } from '../../services/hospitalApi';
 import Select from '../ui/Select';
 import { ImCross } from 'react-icons/im';
 import { useSelector } from 'react-redux';
+import { useViewDoctorProfileQuery } from '../../services/doctorApi';
+import { formatToCivilianTime, parseShiftTime } from '../../services/timeConversion';
 
 function HospitalJoinRequest() {
     const { user } = useSelector(state => state.auth);
 
-    const { register, handleSubmit, control, resetField, formState: { errors, isSubmitting } } = useForm({
+    const ifDoctor = user?.hospitalRoles
+        ? Object.values(user.hospitalRoles).flat().includes("ROLE_DOCTOR")
+        : false;
+
+    const { data: profile, isSuccess: profileLoaded } = useViewDoctorProfileQuery(user?.userId, {
+        skip: !user?.userId || !ifDoctor
+    });
+
+    const {
+        register,
+        handleSubmit,
+        control,
+        reset,
+        resetField,
+        formState: { isSubmitting, errors }
+    } = useForm({
         resolver: zodResolver(hospitalJoinRequestSchema),
         defaultValues: {
             hospitalId: "",
@@ -27,15 +44,23 @@ function HospitalJoinRequest() {
             departmentName: "",
             consulationFee: 0.0,
             labName: "",
-            pharmacyName: ""
+            pharmacyName: "",
+            additionalInfo: {
+                yoe: 0,
+                qualification: "",
+                expertise: "",
+                morningShiftFrom: "",
+                morningShiftTo: "",
+                eveningShiftFrom: "",
+                eveningShiftTo: ""
+            }
         }
     });
 
-    const selectedHospitalId = useWatch({ control, name: "hospitalId" })
-    const selectedRoleName = useWatch({ control, name: "roleName" })
+    const selectedHospitalId = useWatch({ control, name: "hospitalId" });
+    const selectedRoleName = useWatch({ control, name: "roleName" });
 
     const [joinHospitalRequest, { isSuccess: requestSent, isLoading, isError, error }] = useJoinHospitalStaffRequestMutation();
-
     const { data: hospitals } = useGetAllActiveHospitalsQuery();
     const { data: roles } = useGetHospitalRolesQuery(selectedHospitalId, { skip: !selectedHospitalId });
     const { data: departments } = useGetHospitalDepartmentsQuery(selectedHospitalId, { skip: !selectedHospitalId });
@@ -44,6 +69,32 @@ function HospitalJoinRequest() {
 
     const [closeAlert, setCloseAlert] = useState(false);
 
+    // Autofill profile details if the user is a doctor and if profile data arrives
+    useEffect(() => {
+        if (profileLoaded && profile?.metadata && ifDoctor) {
+            const morning = parseShiftTime(profile.metadata["Morning Shift"]);
+            const evening = parseShiftTime(profile.metadata["Evening Shift"]);
+
+            reset({
+                hospitalId: "",
+                roleName: "",
+                departmentName: "",
+                consulationFee: 0.0,
+                labName: "",
+                pharmacyName: "",
+                additionalInfo: {
+                    yoe: Number(profile.metadata["Years Of Experience"]) || 0,
+                    qualification: profile.metadata["Qualifications"] || "",
+                    expertise: profile.metadata["Expertise"] || "",
+                    morningShiftFrom: morning.from,
+                    morningShiftTo: morning.to,
+                    eveningShiftFrom: evening.from,
+                    eveningShiftTo: evening.to
+                }
+            });
+        }
+    }, [profileLoaded, profile, ifDoctor, reset]);
+
     useEffect(() => {
         if (requestSent || isError) {
             setCloseAlert(false);
@@ -51,26 +102,39 @@ function HospitalJoinRequest() {
     }, [requestSent, isError]);
 
     useEffect(() => {
-        resetField("departmentName");
-        resetField("consulationFee");
-        resetField("labName");
-        resetField("pharmacyName");
+        if (selectedRoleName || selectedHospitalId) {
+            resetField("departmentName");
+            resetField("consulationFee");
+            resetField("labName");
+            resetField("pharmacyName");
+        }
     }, [selectedRoleName, selectedHospitalId, resetField]);
-
 
     const onSubmit = async (data) => {
         try {
             setCloseAlert(false);
             const payload = {
                 userId: user?.userId,
-                userName: `${user?.firstName} ${user?.lastName}`,
+                userName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
+                metadata: {
+                    "Years Of Experience": data.additionalInfo.yoe,
+                    "Qualifications": data.additionalInfo.qualification,
+                    "Expertise": data.additionalInfo.expertise,
+                    "Morning Shift": `${formatToCivilianTime(data.additionalInfo.morningShiftFrom)} to ${formatToCivilianTime(data.additionalInfo.morningShiftTo)}`,
+                    "Evening Shift": `${formatToCivilianTime(data.additionalInfo.eveningShiftFrom)} to ${formatToCivilianTime(data.additionalInfo.eveningShiftTo)}`
+                },
                 ...data
-            }            
+            };
             await joinHospitalRequest(payload).unwrap();
         } catch (err) {
             console.error("Submission failed:", err);
         }
-    }
+    };
+
+    const onInvalid = (errors) => {
+        console.log("Validation Errors: ", errors);
+    };
+
 
     return (
         <div className='w-full min-h-[75vh] flex items-top justify-center px-4 py-8'>
@@ -85,7 +149,7 @@ function HospitalJoinRequest() {
                     </p>
                 </div>
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                         <div className="w-full">
@@ -110,31 +174,116 @@ function HospitalJoinRequest() {
                             />
                         </div>
 
-                        {selectedRoleName === "ROLE_DOCTOR" && (
-                            <>
+                        {selectedRoleName === 'ROLE_DOCTOR' && (
+                            <div className="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-50 pt-4">
+
+                                <div className="col-span-1 md:col-span-2">
+                                    <h3 className="text-lg font-semibold text-[#174d49] mb-1">Professional Details</h3>
+                                    <p className="text-sm text-[#406761]">Provide your medical practice and departmental info</p>
+                                </div>
+
                                 <div className="w-full">
                                     <Select
-                                        label='Department Name'
-                                        placeholder='Select department'
+                                        label="Department Name"
+                                        placeholder="Select department"
                                         required={true}
-                                        options={departments?.map(department => ({ value: department.deptName, label: department.deptName })) || []}
+                                        options={departments?.map((dept) => ({ value: dept.deptName, label: dept.deptName })) || []}
                                         error={errors.departmentName?.message}
-                                        {...register("departmentName")}
+                                        {...register('departmentName')}
                                     />
                                 </div>
+
                                 <div className="w-full">
                                     <InputBox
-                                        label='Consultation Fee'
-                                        placeholder='Enter consultation fee for department'
-                                        type='text'
+                                        label="Consultation Fee"
+                                        placeholder="Enter consultation fee"
+                                        type="text"
                                         required={true}
                                         error={errors.consulationFee?.message}
-                                        {...register("consulationFee", { valueAsNumber: true })}
+                                        {...register('consulationFee', { valueAsNumber: true })}
                                     />
                                 </div>
-                            </>
-                        )}
 
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Years of Experience"
+                                        placeholder="Enter total years of experience"
+                                        type="text"
+                                        required={true}
+                                        error={errors.additionalInfo?.yoe?.message}
+                                        {...register('additionalInfo.yoe', { valueAsNumber: true })}
+                                    />
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Qualification"
+                                        placeholder="e.g. MBBS, MD"
+                                        type="text"
+                                        required={true}
+                                        error={errors.additionalInfo?.qualification?.message}
+                                        {...register('additionalInfo.qualification')}
+                                    />
+                                </div>
+
+                                <div className="w-full md:col-span-2">
+                                    <InputBox
+                                        label="Expertise"
+                                        placeholder="e.g. Cardiology, Pediatrics (comma separated)"
+                                        type="text"
+                                        required={true}
+                                        error={errors.additionalInfo?.expertise?.message}
+                                        {...register('additionalInfo.expertise')}
+                                    />
+                                </div>
+
+                                {/* Shift Scheduling Section */}
+                                <div className="col-span-1 md:col-span-2 border-t border-slate-100 pt-4 mt-2">
+                                    <h3 className="text-lg font-semibold text-[#174d49] mb-1">Shift Schedule</h3>
+                                    <p className="text-sm text-[#406761]">Set your available working hours</p>
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Morning Shift From"
+                                        type="time"
+                                        required={true}
+                                        error={errors.additionalInfo?.morningShiftFrom?.message}
+                                        {...register('additionalInfo.morningShiftFrom')}
+                                    />
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Morning Shift To"
+                                        type="time"
+                                        required={true}
+                                        error={errors.additionalInfo?.morningShiftTo?.message}
+                                        {...register('additionalInfo.morningShiftTo')}
+                                    />
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Evening Shift From"
+                                        type="time"
+                                        required={true}
+                                        error={errors.additionalInfo?.eveningShiftFrom?.message}
+                                        {...register('additionalInfo.eveningShiftFrom')}
+                                    />
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Evening Shift To"
+                                        type="time"
+                                        required={true}
+                                        error={errors.additionalInfo?.eveningShiftTo?.message}
+                                        {...register('additionalInfo.eveningShiftTo')}
+                                    />
+                                </div>
+                            </div>
+                        )}
                         {(selectedRoleName === "ROLE_PHARMACY_MANAGER" || selectedRoleName === "ROLE_PHARMACY_STAFF") && (
                             <div className="w-full md:col-span-2">
                                 <Select

@@ -5,9 +5,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.auth.dto.RegisterRequestDto;
 import com.healthcare.backend.auth.dto.RegisterResponseDto;
+import com.healthcare.backend.user.dto.ProfileDto;
 import com.healthcare.backend.user.dto.UpdateUserRequestDto;
 import com.healthcare.backend.user.dto.UserResponseDto;
-import com.healthcare.backend.user.entity.UserProfile;
 import com.healthcare.backend.user.service.UserService;
 
 import java.util.List;
@@ -60,9 +60,9 @@ public class UserController {
 
     @GetMapping("/view-profile")
     @PreAuthorize("@hospitalSecurity.hasProfilePermission(#userId, 'VIEW_PROFILE')")
-    public ResponseEntity<UserProfile> viewProfile(@RequestParam UUID userId) {
+    public ResponseEntity<ProfileDto> viewProfile(@RequestParam UUID userId) {
 
-        UserProfile profile = userService.viewProfile(userId);
+        ProfileDto profile = userService.viewProfile(userId);
 
         return ResponseEntity.ok(profile);
     }

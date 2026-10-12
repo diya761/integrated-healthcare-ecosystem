@@ -21,6 +21,7 @@ import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
+import com.healthcare.backend.user.dto.ProfileDto;
 import com.healthcare.backend.user.dto.UpdateUserRequestDto;
 import com.healthcare.backend.user.dto.UserResponseDto;
 import com.healthcare.backend.user.entity.UserProfile;
@@ -115,14 +116,22 @@ public class UserService {
         return "User Profile Updated Successfully";
     }
 
-    public UserProfile viewProfile(UUID userId) {
+    public ProfileDto viewProfile(UUID userId) {
         Users user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User doest not exist."));
 
         UserProfile profile = userProfileRepository.findByUser(user)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile doest not exist for this user."));
 
-        return profile;
+        return new ProfileDto(
+            profile.getFirstName(),
+            profile.getLastName(),
+            profile.getPhone(),
+            profile.getDateOfBirth(),
+            profile.getBloodGroup(),
+            profile.getAddress(),
+            profile.getMetadata()
+        );
     }
 
     @Auditable (

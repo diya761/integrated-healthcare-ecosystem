@@ -18,6 +18,8 @@ import NewHospitalRequests from './components/hospital/NewHospitalRequests.jsx'
 import HospitalJoinRequest from './components/hospital/HospitalJoinRequest.jsx'
 import NewStaffRequests from './components/hospital/NewStaffRequests.jsx'
 import ManageHospital from './pages/ManageHospital.jsx'
+import BookAppointment from './pages/BookAppointment.jsx'
+import AppointmentForm from './components/appointment/AppointmentForm.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -42,6 +44,8 @@ const router = createBrowserRouter(
           <Route path='/join-hospital' element={<HospitalJoinRequest />} />
           <Route path='/staff-requests' element={<NewStaffRequests />} />
           <Route path='/manage-hospital' element={<ManageHospital />} />
+          <Route path='/book-appointment' element={<BookAppointment />} />
+          <Route path='/book' element={<AppointmentForm />} />
         </Route>
       </Route>
     </Route>
