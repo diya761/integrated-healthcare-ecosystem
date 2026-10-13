@@ -223,7 +223,6 @@ public class HospitalJoinService {
                 }
 
                 UserProfile profile = userProfileRepository.findByUser(pendingRequest.getUser()).orElse(null);
-
                 if (profile != null) {
                     profile.setMetadata(pendingRequest.getMetadata());
                 }
@@ -254,6 +253,14 @@ public class HospitalJoinService {
             if (pendingRequest.getDepartment() != null && pendingRequest.getConsulationFee() != null) {
                 identity.getDepartmentConsultationFee().put(pendingRequest.getDepartment(),
                         pendingRequest.getConsulationFee());
+            }
+            if (pendingRequest.getRequestedRoleName().equals("ROLE_DOCTOR") &&
+                    pendingRequest.getMetadata() != null) {
+                UserProfile profile = userProfileRepository.findByUser(pendingRequest.getUser()).orElse(null);
+                if (profile != null) {
+                    profile.setMetadata(pendingRequest.getMetadata());
+                }
+                userProfileRepository.save(profile);
             }
             if (pendingRequest.getLab() != null)
                 identity.getLabs().add((pendingRequest.getLab()));
