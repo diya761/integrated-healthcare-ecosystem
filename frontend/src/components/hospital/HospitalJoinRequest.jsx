@@ -303,7 +303,7 @@ function HospitalJoinRequest() {
                                     label='Laboratory Name'
                                     placeholder='Select laboratory'
                                     required={true}
-                                    options={labs?.map(lab => ({ value: lab, label: lab })) || []}
+                                    options={labs?.map(lab => ({ value: lab.labName, label: lab.labName })) || []}
                                     error={errors.labName?.message}
                                     {...register("labName")}
                                 />

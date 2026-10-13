@@ -1,6 +1,7 @@
 package com.healthcare.backend.laboratory.dto;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -15,10 +16,13 @@ import lombok.Setter;
 public class CreateLabTestDto {
 
     @NotNull 
+    private UUID labId;
+    
+    @NotNull 
     private String name;
 
     @NotNull 
-    private String desription;
+    private String description;
 
     @NotNull 
     private BigDecimal price;

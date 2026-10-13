@@ -9,20 +9,20 @@ import ResponseHandler from '../auth/ResponseHandler';
 
 function NewStaffRequests() {
     const { user } = useSelector(state => state.auth);
-   const ifHospitalAdmin = user?.hospitalRoles 
-    ? Object.values(user.hospitalRoles).flat().includes("ROLE_HOSPITAL_ADMIN") 
-    : false;
+    const ifHospitalAdmin = user?.hospitalRoles
+        ? Object.values(user.hospitalRoles).flat().includes("ROLE_HOSPITAL_ADMIN")
+        : false;
 
-  const hospitalId = ifHospitalAdmin && Object.keys(user.hospitalRoles).find(
-    key => user.hospitalRoles[key].includes("ROLE_HOSPITAL_ADMIN")
-  );
+    const hospitalId = ifHospitalAdmin && Object.keys(user.hospitalRoles).find(
+        key => user.hospitalRoles[key].includes("ROLE_HOSPITAL_ADMIN")
+    );
 
     const { data: staffRequests, isLoading, isError, error } = useViewStaffRequestsQuery(hospitalId, {
         skip: !hospitalId,
     });
 
     console.log(staffRequests);
-    
+
 
     const [filterVal, setFilterVal] = useState("PENDING");
 
@@ -131,17 +131,45 @@ function NewStaffRequests() {
                                             </span>
                                         </div>
 
-                                        {request.metadata && Object.keys(request.metadata).length > 0 && (
-                                                <div className="bg-gray-50 rounded-xl p-3 border border-slate-100 flex flex-col">
-                                                    <div className="text-sm text-slate-700 space-y-1">
-                                                        {Object.entries(request.metadata).map(([key, value]) => (
-                                                            <p key={key}>
-                                                                <strong className="text-slate-800">{key}: </strong> {String(value)}
-                                                            </p>
-                                                        ))}
-                                                    </div>
+                                        {request.deptName && request.consultationFee && (
+                                            <div className="bg-gray-50 rounded-xl p-2 m-1 border border-slate-100 flex flex-col">
+                                                <div className="text-sm text-slate-700 space-y-1">
+                                                    <strong className="text-slate-800">{request.deptName} Department: </strong> ₹{String(request.consultationFee)}
                                                 </div>
-                                            )}
+
+                                            </div>
+                                        )}
+
+                                        {request.labName && (
+                                            <div className="bg-gray-50 rounded-xl p-2 m-1 border border-slate-100 flex flex-col">
+                                                <div className="text-sm text-slate-700 space-y-1">
+                                                    <strong className="text-slate-800">Laboratory: {request.labName}</strong>
+                                                </div>
+
+                                            </div>
+                                        )}
+
+                                        {request.pharmacyName && (
+                                            <div className="bg-gray-50 rounded-xl p-2 m-1 border border-slate-100 flex flex-col">
+                                                <div className="text-sm text-slate-700 space-y-1">
+                                                    <strong className="text-slate-800">Pharmacy: {request.pharmacyName}</strong>
+                                                </div>
+
+                                            </div>
+                                        )}
+
+                                        {request.metadata && Object.keys(request.metadata).length > 0 && (
+                                            <div className="bg-gray-50 rounded-xl p-3 border border-slate-100 flex flex-col">
+                                                <div className="text-sm text-slate-700 space-y-1">
+                                                    {Object.entries(request.metadata).map(([key, value]) => (
+                                                        <p key={key}>
+                                                            <strong className="text-slate-800">{key}: </strong> {String(value)}
+                                                        </p>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
 
                                         <div className="mt-2 space-y-1 text-md text-slate-600 border-t border-slate-100 pt-1">
                                             <div className="flex items-center justify-between text-sm py-0.5">

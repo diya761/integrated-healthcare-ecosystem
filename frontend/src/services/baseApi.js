@@ -13,7 +13,8 @@ export const baseApi = createApi({
         "HospitalStaffRequests",
         "Department",
         "Doctor",
-        "Lab",
+        "Laboratory",
+        "LabStaff",
         "Pharmacy",
         "Patient",
         "Appointment"

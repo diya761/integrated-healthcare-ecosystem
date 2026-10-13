@@ -1,5 +1,5 @@
 import { z } from 'zod';
-// 
+
 export const hospitalJoinRequestSchema = z.object({
   hospitalId: z.string().min(1, 'Hospital is required'),
   roleName: z.string().min(1, 'Select some role to join hospital'),
@@ -70,6 +70,16 @@ export const hospitalJoinRequestSchema = z.object({
 
 export const createDeptSchema = z.object({
   name: z.string().min(1, 'Department Name is required'),
+});
+
+export const createLabSchema = z.object({
+  name: z.string().min(1, 'Laboratory Name is required'),
+});
+
+export const addLabTestSchema = z.object({
+  name: z.string().min(1, 'Test Name is required'),
+  description: z.string().min(10, 'Test description must be at least 10 characters'),
+  price: z.number().min(1, 'Price is required'),
 });
 
 export const bookAppointmentSchema = z.object({

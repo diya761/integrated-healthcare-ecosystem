@@ -19,6 +19,8 @@ public interface LaboratoryRepository extends JpaRepository<Laboratory, UUID>{
 
     List<Laboratory> findByActive(Boolean value);
 
-    List<Laboratory> findByHospital(Hospital hospital);
+    List<Laboratory> findByHospitalAndActiveTrue(Hospital hospital);
+
+    Optional<Laboratory> findByIdAndActiveTrue(UUID id);
 
 }

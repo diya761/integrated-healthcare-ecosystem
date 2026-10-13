@@ -155,9 +155,9 @@ public class AuthSecurityEvaluator {
         return hasHospitalPermission(targetHospitalId, "DEACTIVATE_DEPARTMENT");
     }
 
-    public boolean canDeactivateLab(String labName) {
+    public boolean canDeactivateLab(UUID labId) {
 
-        Laboratory lab = laboratoryRepository.findByNameAndActiveTrue(labName)
+        Laboratory lab = laboratoryRepository.findByIdAndActiveTrue(labId)
                 .orElse(null);
         if (lab == null || lab.getHospital() == null) {
             return false;

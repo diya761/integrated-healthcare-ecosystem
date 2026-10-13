@@ -133,7 +133,7 @@ export const hospitalApi = baseApi.injectEndpoints({
                 url: `/laboratory/hospital?hospitalId=${hospitalId}`,
                 method: "GET"
             }),
-            providesTags: ["Hospital", "Lab"],
+            providesTags: ["Hospital", "Laboratory"],
         }),
 
         getHospitalPharmacies: builder.query({

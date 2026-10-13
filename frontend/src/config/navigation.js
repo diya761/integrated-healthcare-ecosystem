@@ -13,20 +13,11 @@ export const SidebarItems = [
         permission: null
     },
     {
-        label: "New Requests",
-        icon: HiOutlineDocumentText,
-        iconActive: HiDocumentText,
-        path: "/hospital-requests",
-        permission: "VIEW_NEW_HOSPITAL_REQUESTS"
-
-    },
-        {
-        label: "All Requests",
-        icon: IoDocumentsOutline,
-        iconActive: IoDocuments,
-        path: "/all-hospital-requests",
-        permission: "VIEW_NEW_HOSPITAL_REQUESTS"
-
+        label: "Book Appointment",
+        icon: BiAddToQueue,
+        iconActive: MdLibraryAdd,
+        path: "/book-appointment",
+        permission: null
     },
     {
         label: "Hospitals",
@@ -36,12 +27,29 @@ export const SidebarItems = [
         permission: null
     },
     {
-        label: "Join a Hospital",
+        label: "Join Hospital Staff",
         icon: MdOutlineMedicalInformation,
         iconActive: MdMedicalInformation,
         path: "/join-hospital",
         permission: null
     },
+    {
+        label: "New Requests",
+        icon: HiOutlineDocumentText,
+        iconActive: HiDocumentText,
+        path: "/hospital-requests",
+        permission: "VIEW_NEW_HOSPITAL_REQUESTS"
+
+    },
+    {
+        label: "All Requests",
+        icon: IoDocumentsOutline,
+        iconActive: IoDocuments,
+        path: "/all-hospital-requests",
+        permission: "VIEW_NEW_HOSPITAL_REQUESTS"
+
+    },
+
     {
         label: "New Staff Requests",
         icon: FaRegAddressBook,
@@ -49,18 +57,12 @@ export const SidebarItems = [
         path: "/staff-requests",
         permission: "VIEW_JOIN_REQUESTS"
     },
-     {
+    {
         label: "Manage Hospital",
         icon: HiOutlineClipboardDocumentList,
         iconActive: HiClipboardDocumentList,
         path: "/manage-hospital",
         permission: "VIEW_JOIN_REQUESTS"
     },
-    {
-        label: "Book Appointment",
-        icon: BiAddToQueue,
-        iconActive: MdLibraryAdd,
-        path: "/book-appointment",
-        permission: null
-    },
+
 ]

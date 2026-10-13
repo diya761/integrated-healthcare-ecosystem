@@ -1,13 +1,20 @@
 import React from 'react'
 import Department from '../components/hospital/Department'
+import Lab from '../components/laboratory/Lab'
 import PermissionGuard from '../components/auth/PermissionGuard'
 
 function ManageHospital() {
     return (
         <>
-            <PermissionGuard permission={"CREATE_DEPARTMENT"}>
-                <Department />
-            </PermissionGuard>
+            <div className='mb-20'>
+                <PermissionGuard permission={"CREATE_DEPARTMENT"}>
+                    <Department />
+                </PermissionGuard>
+
+                <PermissionGuard permission={"CREATE_LABORATORY"}>
+                    <Lab />
+                </PermissionGuard>
+            </div>
         </>
     )
 }
