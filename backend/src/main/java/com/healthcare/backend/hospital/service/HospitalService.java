@@ -31,7 +31,7 @@ import com.healthcare.backend.hospital.enums.AddHospitalRequestStatus;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.hospital.repository.NewHospitalRequestRepository;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.role.service.RoleService;
 import com.healthcare.backend.user.entity.Users;
 
@@ -261,7 +261,7 @@ public class HospitalService {
         Users admin = userRepository.findHospitalAdmin(existing.getId()).orElse(null);
 
         if (admin != null) {
-            CreateNotifcationDto notifcation = new CreateNotifcationDto(
+            CreateNotificationDto notifcation = new CreateNotificationDto(
                     admin.getId(),
                     "HOSPITAL_DEACTIVATED",
                     "Your hospital: " + existing.getName() + " has been deactivated.");

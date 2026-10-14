@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,7 +13,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class RegisterRequestDto {
 
     @NotBlank(message = "FirstName is mandatory")
@@ -37,5 +35,12 @@ public class RegisterRequestDto {
     @Size(min = 8, message = "Password must be of at least 8 characters")
     private String password;
 
-
+     public RegisterRequestDto(String firstName, String lastName, String phone, LocalDate dateOfBirth, String email, String password) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.phone = phone;
+        this.dateOfBirth = dateOfBirth;
+        this.email = email;
+        this.password = password;
+    }
 }

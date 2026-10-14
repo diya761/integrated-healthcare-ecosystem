@@ -3,7 +3,6 @@ package com.healthcare.backend.rolepermission.dto;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -11,7 +10,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class PermissionSetRequestDto {
 
     @NotNull
@@ -20,4 +18,8 @@ public class PermissionSetRequestDto {
     @NotNull
     private UUID permissionId;
 
+    public PermissionSetRequestDto(UUID roleId, UUID permissionId) {
+        this.roleId = roleId;
+        this.permissionId = permissionId;
+    }
 }

@@ -29,7 +29,7 @@ import com.healthcare.backend.leave.dto.LeaveResponseDto;
 import com.healthcare.backend.leave.entity.Leave;
 import com.healthcare.backend.leave.enums.LeaveStatus;
 import com.healthcare.backend.leave.repository.LeaveRepository;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 
 @Service
 public class LeaveService {
@@ -92,7 +92,7 @@ public class LeaveService {
                 Users admin = userRepository.findHospitalAdmin(hospital.getId()).orElse(null);
 
                 if (admin != null) {
-                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                         admin.getId(),
                                         "LEAVE_APPLICATION",
                                         "A leave application by: " + takenBy.getUser().getEmail()
@@ -147,7 +147,7 @@ public class LeaveService {
 
                 leaveRepository.save(leave);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 takenBy.getUser().getId(),
                                 "LEAVE_APPLICATION_APPROVED",
                                 "Leave application: " + leave.getId()
@@ -223,7 +223,7 @@ public class LeaveService {
 
                 leaveRepository.save(leave);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 leave.getTakenBy().getUser().getId(),
                                 "LEAVE_APPLICATION_REJECTED",
                                 "Leave application: " + leave.getId()

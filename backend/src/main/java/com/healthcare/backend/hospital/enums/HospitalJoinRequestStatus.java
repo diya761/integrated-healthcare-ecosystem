@@ -4,6 +4,7 @@ public enum HospitalJoinRequestStatus {
 
     PENDING,
     APPROVED,
-    REJECTED
+    REJECTED,
+    DELETED
 
 }

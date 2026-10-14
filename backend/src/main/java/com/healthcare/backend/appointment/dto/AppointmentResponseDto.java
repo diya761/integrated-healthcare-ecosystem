@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import com.healthcare.backend.appointment.enums.AppointmentStatus;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,7 +13,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class AppointmentResponseDto {
 
     private UUID id;
@@ -38,4 +36,21 @@ public class AppointmentResponseDto {
     private AppointmentStatus status;
 
     private LocalDateTime bookedAt;
+
+    public AppointmentResponseDto(UUID id, String hospitalName, UUID doctorID, String departmentName, 
+                   UUID patientId, String tokenNo, String description, LocalDate appointmentDate, 
+                   String timeSlot, AppointmentStatus status, LocalDateTime bookedAt) {
+    this.id = id;
+    this.hospitalName = hospitalName;
+    this.doctorID = doctorID;
+    this.departmentName = departmentName;
+    this.patientId = patientId;
+    this.tokenNo = tokenNo;
+    this.description = description;
+    this.appointmentDate = appointmentDate;
+    this.timeSlot = timeSlot;
+    this.status = status;
+    this.bookedAt = bookedAt;
+}
+
 }

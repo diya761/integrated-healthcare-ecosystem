@@ -1,25 +1,5 @@
 package com.healthcare.backend.auth.service;
 
-import com.healthcare.backend.laboratory.repository.LabTestRepository;
-import com.healthcare.backend.leave.entity.Leave;
-import com.healthcare.backend.leave.repository.LeaveRepository;
-import com.healthcare.backend.pharmacy.repository.PharmacyInventoryItemRepository;
-import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
-import com.healthcare.backend.pharmacyorder.entity.PharmacyOrder;
-import com.healthcare.backend.pharmacyorder.entity.PharmacyOrderItem;
-import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderItemRepository;
-import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderRepository;
-import com.healthcare.backend.prescription.entity.Prescription;
-import com.healthcare.backend.prescription.entity.PrescriptionItem;
-import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
-import com.healthcare.backend.prescription.repository.PrescriptionRepository;
-import com.healthcare.backend.rolepermission.entity.RolePermission;
-import com.healthcare.backend.rolepermission.repository.RolePermissionRepository;
-import com.healthcare.backend.user.entity.Users;
-import com.healthcare.backend.user.repository.UserRepository;
-
-import com.healthcare.backend.user.service.UserService;
-
 import java.util.List;
 import java.util.UUID;
 
@@ -36,15 +16,33 @@ import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalJoinRequestRepository;
 import com.healthcare.backend.laboratory.entity.LabTest;
 import com.healthcare.backend.laboratory.entity.Laboratory;
+import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
 import com.healthcare.backend.laborder.entity.LabOrder;
 import com.healthcare.backend.laborder.entity.LabOrderItem;
 import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 import com.healthcare.backend.laborder.repository.LabOrderRepository;
+import com.healthcare.backend.leave.entity.Leave;
+import com.healthcare.backend.leave.repository.LeaveRepository;
 import com.healthcare.backend.pharmacy.entity.Pharmacy;
 import com.healthcare.backend.pharmacy.entity.PharmacyInventoryItem;
+import com.healthcare.backend.pharmacy.repository.PharmacyInventoryItemRepository;
+import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
+import com.healthcare.backend.pharmacyorder.entity.PharmacyOrder;
+import com.healthcare.backend.pharmacyorder.entity.PharmacyOrderItem;
+import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderItemRepository;
+import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderRepository;
+import com.healthcare.backend.prescription.entity.Prescription;
+import com.healthcare.backend.prescription.entity.PrescriptionItem;
+import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
+import com.healthcare.backend.prescription.repository.PrescriptionRepository;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
+import com.healthcare.backend.rolepermission.entity.RolePermission;
+import com.healthcare.backend.rolepermission.repository.RolePermissionRepository;
+import com.healthcare.backend.user.entity.Users;
+import com.healthcare.backend.user.repository.UserRepository;
+import com.healthcare.backend.user.service.UserService;
 
 @Component("hospitalSecurity")
 public class AuthSecurityEvaluator {
@@ -141,6 +139,19 @@ public class AuthSecurityEvaluator {
         return hasHospitalPermission(targetHospitalId, "APPROVE_HOSPITAL_JOIN_REQUEST");
     }
 
+    public boolean canAdminRemoveUserRole(UUID identityId) {
+        HospitalUsersIdentity user = hospitalJoinRepository.findById(identityId)
+                .orElse(null);
+        if (user == null || user.getHospital() == null) {
+            return false;
+        }
+        // Extract the target hospital ID string
+        String targetHospitalId = user.getHospital().getId().toString();
+
+        // Checking permission
+        return hasHospitalPermission(targetHospitalId, "REMOVE_USER_HOSPITAL_ROLE");
+    }
+
     public boolean canDeactivateDept(String deptId) {
 
         UUID id = UUID.fromString(deptId);
@@ -157,7 +168,7 @@ public class AuthSecurityEvaluator {
 
     public boolean canDeactivateLab(UUID labId) {
 
-        Laboratory lab = laboratoryRepository.findByIdAndActiveTrue(labId)
+        Laboratory lab = laboratoryRepository.findById(labId)
                 .orElse(null);
         if (lab == null || lab.getHospital() == null) {
             return false;
@@ -467,7 +478,7 @@ public class AuthSecurityEvaluator {
             return hasHospitalPermission(labHospitalId, "ADD_LAB_TEST");
         }
 
-        if (targetPermission.equals("REMOVE_LAB_TEST")) {
+        if (targetPermission.equals("REMOVE_LAB_TEST") || targetPermission.equals("EDIT_LAB_TEST")) {
             LabTest test = labTestRepository.findById(id).orElse(null);
             if (test == null) {
                 return false;

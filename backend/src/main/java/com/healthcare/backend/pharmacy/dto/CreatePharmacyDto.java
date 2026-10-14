@@ -1,12 +1,12 @@
 package com.healthcare.backend.pharmacy.dto;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import com.healthcare.backend.common.entity.Address;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,7 +14,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class CreatePharmacyDto {
 
     @NotNull 
@@ -36,6 +35,6 @@ public class CreatePharmacyDto {
 
     private String operating_hours;
 
-    private Map<String, Object> additionalDetails;
+    private Map<String, Object> additionalDetails =  new HashMap<>();
 
 }

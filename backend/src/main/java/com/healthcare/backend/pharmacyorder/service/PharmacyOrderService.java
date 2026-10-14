@@ -6,7 +6,7 @@ import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
 import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
 import com.healthcare.backend.invoice.enums.InvoiceType;
 import com.healthcare.backend.invoice.service.InvoiceService;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.pharmacy.repository.PharmacyInventoryItemRepository;
 import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
@@ -166,7 +166,7 @@ public class PharmacyOrderService {
                                                                                 List.of(pharmacy));
 
                                                 for (HospitalUsersIdentity user : users) {
-                                                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                                                         user.getUser().getId(),
                                                                         "INVENTORY_ITEM_NEEDS_TO_BE_RESTOCKED",
                                                                         "Pharmacy: " + pharmacy.getName()
@@ -255,7 +255,7 @@ public class PharmacyOrderService {
                                                                                 List.of(pharmacy));
 
                                                 for (HospitalUsersIdentity user : users) {
-                                                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                                                         user.getUser().getId(),
                                                                         "INVENTORY_ITEM_NEEDS_TO_BE_RESTOCKED",
                                                                         "Pharmacy: " + pharmacy.getName()
@@ -279,7 +279,7 @@ public class PharmacyOrderService {
                 PharmacyOrder saved = pharmacyOrderRepository.save(order);
 
                 if (saved.getPatient() != null) {
-                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                         saved.getPatient().getId(),
                                         "PHARMACY_ORDER_CREATED",
                                         "A pharmacy order has been created for you.");
@@ -401,7 +401,7 @@ public class PharmacyOrderService {
                                                         List.of(order.getPharmacy()));
 
                         for (HospitalUsersIdentity user : users) {
-                                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                                CreateNotificationDto notifcation = new CreateNotificationDto(
                                                 user.getUser().getId(),
                                                 "INVENTORY_ITEM_NEEDS_TO_BE_RESTOCKED",
                                                 "Pharmacy: " + order.getPharmacy().getName()
@@ -495,7 +495,7 @@ public class PharmacyOrderService {
                 order.setOrderStatus(OrderStatusEnum.COMPLETED);
 
                 if (order.getPatient() != null) {
-                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                         order.getPatient().getId(),
                                         "PHARMACY_ORDER_COMPLETED",
                                         "Your pharmacy order is completed.");
@@ -549,7 +549,7 @@ public class PharmacyOrderService {
 
                 invoiceService.createInvoice(invoice);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 (order.getPatient() != null ? order.getPatient().getId() : null),
                                 "LAB_ORDER_INVOICE_GENERATED",
                                 "You latest lab order's invoice has been generated. Please review and clear payment.");

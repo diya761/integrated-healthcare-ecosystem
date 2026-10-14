@@ -1,20 +1,20 @@
 package com.healthcare.backend.pharmacyorder.dto;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@AllArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
+
 public class PharmacyOrderResponseDto {
 
     private UUID orderId;
@@ -26,10 +26,23 @@ public class PharmacyOrderResponseDto {
     private String patientEmail;
 
     private UUID prescriptionId;
-    
-    private List<PharmacyOrderItemResponseDto> items;
-    
-    private Map<String, Object> additionalWalkInDetails;
+
+    private List<PharmacyOrderItemResponseDto> items = new ArrayList<>();
+
+    private Map<String, Object> additionalWalkInDetails = new HashMap<>();
 
     private LocalDateTime createdAt;
+
+    public PharmacyOrderResponseDto(UUID orderId, String hospitalName, String pharmacyName, String patientEmail,
+            UUID prescriptionId, List<PharmacyOrderItemResponseDto> items,
+            Map<String, Object> additionalWalkInDetails, LocalDateTime createdAt) {
+        this.orderId = orderId;
+        this.hospitalName = hospitalName;
+        this.pharmacyName = pharmacyName;
+        this.patientEmail = patientEmail;
+        this.prescriptionId = prescriptionId;
+        this.items = items;
+        this.additionalWalkInDetails = additionalWalkInDetails;
+        this.createdAt = createdAt;
+    }
 }

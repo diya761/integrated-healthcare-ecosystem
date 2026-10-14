@@ -2,7 +2,7 @@ package com.healthcare.backend.pharmacy.service;
 
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.pharmacy.repository.PharmacyInventoryRepository;
 import com.healthcare.backend.role.entity.Role;
@@ -199,7 +199,7 @@ public class PharmacyService {
                                 List.of(pharmacy));
 
                 for (HospitalUsersIdentity user : users) {
-                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                         user.getUser().getId(),
                                         "PHARMACY_DEACTIVATED",
                                         "Pharmacy: " + pharmacy.getName() + " is deactivated.");

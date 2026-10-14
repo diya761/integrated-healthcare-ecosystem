@@ -1,5 +1,5 @@
 import React from 'react'
-import Department from '../components/hospital/Department'
+import Department from '../components/department/Department'
 import Lab from '../components/laboratory/Lab'
 import PermissionGuard from '../components/auth/PermissionGuard'
 

@@ -1,7 +1,6 @@
 package com.healthcare.backend.prescription.dto;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -9,7 +8,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class PrescriptionItemResponseDto {
 
     private UUID prescriptionId;
@@ -24,5 +22,13 @@ public class PrescriptionItemResponseDto {
     
     private String additionalDetails;
 
-    
+    public PrescriptionItemResponseDto(UUID prescriptionId, String medicineName, String consumptionDosage, 
+                                       String frequency, String consumptionDuration, String additionalDetails) {
+        this.prescriptionId = prescriptionId;
+        this.medicineName = medicineName;
+        this.consumptionDosage = consumptionDosage;
+        this.frequency = frequency;
+        this.consumptionDuration = consumptionDuration;
+        this.additionalDetails = additionalDetails;
+    }
 }

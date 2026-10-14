@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -12,7 +11,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class InventoryItemResponseDto {
 
     private UUID itemId;
@@ -30,4 +28,17 @@ public class InventoryItemResponseDto {
     private BigDecimal unitPrice;
 
     private LocalDate lastRetockedDate;
+
+    public InventoryItemResponseDto(UUID itemId, String pharmacyName, String medicineName, long stockQuantity, 
+                                    int restockIndicatorLevel, String shelfLocation, BigDecimal unitPrice, 
+                                    LocalDate lastRetockedDate) {
+        this.itemId = itemId;
+        this.pharmacyName = pharmacyName;
+        this.medicineName = medicineName;
+        this.stockQuantity = stockQuantity;
+        this.restockIndicatorLevel = restockIndicatorLevel;
+        this.shelfLocation = shelfLocation;
+        this.unitPrice = unitPrice;
+        this.lastRetockedDate = lastRetockedDate;
+    }
 }

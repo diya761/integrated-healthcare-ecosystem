@@ -157,8 +157,10 @@ function NewStaffRequests() {
 
                                             </div>
                                         )}
+                                        {console.log(request)
+                                        }
 
-                                        {request.metadata && Object.keys(request.metadata).length > 0 && (
+                                        {request.roleName === "ROLE_DOCTOR" && request.metadata && Object.keys(request.metadata).length > 0 && (
                                             <div className="bg-gray-50 rounded-xl p-3 border border-slate-100 flex flex-col">
                                                 <div className="text-sm text-slate-700 space-y-1">
                                                     {Object.entries(request.metadata).map(([key, value]) => (

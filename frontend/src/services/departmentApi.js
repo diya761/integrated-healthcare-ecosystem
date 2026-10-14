@@ -24,11 +24,29 @@ export const departmentApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Department"]
         }),
+
+        activateDepartment: builder.mutation({
+            query: (deptId) => ({
+                url: `/department/activate?deptId=${deptId}`,
+                method: "PATCH"
+            }),
+            invalidatesTags: ["Department"]
+        }),
+
+        getDeptDoctors: builder.query({
+            query: (deptId) => ({
+                url: `/department/doctors?deptId=${deptId}`,
+                method: "GET"
+            }),
+            providesTags: ["Department", "Doctor"]
+        })
     })
 })
 
 export const {
     useAddDepartmentMutation,
     useDeactivateDepartmentMutation,
-    useGetAllDepartmentQuery
+    useActivateDepartmentMutation,
+    useGetAllDepartmentQuery,
+    useGetDeptDoctorsQuery
 } = departmentApi;

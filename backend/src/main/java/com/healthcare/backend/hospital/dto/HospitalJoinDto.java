@@ -22,12 +22,12 @@ public class HospitalJoinDto {
     @NotNull
     private String roleName;
     
-    private String departmentName;
+    private UUID departmentId;
     private BigDecimal consulationFee;
 
-    private String labName;
+    private UUID labId;
 
-    private String pharmacyName;
+    private UUID pharmacyId;
 
     private Map<String, Object> metadata;
 }

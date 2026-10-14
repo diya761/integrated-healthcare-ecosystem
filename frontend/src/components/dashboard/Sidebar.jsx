@@ -6,6 +6,8 @@ import { NavLink } from 'react-router-dom';
 import { GiHamburgerMenu } from "react-icons/gi";
 
 export default function Sidebar({ onToggle }) {
+    console.log(useSelector(state => state.auth.user));
+    
     const permissions = useSelector(state => state.auth.user?.permissions || []);
     const visibleItems = SidebarItems.filter(item => !item.permission || permissions.includes(item.permission));
 

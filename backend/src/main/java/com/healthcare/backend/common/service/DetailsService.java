@@ -52,6 +52,7 @@ public class DetailsService {
                                                 item.put("deptId", entry.getKey().getId());
                                                 item.put("deptName", entry.getKey().getName());
                                                 item.put("fee", entry.getValue());
+                                                item.put("deptStatus", entry.getKey().isActive() ? "ACTIVE" : "INACTIVE");
                                                 return item;
                                         })
                                         .toList();

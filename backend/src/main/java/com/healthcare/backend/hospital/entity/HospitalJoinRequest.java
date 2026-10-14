@@ -56,6 +56,10 @@ public class HospitalJoinRequest {
     @JoinColumn(name = "pharmacy_id", nullable = true)
     private Pharmacy pharmacy;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "identity_id", nullable = true)
+    private HospitalUsersIdentity identity = null;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private HospitalJoinRequestStatus status = HospitalJoinRequestStatus.PENDING;

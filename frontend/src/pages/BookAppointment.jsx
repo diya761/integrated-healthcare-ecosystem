@@ -135,7 +135,7 @@ function BookAppointment() {
                                             </label>
                                             <div className="flex flex-wrap gap-1.5">
                                                 {departments.map((dept) => (
-                                                    <button
+                                                    (dept.deptStatus === "ACTIVE" && <button
                                                         key={dept.deptId}
                                                         type="button"
                                                         onClick={() => handleDeptChange(doctor.detailId, dept)}
@@ -145,7 +145,7 @@ function BookAppointment() {
                                                             }`}
                                                     >
                                                         {dept.deptName}
-                                                    </button>
+                                                    </button>)
                                                 ))}
                                             </div>
                                         </div>

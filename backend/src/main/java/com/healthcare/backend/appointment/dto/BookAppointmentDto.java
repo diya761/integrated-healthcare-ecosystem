@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -12,7 +11,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class BookAppointmentDto {
 
     @NotNull 
@@ -33,5 +31,18 @@ public class BookAppointmentDto {
     private LocalDate appointmentDate;
 
     private String timeSlot;
+
+    public BookAppointmentDto(UUID hospitalId, UUID doctorId, String patientEmail, 
+                                  UUID departmentId, String description, 
+                                  LocalDate appointmentDate, String timeSlot) {
+    this.hospitalId = hospitalId;
+    this.doctorId = doctorId;
+    this.patientEmail = patientEmail;
+    this.departmentId = departmentId;
+    this.description = description;
+    this.appointmentDate = appointmentDate;
+    this.timeSlot = timeSlot;
+}
+
 }
 

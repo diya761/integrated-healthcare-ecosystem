@@ -7,9 +7,10 @@ import Button from '../ui/Button';
 import { MdDelete } from 'react-icons/md';
 import { IoMdAdd } from "react-icons/io";
 import { useGetHospitalLabsQuery } from '../../services/hospitalApi';
-import { useAddLaboratoryMutation, useDeactivateLaboratoryMutation } from '../../services/laboratorApi';
+import { useActivateLaboratoryMutation, useAddLaboratoryMutation, useDeactivateLaboratoryMutation } from '../../services/laboratorApi';
 import { createLabSchema } from '../../schemas/requestSchema';
 import ViewLabTests from './ViewLabTests';
+import ViewLabStaff from './ViewLabStaff';
 
 function Lab() {
     const [showAddForm, setShowAddForm] = useState(false);
@@ -36,6 +37,8 @@ function Lab() {
 
     const [addLab, { isLoading: addingLab }] = useAddLaboratoryMutation();
     const [deactivate, { isLoading: deactivatingLab }] = useDeactivateLaboratoryMutation();
+    const [activate, { isLoading: activatingLab }] = useActivateLaboratoryMutation();
+
 
     const { register, handleSubmit, resetField, formState: { errors, isSubmitting } } = useForm({
         resolver: zodResolver(createLabSchema),
@@ -68,13 +71,31 @@ function Lab() {
         }
     };
 
+    const handleActivate = async (labId) => {
+        try {
+
+            const res = await activate(labId).unwrap();
+
+            console.log(res);
+
+        } catch (err) {
+            console.error("Failed to activate department:", err);
+        }
+    }
+
     const handleViewTests = (lab) => {
         setViewLabTests(true);
         setSelectedLab(lab)
     }
 
+    const handleStaffDetails = (lab) => {
+        setViewStaffDetails(true);
+        setSelectedLab(lab)
+    }
+
     const onClose = () => {
-        setViewLabTests(false)
+        setViewLabTests(false);
+        setViewStaffDetails(false);
     }
 
 
@@ -156,6 +177,8 @@ function Lab() {
                                         </tr>
                                     </thead>
                                     <tbody className="bg-white divide-y divide-slate-100">
+                                        {console.log(labs)
+                                        }
                                         {labs.length === 0 ? (
                                             <tr>
                                                 <td colSpan="3" className="px-6 py-10 text-center text-md text-[#7a9692]">
@@ -164,48 +187,57 @@ function Lab() {
                                             </tr>
                                         ) : (
                                             labs?.map((lab) => (
-                                                    <tr key={lab.labId} className="hover:bg-slate-50/50 transition-colors">
-                                                        <td className="px-10 py-4 whitespace-nowrap text-md font-medium text-slate-800">
-                                                            {lab.labName}
-                                                        </td>
-                                                        <td className="px-10 py-4 whitespace-nowrap text-md">
-                                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${lab.active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                                                                {lab.active !== false ? 'Active' : 'Inactive'}
-                                                            </span>
-                                                        </td>
-                                                        <td className="px-10 py-4 whitespace-nowrap text-right text-md font-medium">
-                                                            {lab.active !== false && (
-                                                                <div className='flex flex-wrap justify-end items-center gap-3'>
+                                                <tr key={lab.labId} className="hover:bg-slate-50/50 transition-colors">
+                                                    <td className="px-10 py-4 whitespace-nowrap text-md font-medium text-slate-800">
+                                                        {lab.labName}
+                                                    </td>
+                                                    <td className="px-10 py-4 whitespace-nowrap text-md">
+                                                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${lab.active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                                                            {lab.active !== false ? 'Active' : 'Inactive'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-10 py-4 whitespace-nowrap text-right text-md font-medium">
+                                                        {lab.active !== false ? (
+                                                            <div className='flex flex-wrap justify-end items-center gap-3'>
 
-                                                                    <button
-                                                                        className="cursor-pointer px-3 py-1.5 text-sm font-semibold bg-emerald-800 text-white hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
-                                                                        onClick={() => handleViewTests(lab)}
-                                                                    >
-                                                                        View Lab Tests
-                                                                    </button>
+                                                                <button
+                                                                    className="cursor-pointer px-3 py-1.5 text-sm font-semibold bg-emerald-800 text-white hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+                                                                    onClick={() => handleViewTests(lab)}
+                                                                >
+                                                                    View Lab Tests
+                                                                </button>
 
-                                                                    <button
-                                                                        className="cursor-pointer px-3 py-1.5 text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
-                                                                        onClick={() => handleApprove(request.requestId)}
-                                                                    >
-                                                                        Staff Details
-                                                                    </button>
+                                                                <button
+                                                                    className="cursor-pointer px-3 py-1.5 text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
+                                                                    onClick={() => handleStaffDetails(lab)}
+                                                                >
+                                                                    Staff Details
+                                                                </button>
 
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleDeactivate(lab.labId)}
-                                                                        disabled={deactivatingLab}
-                                                                        className="p-1.5 text-slate-400 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-rose-50 inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-rose-500"
-                                                                        title="Deactivate laboratory"
-                                                                    >
-                                                                        <MdDelete size={20} />
-                                                                    </button>
-                                                                </div>
-                                                            )}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDeactivate(lab.labId)}
+                                                                    disabled={deactivatingLab}
+                                                                    className="p-1.5 text-slate-400 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-rose-50 inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-rose-500"
+                                                                    title="Deactivate laboratory"
+                                                                >
+                                                                    <MdDelete size={20} />
+                                                                </button>
+                                                            </div>
+                                                        ) :
+                                                            <div className='flex flex-wrap justify-end items-center gap-3'>
 
-                                                        </td>
+                                                                <button
+                                                                    className="cursor-pointer px-3 py-1.5 text-sm font-semibold bg-emerald-800 text-white hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+                                                                    onClick={() => handleActivate(lab.labId)}
+                                                                >
+                                                                    Activate
+                                                                </button>
+                                                            </div>}
 
-                                                    </tr>
+                                                    </td>
+
+                                                </tr>
                                             ))
 
                                         )}
@@ -219,7 +251,7 @@ function Lab() {
 
             </div>
             {viewLabTests && selectedLab && <ViewLabTests lab={selectedLab} onClose={onClose} />}
-
+            {viewStaffDetails && selectedLab && <ViewLabStaff lab={selectedLab} onClose={onClose} />}
         </div>
     );
 }

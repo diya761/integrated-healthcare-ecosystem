@@ -6,7 +6,7 @@ import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.medicine.entity.Medicine;
 
 import com.healthcare.backend.medicine.repository.MedicineRepository;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
 import java.util.ArrayList;
@@ -84,7 +84,7 @@ public class PrescriptionService {
                 appointment.setPrescription(prescription);
                 appointmentRepository.save(appointment);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 saved.getAppointment().getPatient().getId(),
                                 "PRESCRIPTION_ADDED",
                                 "Your prescription is ready for your latest appointment.");
@@ -129,7 +129,7 @@ public class PrescriptionService {
 
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 saved.getPrescription().getAppointment().getPatient().getId(),
                                 "PRESCRIPTION_ITEM_ADDED",
                                 "New prescription item has been added to your prescription.");
@@ -167,7 +167,7 @@ public class PrescriptionService {
 
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 saved.getPrescription().getAppointment().getPatient().getId(),
                                 "PRESCRIPTION_ITEM_EDITED",
                                 "A prescription item has been edited from your prescription.");
@@ -203,7 +203,7 @@ public class PrescriptionService {
 
                 prescriptionItemRepository.delete(item);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 prescription.getAppointment().getPatient().getId(),
                                 "PRESCRIPTION_ITEM_REMOVED",
                                 "A prescription item has been removed from your prescription.");

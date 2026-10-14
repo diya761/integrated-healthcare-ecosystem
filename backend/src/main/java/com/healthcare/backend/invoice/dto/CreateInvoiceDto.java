@@ -8,27 +8,35 @@ import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@AllArgsConstructor 
+@Getter
+@Setter
+@NoArgsConstructor
 public class CreateInvoiceDto {
 
-    @NotNull 
-    private UUID hospitalId;
+  @NotNull
+  private UUID hospitalId;
 
-    private UUID patientId;
+  private UUID patientId;
 
-    private UUID appointmentId;
+  private UUID appointmentId;
 
-    private List<CreateInvoiceItemDto> items = new ArrayList<>();
+  private List<CreateInvoiceItemDto> items = new ArrayList<>();
 
-    private Map<String, Object> additionalWalkInDetails = new HashMap<>();
+  private Map<String, Object> additionalWalkInDetails = new HashMap<>();
 
-    private BigDecimal invoiceTotal;
+  private BigDecimal invoiceTotal;
+
+  public CreateInvoiceDto(UUID hospitalId, UUID patientId, UUID appointmentId, List<CreateInvoiceItemDto> items,
+      Map<String, Object> additionalWalkInDetails, BigDecimal invoiceTotal) {
+    this.hospitalId = hospitalId;
+    this.patientId = patientId;
+    this.appointmentId = appointmentId;
+    this.items = items;
+    this.additionalWalkInDetails = additionalWalkInDetails;
+    this.invoiceTotal = invoiceTotal;
+  }
 }

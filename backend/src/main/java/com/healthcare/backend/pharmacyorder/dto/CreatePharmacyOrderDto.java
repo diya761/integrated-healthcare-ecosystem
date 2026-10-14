@@ -1,11 +1,12 @@
 package com.healthcare.backend.pharmacyorder.dto;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,7 +14,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class CreatePharmacyOrderDto {
 
     @NotNull 
@@ -23,7 +23,7 @@ public class CreatePharmacyOrderDto {
 
     private String patientEmail;
     
-    private List<CreatePharmacyOrderItemDto> items;
+    private List<CreatePharmacyOrderItemDto> items = new ArrayList<>();
     
-    private Map<String, Object> additionalWalkInDetails;
+    private Map<String, Object> additionalWalkInDetails = new HashMap<>();
 }

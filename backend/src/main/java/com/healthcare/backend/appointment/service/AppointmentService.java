@@ -4,7 +4,7 @@ import com.healthcare.backend.department.repository.DepartmentRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
 import com.healthcare.backend.leave.entity.Leave;
 import com.healthcare.backend.leave.repository.LeaveRepository;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
 
 import java.time.LocalDate;
@@ -146,7 +146,7 @@ public class AppointmentService {
 
                 Appointment saved = appointmentRepository.save(appointment);
 
-                CreateNotifcationDto notification = new CreateNotifcationDto(
+                CreateNotificationDto notification = new CreateNotificationDto(
                                 doctor.getUser().getId(),
                                 "APPOINTMENT_BOOKED",
                                 "Appointment booked for department:" + appointment.getDepartment().getName()
@@ -245,7 +245,7 @@ public class AppointmentService {
 
                 appointmentRepository.save(appointment);
 
-                CreateNotifcationDto notification = new CreateNotifcationDto(
+                CreateNotificationDto notification = new CreateNotificationDto(
                                 appointment.getPatient().getUser().getId(),
                                 "APPOINTMENT_CANCELLED",
                                 "Appointment cancelled for department:" + appointment.getDepartment().getName()
@@ -291,7 +291,7 @@ public class AppointmentService {
 
                 appointmentRepository.save(appointment);
 
-                CreateNotifcationDto notification = new CreateNotifcationDto(
+                CreateNotificationDto notification = new CreateNotificationDto(
                                 appointment.getPatient().getUser().getId(),
                                 "APPOINTMENT_RESCHEDULED",
                                 "Appointment with token:" + appointment.getTokenNo()

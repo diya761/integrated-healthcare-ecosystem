@@ -1,12 +1,12 @@
 package com.healthcare.backend.invoice.dto;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import com.healthcare.backend.invoice.enums.InvoiceType;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,14 +14,20 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class InvoiceItemResponseDto {
 
     private UUID invoiceId;
 
     private  InvoiceType invoiceType;
     
-    private Map<String, Object> invoiceDetails;
+    private Map<String, Object> invoiceDetails = new HashMap<>();
 
     private BigDecimal itemTotal;
+
+     public InvoiceItemResponseDto(UUID invoiceId, InvoiceType invoiceType, Map<String, Object> invoiceDetails, BigDecimal itemTotal) {
+        this.invoiceId = invoiceId;
+        this.invoiceType = invoiceType;
+        this.invoiceDetails = invoiceDetails;
+        this.itemTotal = itemTotal;
+    }
 }

@@ -19,6 +19,7 @@ import com.healthcare.backend.laboratory.dto.CreateLabRequestDto;
 import com.healthcare.backend.laboratory.dto.CreateLabTestDto;
 import com.healthcare.backend.laboratory.dto.EditLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
+import com.healthcare.backend.laboratory.dto.LabStaffDto;
 import com.healthcare.backend.laboratory.dto.LabTestResponseDto;
 import com.healthcare.backend.laboratory.service.LaboratoryService;
 
@@ -84,6 +85,18 @@ public class LaboratoryController {
         return ResponseEntity.ok(response);
     }
 
+    @PatchMapping("/activate")
+    @PreAuthorize("@hospitalSecurity.canDeactivateLab(#labId)")
+    public ResponseEntity<Map<String, String>> activateLaboratory(@RequestParam UUID labId) {
+
+        laboratoryService.activateLaboratory(labId);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", labId + "Laboratory activated.");
+
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/lab-test/add")
     @PreAuthorize("@hospitalSecurity.canAddOrRemoveLabTest(#request.labId, 'ADD_LAB_TEST')")
     public ResponseEntity<Map<String, String>> addLabTest(@RequestBody CreateLabTestDto request) {
@@ -118,7 +131,7 @@ public class LaboratoryController {
     }
 
     @PostMapping("/lab-test/update")
-    @PreAuthorize("@hospitalSecurity.canAddOrRemoveLabTest(#data.labTestId, 'REMOVE_LAB_TEST')")
+    @PreAuthorize("@hospitalSecurity.canAddOrRemoveLabTest(#data.labTestId, 'EDIT_LAB_TEST')")
     public ResponseEntity<Map<String, String>> updateLabTest(@RequestBody EditLabTestDto data) {
 
         String result = laboratoryService.updateLabTest(data);
@@ -128,4 +141,14 @@ public class LaboratoryController {
 
         return ResponseEntity.ok(response);
     }
+
+    
+    @GetMapping("/staff")
+    public ResponseEntity<List<LabStaffDto>> getLabStaffDetails(@RequestParam UUID labId) {
+
+        List<LabStaffDto> response = laboratoryService.getLabStaffDetails(labId);
+        
+        return ResponseEntity.ok(response);
+    }
+    
 }

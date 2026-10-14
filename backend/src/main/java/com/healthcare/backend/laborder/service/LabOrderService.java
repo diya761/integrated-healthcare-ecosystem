@@ -37,7 +37,7 @@ import com.healthcare.backend.laborder.entity.LabOrder;
 import com.healthcare.backend.laborder.entity.LabOrderItem;
 import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
 import com.healthcare.backend.laborder.repository.LabOrderRepository;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.role.entity.Role;
 import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
@@ -169,7 +169,7 @@ public class LabOrderService {
 
                 
                 if (saved.getPatient() != null) {
-                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                         saved.getPatient().getId(),
                                         "PHARMACY_ORDER_CREATED",
                                         "A pharmacy order has been created for you.");
@@ -284,7 +284,7 @@ public class LabOrderService {
                 item.setStatus(LabOrderStatusEnum.IN_PROGRESS);
                 labOrderItemRepository.save(item);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
                                 "LAB_ORDER_ITEM_IN_PROGRESS",
                                 "Your lab order item is in progress.");
@@ -306,7 +306,7 @@ public class LabOrderService {
                 item.setStatus(LabOrderStatusEnum.CANCELLED);
                 labOrderItemRepository.save(item);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
                                 "LAB_ORDER_ITEM_CANCELLED",
                                 "Your lab order item is cancelled.");
@@ -342,7 +342,7 @@ public class LabOrderService {
 
                 labOrderRepository.save(order);
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
                                 "LAB_ORDER_ITEM_RESULT_UPLOADED",
                                 "Result Report has been uploaded for your lab order item.");
@@ -425,7 +425,7 @@ public class LabOrderService {
 
         invoiceService.createInvoice(invoice);
 
-        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+        CreateNotificationDto notifcation = new CreateNotificationDto(
                                 (order.getPatient() != null ? order.getPatient().getId() : null),
                                 "LAB_ORDER_INVOICE_GENERATED",
                                 "You latest lab order's invoice has been generated. Please review and clear payment.");

@@ -111,7 +111,7 @@ function RegisterHospitalPage() {
 
                             <div className='grid place-content-center gap-y-1 text-left'>
                                 <AuthCard description={"Partner with MediConnect to scale your healthcare delivery and provide a modern, patient-first experience. Seamlessly manage your appointment schedules, coordinate staff, and track clinical data all in one secure platform."}>
-                                    
+
                                     <h1 className='text-3xl font-bold mb-5  text-green-950 py-4'>
                                         Enter email for Hospital Admin's Account
                                     </h1>
@@ -163,12 +163,7 @@ function RegisterHospitalPage() {
                                     type='password'
                                     onChange={(e) => setPassword(e.target.value)}
                                 />
-                                <Button
-                                    type="button"
-                                    onClick={() => setStep(prev => prev - 1)}
-                                    className="rounded-xl my-2"
 
-                                >Go Back</Button>
                                 <Button
                                     type='button'
                                     className="rounded-xl my-2"
@@ -177,11 +172,16 @@ function RegisterHospitalPage() {
                                     Next
                                 </Button>
 
+                                <Button
+                                    type="button"
+                                    onClick={() => setStep(prev => prev - 1)}
+                                    className="rounded-xl my-2"
 
+                                >Go Back</Button>
                                 {((step === 3 && verificationFailed) && !needRegister) &&
                                     <div className='my-5 text-text-error text-lg text-center'>
                                         <h1>Verification failed. Please try again.</h1>
-                                    <p className='text-gray-700 text-sm pt-4'>Don't have an account?</p>
+                                        <p className='text-gray-700 text-sm pt-4'>Don't have an account?</p>
                                         <Button type="button" onClick={() => setStep(4)} className="rounded-xl my-2"
                                         >Create New Admin Account</Button>
                                     </div>

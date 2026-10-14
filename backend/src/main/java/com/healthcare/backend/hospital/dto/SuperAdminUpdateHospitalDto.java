@@ -5,7 +5,6 @@ import java.util.UUID;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
 
 import jakarta.validation.constraints.Email;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,7 +12,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class SuperAdminUpdateHospitalDto {
 
     private UUID id;
@@ -28,4 +26,11 @@ public class SuperAdminUpdateHospitalDto {
 
     private HospitalStatus status;
 
+    public SuperAdminUpdateHospitalDto(UUID id, String hospitalName, String hospitalEmail, String adminEmail, HospitalStatus status) {
+        this.id = id;
+        this.hospitalName = hospitalName;
+        this.hospitalEmail = hospitalEmail;
+        this.adminEmail = adminEmail;
+        this.status = status;
+    }
 }

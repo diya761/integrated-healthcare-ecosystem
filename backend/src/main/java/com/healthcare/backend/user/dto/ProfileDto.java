@@ -6,7 +6,6 @@ import java.util.Map;
 
 import com.healthcare.backend.common.entity.Address;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,7 +13,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class ProfileDto {
 
     private String firstName;
@@ -30,4 +28,15 @@ public class ProfileDto {
     private Address address;
 
     private Map<String, Object> metadata = new HashMap<>();
+
+    public ProfileDto(String firstName, String lastName, String phone, LocalDate dateOfBirth, 
+                      String bloodGroup, Address address, Map<String, Object> metadata) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.phone = phone;
+        this.dateOfBirth = dateOfBirth;
+        this.bloodGroup = bloodGroup;
+        this.address = address;
+        this.metadata = metadata;
+    }
 }

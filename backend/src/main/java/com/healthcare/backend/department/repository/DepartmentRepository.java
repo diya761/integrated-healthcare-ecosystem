@@ -21,5 +21,9 @@ public interface DepartmentRepository extends JpaRepository<Department, UUID> {
 
     Optional<Department> findByNameAndHospital(String name, Hospital hospital);
 
+    Optional<Department> findByIdAndHospital(UUID id, Hospital hospital);
+
     List<Department> findByHospital(Hospital hospital);
+
+    boolean existsByName(String name);
 }

@@ -26,11 +26,21 @@ export const hospitalStaffApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["HospitalStaffRequests"]
         }),
+
+
+        removeUserHospitalRole: builder.mutation({
+            query: (identityId) => ({
+                url: `/join-hospital/remove-role?identityId=${identityId}`,
+                method: "PATCH"
+            }),
+            invalidatesTags: ["HospitalStaffRequests", "LabStaff", "Doctor"]
+        })
     })
 });
 
 export const {
     useViewStaffRequestsQuery,
     useApproveStaffRequestMutation,
-    useRejectStaffRequestMutation
+    useRejectStaffRequestMutation,
+    useRemoveUserHospitalRoleMutation
 } = hospitalStaffApi;

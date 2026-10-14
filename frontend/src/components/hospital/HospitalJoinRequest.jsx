@@ -41,10 +41,10 @@ function HospitalJoinRequest() {
         defaultValues: {
             hospitalId: "",
             roleName: "",
-            departmentName: "",
+            departmentId: "",
             consulationFee: 0.0,
-            labName: "",
-            pharmacyName: "",
+            labId: "",
+            pharmacyId: "",
             additionalInfo: {
                 yoe: 0,
                 qualification: "",
@@ -78,10 +78,10 @@ function HospitalJoinRequest() {
             reset({
                 hospitalId: "",
                 roleName: "",
-                departmentName: "",
+                departmentId: "",
                 consulationFee: 0.0,
-                labName: "",
-                pharmacyName: "",
+                labId: "",
+                pharmacyId: "",
                 additionalInfo: {
                     yoe: Number(profile.metadata["Years Of Experience"]) || 0,
                     qualification: profile.metadata["Qualifications"] || "",
@@ -103,15 +103,17 @@ function HospitalJoinRequest() {
 
     useEffect(() => {
         if (selectedRoleName || selectedHospitalId) {
-            resetField("departmentName");
+            resetField("departmentId");
             resetField("consulationFee");
-            resetField("labName");
-            resetField("pharmacyName");
+            resetField("labId");
+            resetField("pharmacyId");
         }
     }, [selectedRoleName, selectedHospitalId, resetField]);
 
     const onSubmit = async (data) => {
         try {
+            console.log(data);
+            
             setCloseAlert(false);
             const payload = {
                 userId: user?.userId,
@@ -187,9 +189,9 @@ function HospitalJoinRequest() {
                                         label="Department Name"
                                         placeholder="Select department"
                                         required={true}
-                                        options={departments?.map((dept) => ({ value: dept.deptName, label: dept.deptName })) || []}
-                                        error={errors.departmentName?.message}
-                                        {...register('departmentName')}
+                                        options={departments?.map((dept) => ({ value: dept.deptId, label: dept.deptName })) || []}
+                                        error={errors.departmentId?.message}
+                                        {...register('departmentId')}
                                     />
                                 </div>
 
@@ -290,9 +292,9 @@ function HospitalJoinRequest() {
                                     label='Pharmacy Name'
                                     placeholder='Select pharmacy'
                                     required={true}
-                                    options={pharmacies?.map(pharmacy => ({ value: pharmacy.name, label: pharmacy.name })) || []}
-                                    error={errors.pharmacyName?.message}
-                                    {...register("pharmacyName")}
+                                    options={pharmacies?.map(pharmacy => ({ value: pharmacy.id, label: pharmacy.name })) || []}
+                                    error={errors.pharmacyId?.message}
+                                    {...register("pharmacyId")}
                                 />
                             </div>
                         )}
@@ -303,9 +305,9 @@ function HospitalJoinRequest() {
                                     label='Laboratory Name'
                                     placeholder='Select laboratory'
                                     required={true}
-                                    options={labs?.map(lab => ({ value: lab.labName, label: lab.labName })) || []}
-                                    error={errors.labName?.message}
-                                    {...register("labName")}
+                                    options={labs?.map(lab => ({ value: lab.labId, label: lab.labName })) || []}
+                                    error={errors.labId?.message}
+                                    {...register("labId")}
                                 />
                             </div>
                         )}

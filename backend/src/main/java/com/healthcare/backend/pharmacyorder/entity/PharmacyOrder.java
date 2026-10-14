@@ -1,8 +1,7 @@
 package com.healthcare.backend.pharmacyorder.entity;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,7 +29,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -38,7 +36,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 @Entity 
 public class PharmacyOrder {
 
@@ -59,14 +56,14 @@ public class PharmacyOrder {
     private HospitalUsersIdentity patient; // if patient is registered on platform but has no prescription
 
     @OneToMany(mappedBy = "pharmacyOrder", cascade = CascadeType.ALL)
-    private List<PharmacyOrderItem> items  = new ArrayList<>();
+    private List<PharmacyOrderItem> items;
 
     @Enumerated(EnumType.STRING)
     private OrderStatusEnum orderStatus;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "additional_walkin_details", columnDefinition = "jsonb")
-    private Map<String, Object> additionalWalkInDetails = new HashMap<>();
+    private Map<String, Object> additionalWalkInDetails;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "invoice_id", nullable = false)

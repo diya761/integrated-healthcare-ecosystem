@@ -8,7 +8,6 @@ import java.util.UUID;
 import com.healthcare.backend.invoice.enums.InvoiceType;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -16,7 +15,6 @@ import lombok.Setter;
 @Getter 
 @Setter 
 @NoArgsConstructor 
-@AllArgsConstructor 
 public class CreateInvoiceItemDto {
 
     @NotNull 
@@ -29,4 +27,11 @@ public class CreateInvoiceItemDto {
     private Map<String, Object> invoiceDetails = new HashMap<>();
 
     private BigDecimal itemTotal;
+
+     public CreateInvoiceItemDto(UUID referenceId, InvoiceType invoiceType, Map<String, Object> invoiceDetails, BigDecimal itemTotal) {
+        this.referenceId = referenceId;
+        this.invoiceType = invoiceType;
+        this.invoiceDetails = invoiceDetails;
+        this.itemTotal = itemTotal;
+    }
 }

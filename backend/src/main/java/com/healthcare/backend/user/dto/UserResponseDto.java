@@ -4,15 +4,13 @@ import java.time.LocalDate;
 
 import com.healthcare.backend.common.entity.Address;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@AllArgsConstructor 
+@Getter
+@Setter
+@NoArgsConstructor
 public class UserResponseDto {
 
     private String firstName;
@@ -26,4 +24,14 @@ public class UserResponseDto {
     private String bloodGroup;
 
     private Address address;
+
+    public UserResponseDto(String firstName, String lastName, String phone, LocalDate dateOfBirth, String bloodGroup,
+            Address address) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.phone = phone;
+        this.dateOfBirth = dateOfBirth;
+        this.bloodGroup = bloodGroup;
+        this.address = address;
+    }
 }

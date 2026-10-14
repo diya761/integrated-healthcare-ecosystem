@@ -18,4 +18,6 @@ public interface PharmacyRepository extends JpaRepository<Pharmacy, UUID> {
     List<Pharmacy> findByHospital(Hospital hospital);
 
     Optional<Pharmacy> findByNameAndHospitalAndActiveTrue(String name, Hospital hospital);
+
+    Optional<Pharmacy> findByIdAndHospitalAndActiveTrue(UUID id, Hospital hospital);
 }

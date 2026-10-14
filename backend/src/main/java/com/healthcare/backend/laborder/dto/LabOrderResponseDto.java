@@ -1,20 +1,20 @@
 package com.healthcare.backend.laborder.dto;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@AllArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
 public class LabOrderResponseDto {
 
     private UUID labOrderId;
@@ -25,10 +25,21 @@ public class LabOrderResponseDto {
 
     private String patientEmail;
 
-    private Map<String, Object> additionalDetails;
+    private Map<String, Object> additionalDetails = new HashMap<>();
 
-    private List<LabOrderItemResponseDto> orderItemsRequest;
+    private List<LabOrderItemResponseDto> orderItemsRequest = new ArrayList<>();
 
     private LabOrderStatusEnum status;
 
+    public LabOrderResponseDto(UUID labOrderId, String hospitalName, UUID appointmentId, String patientEmail,
+            Map<String, Object> additionalDetails, List<LabOrderItemResponseDto> orderItemsRequest,
+            LabOrderStatusEnum status) {
+        this.labOrderId = labOrderId;
+        this.hospitalName = hospitalName;
+        this.appointmentId = appointmentId;
+        this.patientEmail = patientEmail;
+        this.additionalDetails = additionalDetails;
+        this.orderItemsRequest = orderItemsRequest;
+        this.status = status;
+    }
 }

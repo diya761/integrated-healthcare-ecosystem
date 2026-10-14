@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.department.dto.CreateDepartmentRequestDto;
 import com.healthcare.backend.department.dto.DepartmentResponseDto;
+import com.healthcare.backend.department.dto.DeptDoctorDto;
 import com.healthcare.backend.department.service.DepartmentService;
 
 import java.util.HashMap;
@@ -81,5 +82,27 @@ public class DepartmentController {
 
         return ResponseEntity.ok(result);
     }
+
+    @PatchMapping("/activate")
+    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#deptId)")
+    public ResponseEntity<Map<String, String>> activateDepartment(@RequestParam String deptId) {
+
+        UUID id = UUID.fromString(deptId);
+
+        departmentService.activateDepartment(id);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", "Department activated");
+
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/doctors")
+    public ResponseEntity<List<DeptDoctorDto>> getDeptDoctors(@RequestParam UUID deptId) {
+
+        List<DeptDoctorDto> response = departmentService.getDeptDoctors(deptId);
+
+        return ResponseEntity.ok(response);
+    }
+    
 
 }

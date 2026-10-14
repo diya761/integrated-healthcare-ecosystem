@@ -8,7 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.auditlog.annotation.Auditable;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.dto.NotificationResponseDto;
 import com.healthcare.backend.notification.entity.Notification;
 import com.healthcare.backend.notification.repository.NotificationRepository;
@@ -33,7 +33,7 @@ public class NotificationService {
         entityType = "USERS",
         entityId = "#request.sentToUserId"
     )
-    public void createNotification(CreateNotifcationDto request) {
+    public void createNotification(CreateNotificationDto request) {
 
         Users user = userRepository.findById(request.getSentToUserId())
                 .orElseThrow(() -> new RuntimeException("User doest not exist."));

@@ -4,15 +4,13 @@ import java.time.LocalDate;
 
 import com.healthcare.backend.leave.enums.LeaveStatus;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter 
 @Setter 
-@NoArgsConstructor 
-@AllArgsConstructor 
+@NoArgsConstructor  
 public class LeaveResponseDto {
 
     private String hospitalName;
@@ -29,4 +27,13 @@ public class LeaveResponseDto {
 
     private String approvedBy;
 
+    public LeaveResponseDto(String hospitalName, String takenBy, LocalDate startDate, LocalDate endDate, String reason, LeaveStatus status, String approvedBy) {
+        this.hospitalName = hospitalName;
+        this.takenBy = takenBy;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.reason = reason;
+        this.status = status;
+        this.approvedBy = approvedBy;
+    }
 }

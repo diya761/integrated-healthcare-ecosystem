@@ -30,7 +30,7 @@ import com.healthcare.backend.invoice.entity.InvoiceItem;
 import com.healthcare.backend.invoice.enums.InvoiceStatus;
 import com.healthcare.backend.invoice.repository.InvoiceItemRepository;
 import com.healthcare.backend.invoice.repository.InvoiceRepository;
-import com.healthcare.backend.notification.dto.CreateNotifcationDto;
+import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.user.entity.Users;
 
 @Service
@@ -170,7 +170,7 @@ public class InvoiceService {
                 System.out.println("Here 3.4.....................");
 
                 if(saved.getPatient() != null){
-                        CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
                                 saved.getPatient().getUser().getId(),
                                 "INVOICE_GENERATED",
                                 "Your latest hospital invoice is now ready. Please review and process your payment.");
@@ -247,7 +247,7 @@ public class InvoiceService {
                         saved = invoiceRepository.save(invoice);
                 }
 
-                CreateNotifcationDto notifcation = new CreateNotifcationDto(
+                CreateNotificationDto notifcation = new CreateNotificationDto(
                                 invoice.getPatient().getId(),
                                 "NEW_INVOICE_ITEM_ADDED",
                                 "New invoice item is added to your latest hospital invoice. Please review and process your payment.");

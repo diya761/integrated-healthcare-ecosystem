@@ -15,6 +15,10 @@ public interface LaboratoryRepository extends JpaRepository<Laboratory, UUID>{
     
     Optional<Laboratory> findByNameAndHospital(String name, Hospital hospital);
 
+    List<Laboratory> findByHospital(Hospital hospital);
+    
+    Optional<Laboratory> findByIdAndHospital(UUID id, Hospital hospital);
+
     Optional<Laboratory> findByNameAndActiveTrue(String name);
 
     List<Laboratory> findByActive(Boolean value);

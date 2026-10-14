@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { IoClose, IoAddOutline, IoPencilOutline, IoTrashOutline } from 'react-icons/io5';
+import { IoClose, IoAddOutline } from 'react-icons/io5';
+import { MdModeEdit } from "react-icons/md";
+import { RiDeleteBin6Line } from "react-icons/ri";
+
 import AddLabTest from './AddLabTest';
 import { useAddLabTestMutation, useEditLabTestMutation, useGetLabTestsQuery, useRemoveLabTestMutation } from '../../services/laboratorApi';
 
@@ -38,20 +41,20 @@ function ViewLabTests({ lab, onClose }) {
         setEditMode(false);
     };
 
-    
 
-    if(testError) console.log(testError);
-    
+
+    if (testError) console.log(testError);
+
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onClick={onClose}>
             <div className="relative w-full max-w-4xl max-h-[85vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
 
                 {/* Header */}
-                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-5">
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-8 pt-8 pb-5">
                     <div>
-                        <h2 className="text-xl font-bold text-slate-900">{lab.labName}</h2>
-                        <p className="text-md text-slate-500 mt-0.5">Manage and view directory of lab tests</p>
+                        <h2 className="text-2xl font-bold text-slate-900">{lab.labName}</h2>
+                        <p className="text-md text-slate-500 mt-1">Manage and view directory of lab tests</p>
                     </div>
                     <div className="flex items-center gap-3">
                         <button
@@ -61,16 +64,16 @@ function ViewLabTests({ lab, onClose }) {
                             <IoAddOutline size={20} />
                             Add Test
                         </button>
-                        <button onClick={onClose} className="rounded-xl p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors" aria-label="Close">
+                        <button onClick={onClose} className="rounded-xl p-2 text-slate-600 hover:bg-slate-50 hover:text-slate-600 transition-colors" aria-label="Close">
                             <IoClose size={22} />
                         </button>
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50">
+                <div className="flex-1 overflow-y-auto p-8 bg-slate-50/50">
 
                     {/* Add / Edit Form */}
-                    
+
                     {(addingTest || editMode) && (
                         <div className="mb-6 p-5 bg-white border border-slate-200 rounded-xl shadow-sm">
                             <AddLabTest
@@ -107,12 +110,12 @@ function ViewLabTests({ lab, onClose }) {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {tests.map(test => (
                                     <div
-                                        key={test.id}
+                                        key={test.labTestId}
                                         className="bg-white rounded-xl shadow-sm border border-slate-200/60 p-5 hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
                                     >
                                         <div>
                                             <div className="flex justify-between items-start mb-2 gap-3">
-                                                <h3 className="font-bold text-base text-slate-900 group-hover:text-green-700 transition-colors">
+                                                <h3 className="font-bold text-xl text-slate-900 group-hover:text-green-700 transition-colors">
                                                     {test.name}
                                                 </h3>
 
@@ -120,24 +123,24 @@ function ViewLabTests({ lab, onClose }) {
                                                 <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={() => openEditMode(test)}
-                                                        className="p-1.5 text-slate-500 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors"
+                                                        className="p-1 text-slate-900 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors"
                                                         title="Edit Test"
                                                     >
-                                                        <IoPencilOutline size={16} />
+                                                        <MdModeEdit size={20} />
                                                     </button>
                                                     <button
                                                         onClick={() => handleRemoveTest(test.id)}
                                                         disabled={removingTest}
-                                                        className="p-1.5 text-slate-500 hover:text-red-800 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
+                                                        className="p-1 text-slate-900 hover:text-red-800 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
                                                         title="Delete Test"
                                                     >
-                                                        <IoTrashOutline size={16} />
+                                                        <RiDeleteBin6Line size={20} />
                                                     </button>
                                                 </div>
                                             </div>
 
                                             {test.description ? (
-                                                <p className="text-md text-slate-600 line-clamp-3 mt-1 leading-relaxed">
+                                                <p className="text-md text-slate-600 mt-1 leading-relaxed">
                                                     {test.description}
                                                 </p>
                                             ) : (

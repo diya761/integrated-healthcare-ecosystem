@@ -25,6 +25,14 @@ export const laboratoryApi = baseApi.injectEndpoints({
             invalidatesTags: ["Laboratory", "LabStaff"]
         }),
 
+        activateLaboratory: builder.mutation({
+            query: (labId) => ({
+                url: `/laboratory/activate?labId=${labId}`,
+                method: "PATCH"
+            }),
+            invalidatesTags: ["Laboratory", "LabStaff"]
+        }),
+
         addLabTest: builder.mutation({
             query: (data) => ({
                 url: `/laboratory/lab-test/add`,
@@ -55,15 +63,25 @@ export const laboratoryApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Laboratory", "LabStaff"],
         }),
+
+        getLabStaffDetails: builder.query({
+            query: (labId) => ({
+                url: `/laboratory/staff?labId=${labId}`,
+                method: "GET"
+            }),
+            providesTags: ["Laboratory", "LabStaff"]
+        })
     })
 })
 
 export const {
     useAddLaboratoryMutation,
     useDeactivateLaboratoryMutation,
+    useActivateLaboratoryMutation,
     useGetAllLaboratoryQuery,
     useAddLabTestMutation,
     useGetLabTestsQuery,
     useRemoveLabTestMutation,
-    useEditLabTestMutation
+    useEditLabTestMutation,
+    useGetLabStaffDetailsQuery
 } = laboratoryApi;

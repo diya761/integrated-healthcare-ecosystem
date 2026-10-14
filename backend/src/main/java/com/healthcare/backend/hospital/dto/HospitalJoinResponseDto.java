@@ -2,7 +2,6 @@ package com.healthcare.backend.hospital.dto;
 
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -10,7 +9,6 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class HospitalJoinResponseDto {
 
     private UUID id;
@@ -18,4 +16,10 @@ public class HospitalJoinResponseDto {
     private String roleName;
     private String message;
 
+    public HospitalJoinResponseDto(UUID id, String hospitalName, String roleName, String message) {
+        this.id = id;
+        this.hospitalName = hospitalName;
+        this.roleName = roleName;
+        this.message = message;
+    }
 }

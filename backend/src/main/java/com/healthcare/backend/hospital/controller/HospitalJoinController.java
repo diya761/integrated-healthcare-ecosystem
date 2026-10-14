@@ -77,4 +77,17 @@ public class HospitalJoinController {
 
         return ResponseEntity.ok(result);
     }
+
+    @PatchMapping("/remove-role")
+    @PreAuthorize("@hospitalSecurity.canAdminRemoveUserRole(#identityId)")
+    public ResponseEntity<Map<String, String>> removeUserRole(
+            @RequestParam UUID identityId) {
+
+        String response = hospitalJoinService.removeUserRole(identityId);
+
+        Map<String, String> result = new HashMap<>();
+        result.put("message", response);
+
+        return ResponseEntity.ok(result);
+    }
 }

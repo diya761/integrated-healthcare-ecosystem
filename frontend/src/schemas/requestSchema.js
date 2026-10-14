@@ -3,33 +3,31 @@ import { z } from 'zod';
 export const hospitalJoinRequestSchema = z.object({
   hospitalId: z.string().min(1, 'Hospital is required'),
   roleName: z.string().min(1, 'Select some role to join hospital'),
-  departmentName: z.string().optional().or(z.literal(null)),
+  departmentId: z.string().optional().or(z.literal(null)),
   consulationFee: z.number().optional().or(z.literal(0.0)),
-  labName: z.string().optional().or(z.literal(null)),
-  pharmacyName: z.string().optional().or(z.literal(null)),
+  labId: z.string().optional().or(z.literal(null)),
+  pharmacyId: z.string().optional().or(z.literal(null)),
+  
   additionalInfo: z.object({
-    yoe: z.number().min(0, "Years of experience can't be less than 0"),
-    qualification: z.string().min(1, 'Qualifications are required'),
-    expertise: z.string().min(1, 'Expertise areas are required'),
-    morningShiftFrom: z.string().min(1, 'Morning shift start time is required'),
-    morningShiftTo: z.string().min(1, 'Morning shift end time is required'),
-    eveningShiftFrom: z.string().min(1, 'Evening shift start time is required'),
-    eveningShiftTo: z.string().min(1, 'Evening shift end time is required'),
-  }).optional().or(z.literal(null))
+    yoe: z.number().min(0, "Years of experience can't be less than 0").optional(),
+    qualification: z.string().optional(),
+    expertise: z.string().optional(),
+    morningShiftFrom: z.string().optional(),
+    morningShiftTo: z.string().optional(),
+    eveningShiftFrom: z.string().optional(),
+    eveningShiftTo: z.string().optional(),
+  }).optional().or(z.literal(null)),
 })
 .superRefine((data, ctx) => {
-  // If the role is DOCTOR, both department and consultation fee are required
   if (data.roleName === 'ROLE_DOCTOR') {
-    // Check departmentName
-    if (!data.departmentName || data.departmentName.trim() === '') {
+    if (!data.departmentId || data.departmentId.trim() === '') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Department name is required for doctors.',
-        path: ['departmentName'],
+        path: ['departmentId'],
       });
     }
 
-    // Check consulationFee
     if (data.consulationFee === undefined || data.consulationFee === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -38,8 +36,8 @@ export const hospitalJoinRequestSchema = z.object({
       });
     }
 
-    // Check if additional info is missing entirely
-    if (!data.additionalInfo) {
+    const info = data.additionalInfo;
+    if (!info || !info.qualification || !info.expertise || !info.morningShiftFrom || !info.morningShiftTo || !info.eveningShiftFrom || !info.eveningShiftTo) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Kindly complete details for your profile',
@@ -47,25 +45,28 @@ export const hospitalJoinRequestSchema = z.object({
       });
     }
   } 
-  else if (data.roleName === 'ROLE_PHARMACY_MANAGER' || data.roleName === 'ROLE_PHARMACY_STAFF') {
-    if (!data.pharmacyName || data.pharmacyName.trim() === '') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Pharmacy name is required for pharmacy staff.',
-        path: ['pharmacyName'],
-      });
-    }
-  } 
+  
   else if (data.roleName === 'ROLE_LAB_STAFF') {
-    if (!data.labName || data.labName.trim() === '') {
+    if (!data.labId || data.labId.trim() === '') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Laboratory name is required for lab staff.',
-        path: ['labName'],
+        path: ['labId'],
+      });
+    }
+  } 
+  
+  else if (data.roleName === 'ROLE_PHARMACY_MANAGER' || data.roleName === 'ROLE_PHARMACY_STAFF') {
+    if (!data.pharmacyId || data.pharmacyId.trim() === '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Pharmacy name is required for pharmacy staff.',
+        path: ['pharmacyId'],
       });
     }
   }
 });
+
 
 
 export const createDeptSchema = z.object({
