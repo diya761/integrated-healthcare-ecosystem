@@ -14,12 +14,13 @@ import ProtectedRoute from './components/auth/ProtectedRoute.jsx'
 import Layout from './pages/Layout.jsx'
 import ViewAllHospitals from './components/hospital/ViewAllHospitals.jsx'
 import PendingHospitalRequests from './components/hospital/PendingHospitalRequests.jsx'
-import NewHospitalRequests from './components/hospital/NewHospitalRequests.jsx'
+import AllHospitalRequests from './components/hospital/AllHospitalRequests.jsx'
 import HospitalJoinRequest from './components/hospital/HospitalJoinRequest.jsx'
 import NewStaffRequests from './components/hospital/NewStaffRequests.jsx'
 import ManageHospital from './pages/ManageHospital.jsx'
 import BookAppointment from './pages/BookAppointment.jsx'
 import AppointmentForm from './components/appointment/AppointmentForm.jsx'
+import PharmacyInventory from './components/pharmacy/PharmacyInventory.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -40,12 +41,12 @@ const router = createBrowserRouter(
           <Route path='/dashboard' element={<Dashboard />} />
           <Route path='/hospital-requests' element={<PendingHospitalRequests />} />
           <Route path='/hospitals' element={<ViewAllHospitals />} />
-          <Route path='/all-hospital-requests' element={<NewHospitalRequests />} />
+          <Route path='/all-hospital-requests' element={<AllHospitalRequests />} />
           <Route path='/join-hospital' element={<HospitalJoinRequest />} />
           <Route path='/staff-requests' element={<NewStaffRequests />} />
           <Route path='/manage-hospital' element={<ManageHospital />} />
           <Route path='/book-appointment' element={<BookAppointment />} />
-          <Route path='/book' element={<AppointmentForm />} />
+          <Route path='/pharmacy-inventory' element={<PharmacyInventory />} />
         </Route>
       </Route>
     </Route>

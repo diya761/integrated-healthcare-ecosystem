@@ -15,9 +15,11 @@ import lombok.Setter;
 @NoArgsConstructor
 public class PharmacyResponseDto {
 
-    private UUID pharmactyId;
+    private UUID pharmacyId;
 
     private String pharmacyName;
+
+    private UUID hospitalId;
 
     private String hospitalName;
 
@@ -29,24 +31,25 @@ public class PharmacyResponseDto {
 
     private Address address;
 
-    private boolean status;
+    private boolean active;
 
-    private String operating_hours;
+    private String operatingHours;
 
     private Map<String, Object> additionalDetails =  new HashMap<>();
 
-    public PharmacyResponseDto(UUID pharmactyId, String pharmacyName, String hospitalName, String licenceNumber,
-            String phoneNumber, String email, Address address, boolean status,
-            String operating_hours, Map<String, Object> additionalDetails) {
-        this.pharmactyId = pharmactyId;
+    public PharmacyResponseDto(UUID pharmacyId, String pharmacyName, UUID hospitalId, String hospitalName, String licenceNumber,
+            String phoneNumber, String email, Address address, boolean active,
+            String operatingHours, Map<String, Object> additionalDetails) {
+        this.pharmacyId = pharmacyId;
         this.pharmacyName = pharmacyName;
+        this.hospitalId = hospitalId;
         this.hospitalName = hospitalName;
         this.licenceNumber = licenceNumber;
         this.phoneNumber = phoneNumber;
         this.email = email;
         this.address = address;
-        this.status = status;
-        this.operating_hours = operating_hours;
+        this.active = active;
+        this.operatingHours = operatingHours;
         this.additionalDetails = additionalDetails;
     }
 }

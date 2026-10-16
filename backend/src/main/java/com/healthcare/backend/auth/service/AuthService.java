@@ -54,6 +54,7 @@ public class AuthService {
                     "APPROVE_AND_ADD_HOSPITAL",
                     "UPDATE_HOSPITAL",
                     "DEACTIVATE_HOSPITAL",
+                    "VIEW_HOSPITALS",
                     "VIEW_NEW_HOSPITAL_REQUESTS");
             UUID GLOBAL_SYSTEM_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
             Map<UUID, List<String>> roleMap = Map.of(GLOBAL_SYSTEM_ID, List.of("SUPER_ADMIN"));

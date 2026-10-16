@@ -162,8 +162,8 @@ public class PharmacyOrderService {
                                                                 .orElse(null);
 
                                                 List<HospitalUsersIdentity> users = hospitalJoinRepository
-                                                                .findByRoleAndPharmacies(role,
-                                                                                List.of(pharmacy));
+                                                                .findByRoleAndPharmaciesContaining(role,
+                                                                                pharmacy);
 
                                                 for (HospitalUsersIdentity user : users) {
                                                         CreateNotificationDto notifcation = new CreateNotificationDto(
@@ -251,8 +251,8 @@ public class PharmacyOrderService {
                                                                 .orElse(null);
 
                                                 List<HospitalUsersIdentity> users = hospitalJoinRepository
-                                                                .findByRoleAndPharmacies(role,
-                                                                                List.of(pharmacy));
+                                                                .findByRoleAndPharmaciesContaining(role,
+                                                                                pharmacy);
 
                                                 for (HospitalUsersIdentity user : users) {
                                                         CreateNotificationDto notifcation = new CreateNotificationDto(
@@ -397,8 +397,8 @@ public class PharmacyOrderService {
                                         .orElse(null);
 
                         List<HospitalUsersIdentity> users = hospitalJoinRepository
-                                        .findByRoleAndPharmacies(role,
-                                                        List.of(order.getPharmacy()));
+                                        .findByRoleAndPharmaciesContaining(role,
+                                                        order.getPharmacy());
 
                         for (HospitalUsersIdentity user : users) {
                                 CreateNotificationDto notifcation = new CreateNotificationDto(

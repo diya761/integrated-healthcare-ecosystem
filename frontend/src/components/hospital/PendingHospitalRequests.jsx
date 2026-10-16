@@ -34,9 +34,9 @@ function PendingHospitalRequests({ dashboardView = false }) {
 
     useEffect(() => {
         if (isApprovalError || isRejectionError) {
-          setCloseAlert(false);
+            setCloseAlert(false);
         }
-      }, [isApprovalError, isRejectionError]);
+    }, [isApprovalError, isRejectionError]);
 
     if (isApprovalError) {
         dashboardError = (approvalError.status === 403)
@@ -48,15 +48,7 @@ function PendingHospitalRequests({ dashboardView = false }) {
         dashboardError = (rejectionError.status === 403)
             ? "Action not allowed. Please contact your administrator if you believe this is a mistake."
             : (rejectionError?.data?.message || "Something went wrong. Please try again later.");
-            console.log(error)
-    }
-
-    if (isSuccess && (!recentRequests || recentRequests.length === 0)) {
-        return (
-            <div className="text-center p-8 bg-gray-50 border border-dashed border-gray-300 rounded-lg max-w-full mx-auto">
-                <p className="text-gray-600 font-medium">No pending recent registration requests found.</p>
-            </div>
-        );
+        console.log(error)
     }
 
     return (
@@ -112,128 +104,134 @@ function PendingHospitalRequests({ dashboardView = false }) {
 
                 </div>
 
-                <div className="overflow-x-auto shadow ring-1 ring-black ring-opacity-5 rounded-lg">
-                    <table className="min-w-full divide-y divide-gray-300 bg-white">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th scope="col" className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider sm:pl-6">
-                                    Hospital Info
-                                </th>
-                                <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Admin Email
-                                </th>
-                                <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Location
-                                </th>
-                                <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Created At
-                                </th>
-                                <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Status
-                                </th>
-                                <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Action
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200 bg-white">
-                            {recentRequests?.map((request) => (
-                                <tr key={request.id} className="hover:bg-gray-50 transition-colors">
-                                    {/* Hospital Name, Reg No & Phone */}
-                                    <td className="whitespace-nowrap py-4 pl-4 pr-3 sm:pl-6">
-                                        <div className="font-semibold text-gray-900">{request.hospitalName || 'N/A'}</div>
-                                        <div className="text-xs text-gray-500 mt-0.5">Reg No: {request.registrationNo}</div>
-                                        <div className="text-xs text-gray-500">{request.hospitalPhone}</div>
-                                    </td>
+                {isSuccess && (!recentRequests || recentRequests.length === 0) ?
+                    <div className="text-center p-8 bg-gray-50 border border-dashed border-gray-300 rounded-lg max-w-full mx-auto">
+                        <p className="text-gray-600 font-medium">No pending recent registration requests found.</p>
+                    </div>
+                    :
 
-                                    {/* Emails */}
-                                    <td className="px-3 py-4 text-sm text-gray-500">
-                                        <div className="text-gray-900 font-medium">{request.adminEmail}</div>
-                                        <div className="text-xs text-gray-400">{request.hospitalEmail}</div>
-                                    </td>
+                    <div className="overflow-x-auto shadow ring-1 ring-black ring-opacity-5 rounded-lg">
+                        <table className="min-w-full divide-y divide-gray-300 bg-white">
+                            <thead className="bg-gray-50">
+                                <tr>
+                                    <th scope="col" className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider sm:pl-6">
+                                        Hospital Info
+                                    </th>
+                                    <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                        Admin Email
+                                    </th>
+                                    <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                        Location
+                                    </th>
+                                    <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                        Created At
+                                    </th>
+                                    <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                        Status
+                                    </th>
+                                    <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                        Action
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200 bg-white">
+                                {recentRequests?.map((request) => (
+                                    <tr key={request.id} className="hover:bg-gray-50 transition-colors">
+                                        {/* Hospital Name, Reg No & Phone */}
+                                        <td className="whitespace-nowrap py-4 pl-4 pr-3 sm:pl-6">
+                                            <div className="font-semibold text-gray-900">{request.hospitalName || 'N/A'}</div>
+                                            <div className="text-xs text-gray-500 mt-0.5">Reg No: {request.registrationNo}</div>
+                                            <div className="text-xs text-gray-500">{request.hospitalPhone}</div>
+                                        </td>
 
-                                    {/* Address Snippet */}
-                                    <td className="px-3 py-4 text-sm text-gray-500 max-w-xs" title={request.address?.addressLine}>
-                                        <div className="truncate font-medium text-gray-900">
-                                            {request.address?.addressLine || 'N/A'}
-                                        </div>
-                                        <div className="truncate text-xs text-gray-500 mt-0.5">
-                                            {request.address?.city && `${request.address.city}, `}
-                                            {request.address?.state}
-                                            {request.address?.pinCode && ` - ${request.address.pinCode}`}
-                                        </div>
-                                    </td>
+                                        {/* Emails */}
+                                        <td className="px-3 py-4 text-sm text-gray-500">
+                                            <div className="text-gray-900 font-medium">{request.adminEmail}</div>
+                                            <div className="text-xs text-gray-400">{request.hospitalEmail}</div>
+                                        </td>
 
-                                    <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-                                        {request.createdAt ? (
-                                            <div className="flex flex-col gap-0.5">
-                                                <span className="text-gray-900 font-medium">
-                                                    {new Date(request.createdAt).toLocaleDateString('en-GB', {
-                                                        day: '2-digit',
-                                                        month: 'short',
-                                                        year: 'numeric'
-                                                    })}
-                                                </span>
-                                                <span className="text-xs text-gray-400">
-                                                    {new Date(request.createdAt).toLocaleDateString('en-GB', {
-                                                        hour: '2-digit',
-                                                        minute: '2-digit',
-                                                        hour12: true
-                                                    })}
-                                                </span>
+                                        {/* Address Snippet */}
+                                        <td className="px-3 py-4 text-sm text-gray-500 max-w-xs" title={request.address?.addressLine}>
+                                            <div className="truncate font-medium text-gray-900">
+                                                {request.address?.addressLine || 'N/A'}
                                             </div>
-                                        ) : (
-                                            <span className="text-gray-400 italic">N/A</span>
-                                        )}
-                                    </td>
+                                            <div className="truncate text-xs text-gray-500 mt-0.5">
+                                                {request.address?.city && `${request.address.city}, `}
+                                                {request.address?.state}
+                                                {request.address?.pinCode && ` - ${request.address.pinCode}`}
+                                            </div>
+                                        </td>
 
-                                    {/* Status Badge */}
-                                    <td className="whitespace-nowrap px-3 py-4 text-sm align-middle">
-                                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${request.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' :
-                                            request.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 ring-rose-600/20' :
-                                                'bg-amber-50 text-amber-800 ring-amber-600/20' /* Defaults to Pending/Yellow styling */
-                                            }`}>
-                                            {/* Clean indicator dot for context */}
-                                            <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${request.status === 'APPROVED' ? 'bg-emerald-500' :
-                                                request.status === 'REJECTED' ? 'bg-rose-500' : 'bg-amber-500'
-                                                }`} />
-                                            {request.status}
-                                        </span>
-
-                                    </td>
-                                    <td className="whitespace-nowrap px-3 py-4 text-sm align-middle">
-                                        <div className="flex items-center gap-3">
-                                            {request.status === "PENDING" ? (
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        onClick={() => handleApproveRequest(request.id)}
-                                                        className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
-                                                    >
-                                                        Approve
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleRejectRequest(request.id)}
-                                                        className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 hover:ring-rose-300 transition-colors"
-                                                    >
-                                                        Reject
-                                                    </button>
+                                        <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                                            {request.createdAt ? (
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="text-gray-900 font-medium">
+                                                        {new Date(request.createdAt).toLocaleDateString('en-GB', {
+                                                            day: '2-digit',
+                                                            month: 'short',
+                                                            year: 'numeric'
+                                                        })}
+                                                    </span>
+                                                    <span className="text-xs text-gray-400">
+                                                        {new Date(request.createdAt).toLocaleDateString('en-GB', {
+                                                            hour: '2-digit',
+                                                            minute: '2-digit',
+                                                            hour12: true
+                                                        })}
+                                                    </span>
                                                 </div>
                                             ) : (
-                                                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${request.status === "APPROVED"
-                                                    ? "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20"
-                                                    : "bg-gray-50 text-gray-600 ring-1 ring-inset ring-gray-500/10"
-                                                    }`}>
-                                                    {request.status}
-                                                </span>
+                                                <span className="text-gray-400 italic">N/A</span>
                                             )}
-                                        </div>
-                                    </td>
+                                        </td>
 
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                                        {/* Status Badge */}
+                                        <td className="whitespace-nowrap px-3 py-4 text-sm align-middle">
+                                            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${request.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' :
+                                                request.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 ring-rose-600/20' :
+                                                    'bg-amber-50 text-amber-800 ring-amber-600/20' /* Defaults to Pending/Yellow styling */
+                                                }`}>
+                                                {/* Clean indicator dot for context */}
+                                                <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${request.status === 'APPROVED' ? 'bg-emerald-500' :
+                                                    request.status === 'REJECTED' ? 'bg-rose-500' : 'bg-amber-500'
+                                                    }`} />
+                                                {request.status}
+                                            </span>
+
+                                        </td>
+                                        <td className="whitespace-nowrap px-3 py-4 text-sm align-middle">
+                                            <div className="flex items-center gap-3">
+                                                {request.status === "PENDING" ? (
+                                                    <div className="flex items-center gap-2">
+                                                        <button
+                                                            onClick={() => handleApproveRequest(request.id)}
+                                                            className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
+                                                        >
+                                                            Approve
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleRejectRequest(request.id)}
+                                                            className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 hover:ring-rose-300 transition-colors"
+                                                        >
+                                                            Reject
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${request.status === "APPROVED"
+                                                        ? "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20"
+                                                        : "bg-gray-50 text-gray-600 ring-1 ring-inset ring-gray-500/10"
+                                                        }`}>
+                                                        {request.status}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>}
             </div >
         </ResponseHandler>
 

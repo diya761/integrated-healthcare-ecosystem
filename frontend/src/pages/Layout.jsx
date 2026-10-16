@@ -33,7 +33,7 @@ function Layout() {
                     )}
                 </div>
 
-                <main className="flex-1 rounded-tl-2xl p-2 min-h-[calc(100vh-4.5rem)] overflow-y-auto bg-bg-layout">
+                <main className="flex-1 rounded-tl-2xl p-2 min-h-[calc(100vh-4.5rem)] overflow-y-auto bg-bg-layout pb-10">
                     <Outlet />
                 </main>
 

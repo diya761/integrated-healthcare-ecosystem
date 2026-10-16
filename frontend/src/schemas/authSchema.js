@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const emailSchema = z
+export const emailSchema = z
     .string()
     .min(1, "Email is required")
     .email("Enter a valid email");

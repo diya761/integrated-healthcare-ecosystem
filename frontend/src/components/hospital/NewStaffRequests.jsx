@@ -114,19 +114,19 @@ function NewStaffRequests() {
                             .map((request) => (
                                 <div key={request.requestId} className="bg-white rounded-xl shadow-sm border border-slate-200/80 p-5 hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group" >
                                     <div>
-                                        <div className="flex justify-between items-start mb-4 gap-3">
+                                        <div className="flex justify-between items-start mb-4 gap-2">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <div className="h-10 w-10 rounded-lg bg-green-50 text-green-800 flex items-center justify-center font-bold text-md uppercase flex-shrink-0 group-hover:bg-green-100 transition-colors">
                                                     {request.userName ? request.userName.substring(0, 2) : 'ST'}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <h3 className="font-bold text-base text-slate-900 truncate" title={request.userName}>
+                                                    <h3 className="font-bold text-lg text-slate-900 truncate" title={request.userName}>
                                                         {request.userName || 'Unnamed User'}
                                                     </h3>
-                                                    <p className="text-sm font-medium text-bg-primary/90 mt-0.5">{request.roleName || 'N/A'}</p>
+                                                    <p className="text-sm font-medium text-bg-primary/90 mt-1">{request.roleName || 'N/A'}</p>
                                                 </div>
                                             </div>
-                                            <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-sm font-semibold tracking-wide uppercase shadow-sm flex-shrink-0 ${request.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' : request.status === 'PENDING' ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20' : 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20'}`}>
+                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-sm font-semibold tracking-wide uppercase shadow-sm flex-shrink-0 ${request.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' : request.status === 'PENDING' ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20' : request.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20' : 'bg-gray-50 text-gray-700 ring-1 ring-inset ring-gray-600/20'}`}>
                                                 {request.status || 'UNKNOWN'}
                                             </span>
                                         </div>
@@ -160,14 +160,15 @@ function NewStaffRequests() {
                                         {console.log(request)
                                         }
 
-                                        {request.roleName === "ROLE_DOCTOR" && request.metadata && Object.keys(request.metadata).length > 0 && (
-                                            <div className="bg-gray-50 rounded-xl p-3 border border-slate-100 flex flex-col">
-                                                <div className="text-sm text-slate-700 space-y-1">
-                                                    {Object.entries(request.metadata).map(([key, value]) => (
-                                                        <p key={key}>
-                                                            <strong className="text-slate-800">{key}: </strong> {String(value)}
-                                                        </p>
-                                                    ))}
+                                        {request.metadata && Object.entries(request.metadata).filter(([key, value]) => (String(value) !== "" && value !== null && value !== 0)).length > 0 && (
+                                            <div className="bg-gray-50 rounded-xl p-4 border border-slate-100 flex flex-col">
+                                                <div className="text-sm text-slate-700 space-y-2">
+                                                    {Object.entries(request.metadata).filter(([key, value]) => (String(value) !== "" && value !== null && value !== 0))
+                                                        .map(([key, value]) => (
+                                                            <p key={key}>
+                                                                <strong className="text-slate-800">{key}: </strong> {String(value)}
+                                                            </p>
+                                                        ))}
                                                 </div>
                                             </div>
                                         )}

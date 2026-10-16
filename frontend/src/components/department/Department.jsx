@@ -31,7 +31,7 @@ function Department() {
     isError: isDeptFetchError,
     error: deptFetchError
   } = useGetHospitalDepartmentsQuery(hospitalId, { skip: !hospitalId });
-
+  
   const [addDept, { isLoading: addingDept }] = useAddDepartmentMutation();
   const [deactivate, { isLoading: deactivatingDept }] = useDeactivateDepartmentMutation();
   const [activate, { isLoading: activatingDept }] = useActivateDepartmentMutation();
@@ -161,9 +161,9 @@ return (
               <table className="min-w-full divide-y divide-slate-100">
                 <thead className="bg-slate-50">
                   <tr>
-                    <th className="px-10 py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">Department Name</th>
-                    <th className="px-10 py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">Status</th>
-                    <th className="px-10 py-4 text-right text-sm font-semibold uppercase tracking-wider text-[#174d49]">Actions</th>
+                    <th className="px-5 py-2 md:px-10 md:py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">Department Name</th>
+                    <th className="px-5 py-2 md:px-10 md:py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">Status</th>
+                    <th className="px-5 py-2 md:px-10 md:py-4 text-right text-sm font-semibold uppercase tracking-wider text-[#174d49]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-slate-100">
@@ -177,15 +177,15 @@ return (
                   ) : (
                     depts?.map((dept) => (
                       <tr key={dept.deptId} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-10 py-4 whitespace-nowrap text-md font-medium text-slate-800">
+                        <td className="px-5 py-2 md:px-10 md:py-4 whitespace-nowrap text-md font-medium text-slate-800">
                           {dept.deptName}
                         </td>
-                        <td className="px-10 py-4 whitespace-nowrap text-md">
+                        <td className="px-5 py-2 md:px-10 md:py-4 whitespace-nowrap text-md">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${dept.active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                             {dept.active !== false ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-10 py-4 whitespace-nowrap text-right text-md font-medium">
+                        <td className="px-5 py-2 md:px-10 md:py-4 whitespace-nowrap text-right text-md font-medium">
                           {dept.active !== false ? (
                             <div className='flex flex-wrap justify-end items-center gap-3'>
                               <button
@@ -198,7 +198,7 @@ return (
                                 type="button"
                                 onClick={() => handleDeactivate(dept.deptId)}
                                 disabled={deactivatingDept}
-                                className="text-slate-400 hover:text-rose-600 transition-colors p-1 rounded-lg hover:bg-rose-50 inline-flex items-center justify-center"
+                                className="cursor-pointer text-slate-400 hover:text-rose-600 transition-colors p-1 rounded-lg hover:bg-rose-50 inline-flex items-center justify-center"
                                 title="Deactivate Department"
                               >
                                 <MdDelete size={20} />

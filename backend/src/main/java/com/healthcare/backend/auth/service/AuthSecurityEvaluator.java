@@ -120,7 +120,7 @@ public class AuthSecurityEvaluator {
             return false;
         }
     }
-
+    
     // check if current user can approve hospital join requests
     public boolean canAdminApproveRequest(String requestId) {
 
@@ -156,7 +156,7 @@ public class AuthSecurityEvaluator {
 
         UUID id = UUID.fromString(deptId);
 
-        Department department = departmentRepository.findByIdAndActiveTrue(id)
+        Department department = departmentRepository.findById(id)
                 .orElse(null);
         if (department == null || department.getHospital() == null) {
             return false;

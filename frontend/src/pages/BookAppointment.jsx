@@ -8,7 +8,7 @@ import AppointmentForm from '../components/appointment/AppointmentForm';
 
 function BookAppointment() {
     const { user } = useSelector(state => state.auth);
-    
+
     const { data: doctors, isLoading: fetchingDoctors, isSuccess: doctorsFetched, error: doctorFetchError } = useGetAllDoctorQuery();
 
     const [selectedDepts, setSelectedDepts] = useState({});
@@ -62,7 +62,7 @@ function BookAppointment() {
                     <div className="grid grid-cols-1 gap-6">
                         {doctors.map((doctor) => {
                             const departments = doctor.departmentConsulationFee || [];
-                            const activeDept = selectedDepts[doctor.detailId] || departments[0];
+                            const activeDept = selectedDepts[doctor.detailId] || (departments[0].deptStatus === "ACTIVE" && departments[0]);
                             const activeFee = activeDept.fee || 0;
 
                             return (
@@ -147,6 +147,11 @@ function BookAppointment() {
                                                         {dept.deptName}
                                                     </button>)
                                                 ))}
+                                                {departments.filter(dept => dept.deptStatus === "ACTIVE").length === 0 && (
+                                                    <p className="text-sm text-slate-500 italic p-2 border rounded-xl bg-white border-slate-300">
+                                                        No departments currently available.
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
 
@@ -177,11 +182,11 @@ function BookAppointment() {
                 )}
             </div>
             {bookingDetails && (
-                    <AppointmentForm
-                        details={bookingDetails}
-                        onClose={onClose}
-                    />
-                )}
+                <AppointmentForm
+                    details={bookingDetails}
+                    onClose={onClose}
+                />
+            )}
         </div>
     );
 }

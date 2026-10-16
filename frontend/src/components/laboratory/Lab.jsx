@@ -171,14 +171,12 @@ function Lab() {
                                 <table className="min-w-full divide-y divide-slate-100">
                                     <thead className="bg-slate-50">
                                         <tr>
-                                            <th className="px-10 py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">laboratory Name</th>
-                                            <th className="px-10 py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">Status</th>
-                                            <th className="px-10 py-4 text-right text-sm font-semibold uppercase tracking-wider text-[#174d49]">Actions</th>
+                                            <th className="px-5 py-2 md:px-10 md:py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">laboratory Name</th>
+                                            <th className="px-5 py-2 md:px-10 md:py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">Status</th>
+                                            <th className="px-5 py-2 md:px-10 md:py-4 text-right text-sm font-semibold uppercase tracking-wider text-[#174d49]">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody className="bg-white divide-y divide-slate-100">
-                                        {console.log(labs)
-                                        }
                                         {labs.length === 0 ? (
                                             <tr>
                                                 <td colSpan="3" className="px-6 py-10 text-center text-md text-[#7a9692]">
@@ -188,15 +186,15 @@ function Lab() {
                                         ) : (
                                             labs?.map((lab) => (
                                                 <tr key={lab.labId} className="hover:bg-slate-50/50 transition-colors">
-                                                    <td className="px-10 py-4 whitespace-nowrap text-md font-medium text-slate-800">
+                                                    <td className="px-5 py-2 md:px-10 md:py-4 whitespace-nowrap text-md font-medium text-slate-800">
                                                         {lab.labName}
                                                     </td>
-                                                    <td className="px-10 py-4 whitespace-nowrap text-md">
+                                                    <td className="px-5 py-2 md:px-10 md:py-4 whitespace-nowrap text-md">
                                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${lab.active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                                                             {lab.active !== false ? 'Active' : 'Inactive'}
                                                         </span>
                                                     </td>
-                                                    <td className="px-10 py-4 whitespace-nowrap text-right text-md font-medium">
+                                                    <td className="px-5 py-2 md:px-10 md:py-4 whitespace-nowrap text-right text-md font-medium">
                                                         {lab.active !== false ? (
                                                             <div className='flex flex-wrap justify-end items-center gap-3'>
 
@@ -218,7 +216,7 @@ function Lab() {
                                                                     type="button"
                                                                     onClick={() => handleDeactivate(lab.labId)}
                                                                     disabled={deactivatingLab}
-                                                                    className="p-1.5 text-slate-400 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-rose-50 inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-rose-500"
+                                                                    className="cursor-pointer p-1.5 text-slate-400 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-rose-50 inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-rose-500"
                                                                     title="Deactivate laboratory"
                                                                 >
                                                                     <MdDelete size={20} />

@@ -5,10 +5,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.pharmacy.dto.CreatePharmacyDto;
 import com.healthcare.backend.pharmacy.dto.PharmacyResponseDto;
+import com.healthcare.backend.pharmacy.dto.PharmacyStaffDto;
 import com.healthcare.backend.pharmacy.dto.UpdatePharmacyDto;
 import com.healthcare.backend.pharmacy.service.PharmacyService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -56,7 +59,7 @@ public class PharmacyController {
             @RequestParam UUID hospitalId) {
 
         List<PharmacyResponseDto> response = pharmacyService.viewAllHospitalPharmacy(hospitalId);
-        
+
         return ResponseEntity.ok(response);
     }
 
@@ -65,26 +68,47 @@ public class PharmacyController {
     public ResponseEntity<List<PharmacyResponseDto>> viewAllPharmacy() {
 
         List<PharmacyResponseDto> response = pharmacyService.viewAllPharmacy();
-        
+
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/update-details")
     @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId, 'UPDATE_PHARMACY')")
     public ResponseEntity<PharmacyResponseDto> updatePharmacyDetails(
-        @RequestParam UUID id, 
-        @RequestBody UpdatePharmacyDto request) 
-    {
+            @RequestParam UUID id,
+            @RequestBody UpdatePharmacyDto request) {
         PharmacyResponseDto response = pharmacyService.updatePharmacy(id, request);
-        
+
         return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/deactivate")
-    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId, 'DEACTIVATE_PHARMACY')")
-    public ResponseEntity<String> updatePharmacy(@RequestParam UUID id) 
-    {
-        String response = pharmacyService.deactivatePharmacy(id);
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#id)")
+    public ResponseEntity<Map<String, String>> deactivatePharmacy(@RequestParam UUID id) {
+        String result = pharmacyService.deactivatePharmacy(id);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", result);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/activate")
+    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#id, 'ACTIVATE_PHARMACY')")
+    public ResponseEntity<Map<String, String>> activatePharmacy(@RequestParam UUID id) {
+        String result = pharmacyService.activatePharmacy(id);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", result);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/staff")
+    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_ALL_USERS')")
+    public ResponseEntity<List<PharmacyStaffDto>> getPharmacyStaffDetails(@RequestParam UUID pharmacyId) {
+
+        List<PharmacyStaffDto> response = pharmacyService.getPharmacyStaffDetails(pharmacyId);
         
         return ResponseEntity.ok(response);
     }

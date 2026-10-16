@@ -247,7 +247,7 @@ public class LaboratoryService {
 
         public List<LabStaffDto> getLabStaffDetails(UUID labId) {
                 Laboratory lab = laboratoryRepository.findById(labId).orElseThrow(
-                                () -> new ResourceNotFoundException("No such laboraory exists."));
+                                () -> new ResourceNotFoundException("No such laboratory exists."));
 
                 List<HospitalUsersIdentity> users = hospitalJoinRepository.findByLabsContaining(lab);
 

@@ -113,7 +113,7 @@ function HospitalJoinRequest() {
     const onSubmit = async (data) => {
         try {
             console.log(data);
-            
+
             setCloseAlert(false);
             const payload = {
                 userId: user?.userId,
@@ -122,8 +122,8 @@ function HospitalJoinRequest() {
                     "Years Of Experience": data.additionalInfo.yoe,
                     "Qualifications": data.additionalInfo.qualification,
                     "Expertise": data.additionalInfo.expertise,
-                    "Morning Shift": `${formatToCivilianTime(data.additionalInfo.morningShiftFrom)} to ${formatToCivilianTime(data.additionalInfo.morningShiftTo)}`,
-                    "Evening Shift": `${formatToCivilianTime(data.additionalInfo.eveningShiftFrom)} to ${formatToCivilianTime(data.additionalInfo.eveningShiftTo)}`
+                    "Morning Shift": (data.additionalInfo.morningShiftFrom && data.additionalInfo.morningShiftTo) ? `${formatToCivilianTime(data.additionalInfo.morningShiftFrom)} to ${formatToCivilianTime(data.additionalInfo.morningShiftTo)}` : "",
+                    "Evening Shift": (data.additionalInfo.eveningShiftFrom && data.additionalInfo.eveningShiftTo) ? `${formatToCivilianTime(data.additionalInfo.eveningShiftFrom)} to ${formatToCivilianTime(data.additionalInfo.eveningShiftTo)}` : ""
                 },
                 ...data
             };
@@ -140,9 +140,9 @@ function HospitalJoinRequest() {
 
     return (
         <div className='w-full min-h-[75vh] flex items-top justify-center px-4 py-8'>
-            <div className='w-full max-w-6xl bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-12 text-left'>
+            <div className='w-full max-w-6xl bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-10 text-left'>
 
-                <div className="mb-10 border-b border-slate-100 pb-6">
+                <div className="mb-8 border-b border-slate-100 pb-6">
                     <h2 className="text-3xl md:text-4xl font-bold text-[#174d49]">
                         Hospital Staff Registration Form
                     </h2>
@@ -151,8 +151,8 @@ function HospitalJoinRequest() {
                     </p>
                 </div>
 
-                <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                         <div className="w-full">
                             <Select
@@ -286,18 +286,51 @@ function HospitalJoinRequest() {
                                 </div>
                             </div>
                         )}
+
+
                         {(selectedRoleName === "ROLE_PHARMACY_MANAGER" || selectedRoleName === "ROLE_PHARMACY_STAFF") && (
-                            <div className="w-full md:col-span-2">
-                                <Select
-                                    label='Pharmacy Name'
-                                    placeholder='Select pharmacy'
-                                    required={true}
-                                    options={pharmacies?.map(pharmacy => ({ value: pharmacy.id, label: pharmacy.name })) || []}
-                                    error={errors.pharmacyId?.message}
-                                    {...register("pharmacyId")}
-                                />
+                            <div className="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-50">
+
+                                <div className="w-full md:col-span-2">
+                                    <Select
+                                        label='Pharmacy Name'
+                                        placeholder='Select pharmacy'
+                                        required={true}
+                                        options={pharmacies?.map(pharmacy => ({ value: pharmacy.pharmacyId, label: pharmacy.pharmacyName })) || []}
+                                        error={errors.pharmacyId?.message}
+                                        {...register("pharmacyId")}
+                                    />
+                                </div>
+
+                                <div className="col-span-1 md:col-span-2">
+                                    <h3 className="text-lg font-semibold text-[#174d49] mb-1">Professional Details</h3>
+                                    <p className="text-sm text-[#406761]">Provide your medical practice and departmental info</p>
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Years of Experience"
+                                        placeholder="Enter total years of experience"
+                                        type="number"
+                                        required={true}
+                                        error={errors.additionalInfo?.yoe?.message}
+                                        {...register('additionalInfo.yoe', { valueAsNumber: true })}
+                                    />
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Qualification"
+                                        placeholder="e.g. B.Pharm, D.Pharm"
+                                        type="text"
+                                        required={true}
+                                        error={errors.additionalInfo?.qualification?.message}
+                                        {...register('additionalInfo.qualification')}
+                                    />
+                                </div>
                             </div>
                         )}
+
 
                         {selectedRoleName === "ROLE_LAB_STAFF" && (
                             <div className="w-full md:col-span-2">
@@ -311,7 +344,39 @@ function HospitalJoinRequest() {
                                 />
                             </div>
                         )}
+
+                        {selectedRoleName === "ROLE_MEDICINE_HEAD" && (
+                            <div className="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-50">
+                                <div className="col-span-1 md:col-span-2">
+                                    <h3 className="text-lg font-semibold text-[#174d49] mb-1">Professional Details</h3>
+                                    <p className="text-sm text-[#406761]">Provide your medical practice and departmental info</p>
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Years of Experience"
+                                        placeholder="Enter total years of experience"
+                                        type="number"
+                                        required={true}
+                                        error={errors.additionalInfo?.yoe?.message}
+                                        {...register('additionalInfo.yoe', { valueAsNumber: true })}
+                                    />
+                                </div>
+
+                                <div className="w-full">
+                                    <InputBox
+                                        label="Qualification"
+                                        placeholder="e.g. B.Pharm, D.Pharm"
+                                        type="text"
+                                        required={true}
+                                        error={errors.additionalInfo?.qualification?.message}
+                                        {...register('additionalInfo.qualification')}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
+
 
                     <div className="pt-6 border-t border-slate-100 flex justify-end">
                         <Button

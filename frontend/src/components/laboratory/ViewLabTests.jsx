@@ -64,7 +64,7 @@ function ViewLabTests({ lab, onClose }) {
                             <IoAddOutline size={20} />
                             Add Test
                         </button>
-                        <button onClick={onClose} className="rounded-xl p-2 text-slate-600 hover:bg-slate-50 hover:text-slate-600 transition-colors" aria-label="Close">
+                        <button onClick={onClose} className="cursor-pointer rounded-xl p-2 text-slate-600 hover:bg-slate-50 hover:text-slate-600 transition-colors" aria-label="Close">
                             <IoClose size={22} />
                         </button>
                     </div>
@@ -73,7 +73,6 @@ function ViewLabTests({ lab, onClose }) {
                 <div className="flex-1 overflow-y-auto p-8 bg-slate-50/50">
 
                     {/* Add / Edit Form */}
-
                     {(addingTest || editMode) && (
                         <div className="mb-6 p-5 bg-white border border-slate-200 rounded-xl shadow-sm">
                             <AddLabTest
@@ -123,7 +122,7 @@ function ViewLabTests({ lab, onClose }) {
                                                 <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                                                     <button
                                                         onClick={() => openEditMode(test)}
-                                                        className="p-1 text-slate-900 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors"
+                                                        className="cursor-pointer p-1 text-slate-900 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors"
                                                         title="Edit Test"
                                                     >
                                                         <MdModeEdit size={20} />
@@ -131,7 +130,7 @@ function ViewLabTests({ lab, onClose }) {
                                                     <button
                                                         onClick={() => handleRemoveTest(test.id)}
                                                         disabled={removingTest}
-                                                        className="p-1 text-slate-900 hover:text-red-800 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
+                                                        className="cursor-pointer p-1 text-slate-900 hover:text-red-800 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
                                                         title="Delete Test"
                                                     >
                                                         <RiDeleteBin6Line size={20} />

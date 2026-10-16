@@ -237,6 +237,14 @@ public class HospitalJoinService {
                 } else {
                     throw new RequiredIdentifierMissingException("Pharmacy can't be null.");
                 }
+
+                UserProfile profile = userProfileRepository.findByUser(pendingRequest.getUser()).orElse(null);
+                if (profile != null) {
+                    profile.setMetadata(pendingRequest.getMetadata());
+                }
+                userProfileRepository.save(profile);
+
+
             } else if (role.getName().equals("ROLE_LAB_STAFF")) {
                 if (pendingRequest.getLab() != null) {
                     existing.getLabs().add(pendingRequest.getLab());
@@ -257,18 +265,15 @@ public class HospitalJoinService {
                 identity.getDepartmentConsultationFee().put(pendingRequest.getDepartment(),
                         pendingRequest.getConsulationFee());
             }
-            if (pendingRequest.getRequestedRoleName().equals("ROLE_DOCTOR") &&
-                    pendingRequest.getMetadata() != null) {
-                UserProfile profile = userProfileRepository.findByUser(pendingRequest.getUser()).orElse(null);
-                if (profile != null) {
-                    profile.setMetadata(pendingRequest.getMetadata());
-                }
-                userProfileRepository.save(profile);
-            }
             if (pendingRequest.getLab() != null)
                 identity.getLabs().add((pendingRequest.getLab()));
             if (pendingRequest.getPharmacy() != null)
                 identity.getPharmacies().add((pendingRequest.getPharmacy()));
+            UserProfile profile = userProfileRepository.findByUser(pendingRequest.getUser()).orElse(null);
+                if (profile != null) {
+                    profile.setMetadata(pendingRequest.getMetadata());
+                }
+                userProfileRepository.save(profile);
 
             savedIdentity = hospitalJoinRepository.save(identity);
         }

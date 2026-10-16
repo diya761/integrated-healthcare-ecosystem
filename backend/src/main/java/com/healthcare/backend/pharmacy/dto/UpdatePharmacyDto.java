@@ -1,5 +1,7 @@
 package com.healthcare.backend.pharmacy.dto;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import com.healthcare.backend.common.entity.Address;
@@ -28,5 +30,8 @@ public class UpdatePharmacyDto {
 
     private Address address;
 
-    private String operating_hours;
+    private String operatingHours;
+
+    private Map<String, Object> additionalDetails =  new HashMap<>();
+
 }

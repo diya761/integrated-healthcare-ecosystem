@@ -2,6 +2,7 @@ import React from 'react'
 import Department from '../components/department/Department'
 import Lab from '../components/laboratory/Lab'
 import PermissionGuard from '../components/auth/PermissionGuard'
+import Pharmacy from '../components/pharmacy/Pharmacy'
 
 function ManageHospital() {
     return (
@@ -13,6 +14,10 @@ function ManageHospital() {
 
                 <PermissionGuard permission={"CREATE_LABORATORY"}>
                     <Lab />
+                </PermissionGuard>
+
+                <PermissionGuard permission={"ADD_PHARMACY"}>
+                    <Pharmacy />
                 </PermissionGuard>
             </div>
         </>

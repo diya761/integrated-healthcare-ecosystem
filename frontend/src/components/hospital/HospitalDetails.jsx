@@ -104,12 +104,12 @@ function HospitalDetails({ details, inViewMode, setInViewMode, onClose }) {
                     </div>
                 </form>
                 <div className='px-6 mb-6'>
-                {inViewMode && (
-                    <Button type='button' className="rounded-xl" onClick={() => setInViewMode(false)}>
-                        Update Details
-                    </Button>
-                )}
-</div>
+                    {inViewMode && (
+                        <Button type='button' className="rounded-xl" onClick={() => setInViewMode(false)}>
+                            Update Details
+                        </Button>
+                    )}
+                </div>
             </div>
         </div>
     );

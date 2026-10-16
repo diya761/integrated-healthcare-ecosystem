@@ -57,7 +57,7 @@ public class Pharmacy {
     @Embedded
     private Address address;
 
-    private String operating_hours;
+    private String operatingHours;
 
     private Boolean active = true;
 

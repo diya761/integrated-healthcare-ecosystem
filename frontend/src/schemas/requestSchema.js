@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emailSchema } from './authSchema';
 
 export const hospitalJoinRequestSchema = z.object({
   hospitalId: z.string().min(1, 'Hospital is required'),
@@ -7,7 +8,7 @@ export const hospitalJoinRequestSchema = z.object({
   consulationFee: z.number().optional().or(z.literal(0.0)),
   labId: z.string().optional().or(z.literal(null)),
   pharmacyId: z.string().optional().or(z.literal(null)),
-  
+
   additionalInfo: z.object({
     yoe: z.number().min(0, "Years of experience can't be less than 0").optional(),
     qualification: z.string().optional(),
@@ -18,54 +19,63 @@ export const hospitalJoinRequestSchema = z.object({
     eveningShiftTo: z.string().optional(),
   }).optional().or(z.literal(null)),
 })
-.superRefine((data, ctx) => {
-  if (data.roleName === 'ROLE_DOCTOR') {
-    if (!data.departmentId || data.departmentId.trim() === '') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Department name is required for doctors.',
-        path: ['departmentId'],
-      });
+  .superRefine((data, ctx) => {
+    if (data.roleName === 'ROLE_DOCTOR') {
+      if (!data.departmentId || data.departmentId.trim() === '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Department name is required for doctors.',
+          path: ['departmentId'],
+        });
+      }
+
+      if (data.consulationFee === undefined || data.consulationFee === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Consultation fee is required for the selected department.',
+          path: ['consulationFee'],
+        });
+      }
+
+      const info = data.additionalInfo;
+      if (!info || !info.qualification || !info.yoe || !info.expertise || !info.morningShiftFrom || !info.morningShiftTo || !info.eveningShiftFrom || !info.eveningShiftTo) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Kindly complete details for your profile',
+          path: ['additionalInfo'],
+        });
+      }
     }
 
-    if (data.consulationFee === undefined || data.consulationFee === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Consultation fee is required for the selected department.',
-        path: ['consulationFee'],
-      });
+    else if (data.roleName === 'ROLE_LAB_STAFF') {
+      if (!data.labId || data.labId.trim() === '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Laboratory name is required for lab staff.',
+          path: ['labId'],
+        });
+      }
     }
 
-    const info = data.additionalInfo;
-    if (!info || !info.qualification || !info.expertise || !info.morningShiftFrom || !info.morningShiftTo || !info.eveningShiftFrom || !info.eveningShiftTo) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Kindly complete details for your profile',
-        path: ['additionalInfo'],
-      });
+    else if (data.roleName === 'ROLE_PHARMACY_MANAGER' || data.roleName === 'ROLE_PHARMACY_STAFF') {
+      if (!data.pharmacyId || data.pharmacyId.trim() === '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Pharmacy name is required for pharmacy staff.',
+          path: ['pharmacyId'],
+        });
+      }
+
+      const info = data.additionalInfo;
+      if (!info || !info.qualification || !info.yoe) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Kindly complete details for your profile',
+          path: ['additionalInfo'],
+        });
+      }
     }
-  } 
-  
-  else if (data.roleName === 'ROLE_LAB_STAFF') {
-    if (!data.labId || data.labId.trim() === '') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Laboratory name is required for lab staff.',
-        path: ['labId'],
-      });
-    }
-  } 
-  
-  else if (data.roleName === 'ROLE_PHARMACY_MANAGER' || data.roleName === 'ROLE_PHARMACY_STAFF') {
-    if (!data.pharmacyId || data.pharmacyId.trim() === '') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Pharmacy name is required for pharmacy staff.',
-        path: ['pharmacyId'],
-      });
-    }
-  }
-});
+  });
 
 
 
@@ -75,6 +85,32 @@ export const createDeptSchema = z.object({
 
 export const createLabSchema = z.object({
   name: z.string().min(1, 'Laboratory Name is required'),
+});
+
+export const createPharmacySchema = z.object({
+  name: z.string().min(1, 'Laboratory Name is required'),
+  hospitalId: z.string().min(1, 'Hospital is required'),
+  licenceNumber: z.string().min(4, "Licence number must be at least 4 digits."),
+  phoneNumber: z.string().min(1, "Phone number is required").regex(/^([+]?\d{1,2}[-\s]?|)\d{3}[-\s]?\d{3}[-\s]?\d{4}$/, "Enter a valid phone number"),
+  email: emailSchema,
+  address: z.object({
+    addressLine: z.string().min(1, "Address Line is required"),
+    city: z.string().min(1, "City is required"),
+    state: z.string().min(1, "State is required"),
+    country: z.string().min(1, "Country is required"),
+    pinCode: z.string().min(1, "Pin Code is required").regex(/^\d{6}$/, "Enter a valid 6-digit pin code.")
+  }),
+  operatingHours: z.string().min(1, 'Operating hours are required').regex(/^(0?[1-9]|1[0-2]):[0-5][0-9]\s*(?:AM|PM|am|pm)\s*(?:to|-)\s*(0?[1-9]|1[0-2]):[0-5][0-9]\s*(?:AM|PM|am|pm)$/, "Enter valid operating hours.").optional(),
+  additionalDetails: z.object({
+    is24by7: z.boolean(),
+    services: z.string().min(1, 'Services are required'),
+    licenceExpiryDate: z.string().min(1, "Licence Expiry date is required").refine(
+      (value) => !isNaN(Date.parse(value)), "Enter a valid date"
+    ).refine(
+      (value) => new Date(value) >= new Date(), "Expiry date can't be in past"
+    ),
+    accreditations: z.string().min(1, 'Accreditations are required')
+  })
 });
 
 export const addLabTestSchema = z.object({

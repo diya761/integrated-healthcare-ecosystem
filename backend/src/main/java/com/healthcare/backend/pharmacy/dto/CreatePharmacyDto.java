@@ -33,7 +33,7 @@ public class CreatePharmacyDto {
 
     private Address address;
 
-    private String operating_hours;
+    private String operatingHours;
 
     private Map<String, Object> additionalDetails =  new HashMap<>();
 

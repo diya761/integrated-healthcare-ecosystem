@@ -32,7 +32,9 @@ public interface HospitalJoinRepository extends JpaRepository<HospitalUsersIdent
 
         List<HospitalUsersIdentity> findByLabsContaining(Laboratory lab);
 
-        List<HospitalUsersIdentity> findByRoleAndPharmacies(Role role, List<Pharmacy> pharmacies);
+        List<HospitalUsersIdentity> findByRoleAndPharmaciesContaining(Role role, Pharmacy pharmacy);
+        
+        List<HospitalUsersIdentity> findByPharmaciesContaining(Pharmacy pharmacy);
 
         @Query("""
                         SELECT i FROM HospitalUsersIdentity i
