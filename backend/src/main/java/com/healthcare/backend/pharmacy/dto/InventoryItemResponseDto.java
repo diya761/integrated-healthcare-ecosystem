@@ -17,6 +17,8 @@ public class InventoryItemResponseDto {
 
     private String pharmacyName;
 
+    private UUID medicineId;
+
     private String medicineName;
 
     private long stockQuantity;
@@ -27,18 +29,19 @@ public class InventoryItemResponseDto {
 
     private BigDecimal unitPrice;
 
-    private LocalDate lastRetockedDate;
+    private LocalDate lastRestockedDate;
 
-    public InventoryItemResponseDto(UUID itemId, String pharmacyName, String medicineName, long stockQuantity, 
+    public InventoryItemResponseDto(UUID itemId, String pharmacyName, UUID medicineId, String medicineName, long stockQuantity, 
                                     int restockIndicatorLevel, String shelfLocation, BigDecimal unitPrice, 
-                                    LocalDate lastRetockedDate) {
+                                    LocalDate lastRestockedDate) {
         this.itemId = itemId;
         this.pharmacyName = pharmacyName;
+        this.medicineId = medicineId;
         this.medicineName = medicineName;
         this.stockQuantity = stockQuantity;
         this.restockIndicatorLevel = restockIndicatorLevel;
         this.shelfLocation = shelfLocation;
         this.unitPrice = unitPrice;
-        this.lastRetockedDate = lastRetockedDate;
+        this.lastRestockedDate = lastRestockedDate;
     }
 }

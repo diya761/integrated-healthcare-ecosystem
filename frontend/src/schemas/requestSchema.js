@@ -132,3 +132,25 @@ export const bookAppointmentSchema = z.object({
   ),
   timeSlot: z.string().optional().or(z.literal(null))
 })
+
+export const addMedicineSchema = z.object({
+  genericName: z.string().min(1, 'Generic Name is required'),
+  brandName: z.string().optional().or(z.literal(null)),
+  dosageForm: z.string().optional().or(z.literal(null)),
+  strength: z.string().min(1, 'Strength is required'),
+  manufacturer: z.string().min(1, 'Manufacturer is required'),
+  requiresPrescription: z.boolean(),
+})
+
+export const addInventoryItem = z.object({
+  medicineId: z.string().min(1, 'Medicine Name is required'),
+  stockQuantity: z.coerce.number().min(0, "Stock Quantity is required"),
+  restockIndicatorLevel: z.coerce.number().optional(),
+  unitPrice: z.coerce.number().min(0, "Unit Price is required"),
+  shelfLocation: z.string().optional(),
+  lastRestockedDate: z.string().min(1, "Last Restocked Date is required").refine(
+        (value) => !isNaN(Date.parse(value)), "Enter a valid date"
+    ).refine(
+        (value) => new Date(value) <= new Date(), "Initial/Last Restocked Date can't be in future"
+    )
+})

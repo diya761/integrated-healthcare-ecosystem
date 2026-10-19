@@ -4,6 +4,7 @@ import { useGetHospitalPharmaciesQuery } from '../../services/hospitalApi';
 import { zodResolver } from '@hookform/resolvers/zod';
 import InputBox from '../ui/InputBox';
 import Button from '../ui/Button';
+import { RiPencilFill } from 'react-icons/ri';
 import { MdDelete } from 'react-icons/md';
 import { IoMdAdd } from "react-icons/io";
 import PharmacyDetails from './PharmacyDetails';
@@ -11,6 +12,10 @@ import ViewPharmacyStaffDetails from './ViewPharmacyStaffDetails';
 import { useActivatePharmacyMutation, useDeactivatePharmacyMutation } from '../../services/pharmacyApi';
 import { BsArrowRightCircle } from "react-icons/bs";
 import { Link } from "react-router-dom";
+import PaginationButtons from '../ui/PaginationButtons';
+import { AiFillMedicineBox } from "react-icons/ai";
+import { FaCheckCircle } from 'react-icons/fa';
+import { FaCircleMinus } from 'react-icons/fa6';
 
 function Pharmacy() {
     const [showAddForm, setShowAddForm] = useState(false);
@@ -18,6 +23,8 @@ function Pharmacy() {
     const [selectedPharmacy, setSelectedPharmacy] = useState(null);
     const [viewPharmacyDetails, setViewPharmacyDetails] = useState(false);
     const [viewStaffDetails, setViewStaffDetails] = useState(false);
+    const [editMode, setEditMode] = useState(false)
+    const [currentTab, setTab] = useState(1);
 
     const ifHospitalAdmin = user?.hospitalRoles
         ? Object.values(user.hospitalRoles).flat().includes("ROLE_HOSPITAL_ADMIN")
@@ -34,7 +41,16 @@ function Pharmacy() {
         error: pharmacyFetchError
     } = useGetHospitalPharmaciesQuery(hospitalId, { skip: !hospitalId });
 
-    console.log(pharmacies);
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const recordsPerPage = 5;
+
+    const indexOfLastRecord = currentPage * recordsPerPage;
+    const indexOfFirstRecord = indexOfLastRecord - recordsPerPage;
+
+    const currentPharmacies = pharmacies?.slice(indexOfFirstRecord, indexOfLastRecord) || [];
+    const totalPages = pharmacies ? Math.ceil(pharmacies.length / recordsPerPage) : 0;
+
 
     const [deactivate, { isLoading: deactivatingPharmacy }] = useDeactivatePharmacyMutation();
     const [activate, { isLoading: activatingPharmacy }] = useActivatePharmacyMutation();
@@ -44,10 +60,17 @@ function Pharmacy() {
         setShowAddForm(false);
         setViewPharmacyDetails(false);
         setViewStaffDetails(false);
+        setEditMode(false);
     }
 
     const handleViewDetails = (pharmacy) => {
         setViewPharmacyDetails(true);
+        setSelectedPharmacy(pharmacy);
+    }
+
+    const handleEdit = (pharmacy) => {
+        setViewPharmacyDetails(true);
+        setEditMode(true);
         setSelectedPharmacy(pharmacy);
     }
 
@@ -66,12 +89,40 @@ function Pharmacy() {
         console.log(response);
     }
 
+    const statCards = [
+        {
+            name: 'Total Pharmacies',
+            value: pharmacies?.length ?? 0,
+            icon: AiFillMedicineBox,
+            color: 'text-slate-700 bg-slate-100 border-slate-200',
+            cardStyle: 'bg-white border-slate-200 hover:border-slate-300',
+            tab: 1
+        },
+        {
+            name: 'Active Pharmacies',
+            value: pharmacies?.filter(ph => ph.active).length ?? 0,
+            icon: FaCheckCircle,
+            color: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+            cardStyle: 'bg-white border-slate-200 hover:border-emerald-300',
+            tab: 2
+        },
+        {
+            name: 'Deactivated Pharmacies',
+            value: pharmacies?.filter(ph => !ph.active).length ?? 0,
+            icon: FaCircleMinus,
+            color: 'text-rose-700 bg-rose-50 border-rose-200',
+            cardStyle: 'bg-white border-slate-200 hover:border-rose-300',
+            tab: 3
+        },
+    ];
+
+
     return (
         <div className='w-full min-h-[50vh] flex items-top justify-center py-4'>
             <div className='w-full max-w-8xl mx-4 bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-12 text-left'>
 
                 {/* Header */}
-                <div className="mb-5 border-b border-slate-100 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div className="border-b border-slate-100 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                         <h2 className="text-xl md:text-3xl font-bold text-[#174d49]"> Pharmacies </h2>
                         <p className="mt-2 text-lg text-[#36615b]">
@@ -89,6 +140,38 @@ function Pharmacy() {
                     </div>
                 </div>
 
+                <div className="px-4 bg-white rounded-b-none py-5 rounded-md shadow-sm">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-1 lg:grid-cols-3">
+                        {statCards.map((card, index) => {
+                            const Icon = card.icon;
+                            return (
+                                <button type="button" onClick={() => setTab(card.tab)} className='text-left'>
+                                    <div
+                                        key={index}
+                                        className={`py-4 px-6 rounded-2xl border shadow-sm transition-all duration-200 hover:shadow-md flex items-center justify-start gap-4 'border-gray-100'
+                                    ${card.cardStyle}
+                                `}
+                                    >
+                                        <div className={`p-2 rounded-full border ${card.color}`}>
+                                            {Icon ? <Icon className="w-7 h-7" /> : <span className="w-6 h-6 block bg-current opacity-20 rounded" />}
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <p className="text-md font-semibold text-gray-600 tracking-wide">
+                                                {card.name}
+                                            </p>
+                                            <p className="text-3xl font-bold text-gray-900 tracking-tight">
+                                                {card.value}
+                                            </p>
+                                        </div>
+
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
                 <div>
                     {/* Loading and Error States */}
                     {pharmacyLoading && <p className="text-[#7a9692] text-center py-4">Loading pharmacies...</p>}
@@ -101,7 +184,7 @@ function Pharmacy() {
                     {/* Pharmacies List Grid */}
                     {!pharmacyLoading && !isPharmacyFetchError && pharmacies && (
                         <div className="overflow-hidden border border-slate-100 rounded-xlsm:justify-end gap-1 overflow-x-auto whitespace-nowrap scrollbar-auto">
-                            <table className="min-w-full divide-y divide-slate-100">
+                            <table className="min-w-full divide-y divide-slate-100 mb-4">
                                 <thead className="bg-slate-50">
                                     <tr>
                                         <th className="px-5 py-2 md:px-10 md:py-4 text-left text-sm font-semibold uppercase tracking-wider text-[#174d49]">Pharmacy Name</th>
@@ -120,7 +203,8 @@ function Pharmacy() {
                                         </tr>
                                     ) : (
 
-                                        pharmacies?.map((pharmacy) => (
+                                        currentPharmacies?.filter(ph => (currentTab === 2) ? ph.active : (currentTab === 3 ? !ph.active : ph)).
+                                        map((pharmacy) => (
                                             <tr key={pharmacy.pharmacyId} className="hover:bg-slate-50/50 transition-colors">
                                                 <td className="whitespace-nowrap px-4 py-3 text-md font-medium text-slate-800 md:px-6 md:py-4">
                                                     <div className="flex items-center gap-2">
@@ -128,7 +212,7 @@ function Pharmacy() {
                                                             {pharmacy.pharmacyName}
                                                         </span>
                                                         <div className="group relative inline-flex items-center">
-                                                            <Link to="/pharmacy-inventory">
+                                                            <Link to={`/pharmacy-inventory/${pharmacy.pharmacyId}`}>
                                                                 <BsArrowRightCircle
                                                                     size={18}
                                                                     className="shrink-0 text-slate-400 hover:text-green-800 transition-colors cursor-pointer"
@@ -168,6 +252,15 @@ function Pharmacy() {
 
                                                             <button
                                                                 type="button"
+                                                                onClick={() => handleEdit(pharmacy)}
+                                                                disabled={editMode}
+                                                                className="cursor-pointer text-slate-400 hover:text-rose-600 transition-colors rounded-lg pl-1 hover:bg-rose-50 inline-flex items-center justify-center"
+                                                            >
+                                                                <RiPencilFill size={20} />
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
                                                                 onClick={() => handleDeactivate(pharmacy.pharmacyId)}
                                                                 disabled={deactivatingPharmacy}
                                                                 className="cursor-pointer p-1.5 text-slate-400 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-rose-50 inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -193,6 +286,10 @@ function Pharmacy() {
                                     )}
                                 </tbody>
                             </table>
+
+                            {!pharmacyLoading && !isPharmacyFetchError && totalPages > 1 && (
+                                <PaginationButtons currentPage={currentPage} setCurrentPage={setCurrentPage} totalPages={totalPages} />
+                            )}
                         </div>
                     )}
                 </div>
@@ -206,6 +303,7 @@ function Pharmacy() {
                         services: selectedPharmacy.additionalDetails.services,
                         ...selectedPharmacy
                     }}
+                    editMode={editMode}
                     onClose={onClose} />
             }
             {viewStaffDetails && selectedPharmacy && <ViewPharmacyStaffDetails pharmacy={selectedPharmacy} onClose={onClose} />}

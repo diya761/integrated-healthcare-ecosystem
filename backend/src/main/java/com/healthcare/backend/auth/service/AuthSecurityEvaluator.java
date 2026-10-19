@@ -120,7 +120,7 @@ public class AuthSecurityEvaluator {
             return false;
         }
     }
-    
+
     // check if current user can approve hospital join requests
     public boolean canAdminApproveRequest(String requestId) {
 
@@ -492,7 +492,7 @@ public class AuthSecurityEvaluator {
 
     public boolean hasPharmacyPermission(UUID pharmacyId, String targetPermission) {
 
-        Pharmacy pharmacy = pharmacyRepository.findByIdAndActiveTrue(pharmacyId).orElse(null);
+        Pharmacy pharmacy = pharmacyRepository.findById(pharmacyId).orElse(null);
 
         if (pharmacy == null)
             return false;

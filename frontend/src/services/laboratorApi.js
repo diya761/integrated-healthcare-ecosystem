@@ -70,7 +70,16 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 method: "GET"
             }),
             providesTags: ["Laboratory", "LabStaff"]
-        })
+        }),
+
+        editLab: builder.mutation({
+            query: (data) => ({
+                url: "/laboratory/edit",
+                method: "PATCH",
+                body: data
+            }),
+            invalidatesTags: ["Laboratory", "LabStaff"],
+        }),
     })
 })
 
@@ -83,5 +92,6 @@ export const {
     useGetLabTestsQuery,
     useRemoveLabTestMutation,
     useEditLabTestMutation,
-    useGetLabStaffDetailsQuery
+    useGetLabStaffDetailsQuery,
+    useEditLabMutation
 } = laboratoryApi;

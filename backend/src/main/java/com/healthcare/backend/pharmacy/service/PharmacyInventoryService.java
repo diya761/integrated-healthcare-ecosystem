@@ -41,16 +41,11 @@ public class PharmacyInventoryService {
                 this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
         }
 
-        @Auditable (
-                action = "PHARMACY_INVENTORY_ITEM_ADDED",
-                entityType = "PHARMACY",
-                entityId = "#pharmacyId"
-        )
+        @Auditable(action = "PHARMACY_INVENTORY_ITEM_ADDED", entityType = "PHARMACY", entityId = "#pharmacyId")
         public InventoryItemResponseDto addInventoryItem(
                         UUID pharmacyId,
                         PharmacyInventoryItemRequestDto request) {
 
-                
                 Pharmacy pharmacy = pharmacyRepository.findByIdAndActiveTrue(pharmacyId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy exists."));
                 System.out.println(pharmacy.getName());
@@ -59,6 +54,9 @@ public class PharmacyInventoryService {
                 System.out.println(inventory.getId());
                 Medicine medicine = medicineRepository.findById(request.getMedicineId())
                                 .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
+                System.out.println(request.getRestockIndicatorLevel());
+                System.out.println(request.getStockQuantity());
+                System.out.println(request.getUnitPrice());
 
                 PharmacyInventoryItem item = new PharmacyInventoryItem();
                 item.setPharmacyInventory(inventory);
@@ -76,6 +74,7 @@ public class PharmacyInventoryService {
                 return new InventoryItemResponseDto(
                                 savedItem.getId(),
                                 savedItem.getPharmacyInventory().getPharmacy().getName(),
+                                item.getMedicine().getId(),
                                 savedItem.getMedicine().getGenericName(),
                                 savedItem.getStockQuantity(),
                                 savedItem.getRestockIndicatorLevel(),
@@ -85,13 +84,9 @@ public class PharmacyInventoryService {
 
         }
 
-        @Auditable (
-                action = "PHARMACY_INVENTORY_ITEM_REMOVED",
-                entityType = "PHARMACY_INVENTORY_ITEM",
-                entityId = "#itemId"
-        )
-        @Transactional 
-        public String removeInventoryItem(UUID itemId) {
+        @Auditable(action = "PHARMACY_INVENTORY_ITEM_REMOVED", entityType = "PHARMACY_INVENTORY_ITEM", entityId = "#itemId")
+        @Transactional
+        public void removeInventoryItem(UUID itemId) {
 
                 PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such inventory item exists."));
@@ -103,8 +98,6 @@ public class PharmacyInventoryService {
                 pharmacyInventoryRepository.save(inventory);
 
                 pharmacyInventoryItemRepository.delete(item);
-
-                return "Item removed successfully from inventory";
         }
 
         public PharmacyInventoryResponseDto viewInventory(UUID pharmacyId) {
@@ -120,6 +113,7 @@ public class PharmacyInventoryService {
                                 inventory.getItems().stream().map(item -> new InventoryItemResponseDto(
                                                 item.getId(),
                                                 inventory.getPharmacy().getName(),
+                                                item.getMedicine().getId(),
                                                 item.getMedicine().getGenericName(),
                                                 item.getStockQuantity(),
                                                 item.getRestockIndicatorLevel(),
@@ -128,13 +122,9 @@ public class PharmacyInventoryService {
                                                 item.getLastRestockedDate())).toList());
         }
 
-        @Auditable (
-                action = "PHARMACY_INVENTORY_ITEM_EDITED",
-                entityType = "PHARMACY_INVENTORY_ITEM",
-                entityId = "#itemId"
-        )
-        public InventoryItemResponseDto editInventoryItem(UUID itemId, 
-                EditPharmacyInventoryItemRequestDto request){
+        @Auditable(action = "PHARMACY_INVENTORY_ITEM_EDITED", entityType = "PHARMACY_INVENTORY_ITEM", entityId = "#itemId")
+        public InventoryItemResponseDto editInventoryItem(UUID itemId,
+                        EditPharmacyInventoryItemRequestDto request) {
 
                 PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such inventory item exists."));
@@ -147,11 +137,15 @@ public class PharmacyInventoryService {
                 item.setRestockIndicatorLevel(request.getRestockIndicatorLevel());
                 item.setShelfLocation(request.getShelfLocation());
 
+                item.setStockQuantity(request.getStockQuantity());
+                item.setLastRestockedDate(request.getLastRestockedDate());
+
                 PharmacyInventoryItem savedItem = pharmacyInventoryItemRepository.save(item);
-                
+
                 return new InventoryItemResponseDto(
                                 savedItem.getId(),
                                 savedItem.getPharmacyInventory().getPharmacy().getName(),
+                                item.getMedicine().getId(),
                                 savedItem.getMedicine().getGenericName(),
                                 savedItem.getStockQuantity(),
                                 savedItem.getRestockIndicatorLevel(),
@@ -161,12 +155,8 @@ public class PharmacyInventoryService {
 
         }
 
-        @Auditable (
-                action = "PHARMACY_INVENTORY_ITEM_RESTOCKED",
-                entityType = "PHARMACY_INVENTORY_ITEM",
-                entityId = "#itemId"
-        )
-        public InventoryItemResponseDto restockInventoryItem(UUID itemId, Long stockQuantity){
+        @Auditable(action = "PHARMACY_INVENTORY_ITEM_RESTOCKED", entityType = "PHARMACY_INVENTORY_ITEM", entityId = "#itemId")
+        public InventoryItemResponseDto restockInventoryItem(UUID itemId, Long stockQuantity) {
                 PharmacyInventoryItem item = pharmacyInventoryItemRepository.findById(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such inventory item exists."));
 
@@ -174,10 +164,11 @@ public class PharmacyInventoryService {
                 item.setLastRestockedDate(LocalDate.now());
 
                 PharmacyInventoryItem savedItem = pharmacyInventoryItemRepository.save(item);
-                
+
                 return new InventoryItemResponseDto(
                                 savedItem.getId(),
                                 savedItem.getPharmacyInventory().getPharmacy().getName(),
+                                item.getMedicine().getId(),
                                 savedItem.getMedicine().getGenericName(),
                                 savedItem.getStockQuantity(),
                                 savedItem.getRestockIndicatorLevel(),

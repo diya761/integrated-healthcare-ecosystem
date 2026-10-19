@@ -21,6 +21,8 @@ import ManageHospital from './pages/ManageHospital.jsx'
 import BookAppointment from './pages/BookAppointment.jsx'
 import AppointmentForm from './components/appointment/AppointmentForm.jsx'
 import PharmacyInventory from './components/pharmacy/PharmacyInventory.jsx'
+import ManagePharmacy from './components/pharmacy/ManagePharmacy.jsx'
+import ManageMedicine from './components/medicine/ManageMedicine.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -46,7 +48,10 @@ const router = createBrowserRouter(
           <Route path='/staff-requests' element={<NewStaffRequests />} />
           <Route path='/manage-hospital' element={<ManageHospital />} />
           <Route path='/book-appointment' element={<BookAppointment />} />
-          <Route path='/pharmacy-inventory' element={<PharmacyInventory />} />
+          <Route path='/pharmacy-inventory/:pharmacyId' element={<PharmacyInventory />} />
+          <Route path='/manage-pharmacy' element={<ManagePharmacy />} />
+          <Route path='/manage-medicine' element={<ManageMedicine />} />
+          {/* <Route path='/manage-pharmacy' element={<ManagePharmacy />} /> */}
         </Route>
       </Route>
     </Route>

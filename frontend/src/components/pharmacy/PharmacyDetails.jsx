@@ -9,9 +9,9 @@ import InputBox from '../ui/InputBox';
 import { useAddPharmacyMutation, useEditPharmacyMutation } from '../../services/pharmacyApi';
 import { ImCross } from 'react-icons/im';
 
-function PharmacyDetails({ showAddForm, pharmacy, onClose }) {
+function PharmacyDetails({ showAddForm, pharmacy, editMode, onClose }) {
     const { user } = useSelector((state) => state.auth);
-    const [inViewMode, setInViewMode] = useState(!showAddForm || false);
+    const [inViewMode, setInViewMode] = useState((!showAddForm && !editMode) || false);
 
     const ifHospitalAdmin = user?.hospitalRoles
         ? Object.values(user.hospitalRoles).flat().includes('ROLE_HOSPITAL_ADMIN')

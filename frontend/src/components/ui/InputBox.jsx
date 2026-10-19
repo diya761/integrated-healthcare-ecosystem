@@ -7,13 +7,14 @@ function InputBox({
   error,
   required = false,
   readOnly = false,
+  className,
   ...props
 }) {
 
   const isMuted = readOnly || props.disabled;
 
   return (
-    <div className="mb-5 w-full">
+    <div className="mb-3 w-full">
       <label className="mb-1.5 block text-md font-semibold text-[#174d49]">
         {label} {required && <span className="text-red-700">*</span>}
       </label>
@@ -22,7 +23,7 @@ function InputBox({
         type={type}
         placeholder={placeholder}
         readOnly={readOnly}
-        className={`
+        className= {className || `
           w-full rounded-xl border
           bg-white px-4 py-3
           text-md 

@@ -21,6 +21,7 @@ import com.healthcare.backend.laboratory.dto.EditLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
 import com.healthcare.backend.laboratory.dto.LabStaffDto;
 import com.healthcare.backend.laboratory.dto.LabTestResponseDto;
+import com.healthcare.backend.laboratory.dto.UpdateLabDto;
 import com.healthcare.backend.laboratory.service.LaboratoryService;
 
 @RestController
@@ -149,6 +150,16 @@ public class LaboratoryController {
         List<LabStaffDto> response = laboratoryService.getLabStaffDetails(labId);
         
         return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/edit")
+    public ResponseEntity<Map<String, String>> editLab(@RequestBody UpdateLabDto request) {
+
+        laboratoryService.editLaboratory(request);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", "Laboratory updated");
+
+        return ResponseEntity.ok(result);
     }
     
 }

@@ -25,7 +25,7 @@ public class MedicineService {
         entityType = "MEDICINE",
         entityId = "#request.genericName"
     )
-    public Medicine creatMedicine(MedicineRequestDto request){
+    public Medicine createMedicine(MedicineRequestDto request){
 
         Medicine medicine = new Medicine();
         medicine.setGenericName(request.getGenericName());
@@ -82,15 +82,13 @@ public class MedicineService {
         entityType = "MEDICINE",
         entityId = "#medicineId"
     )
-    public String removeMedicine(UUID medicineId){
+    public void removeMedicine(UUID medicineId){
 
         Medicine medicine = medicineRepository.findById(medicineId).orElseThrow(
             () -> new ResourceNotFoundException("No such medicine exists.")
         );
 
         medicineRepository.delete(medicine);
-
-        return "Medicine removed successfully.";
     }
 
 }

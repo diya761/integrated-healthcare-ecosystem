@@ -83,7 +83,7 @@ public class PharmacyController {
     }
 
     @PatchMapping("/deactivate")
-    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#id)")
+    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#id, 'DEACTIVATE_PHARMACY')")
     public ResponseEntity<Map<String, String>> deactivatePharmacy(@RequestParam UUID id) {
         String result = pharmacyService.deactivatePharmacy(id);
 
@@ -109,6 +109,15 @@ public class PharmacyController {
     public ResponseEntity<List<PharmacyStaffDto>> getPharmacyStaffDetails(@RequestParam UUID pharmacyId) {
 
         List<PharmacyStaffDto> response = pharmacyService.getPharmacyStaffDetails(pharmacyId);
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<PharmacyResponseDto>> getMyPharmacies(@RequestParam UUID userId) {
+
+        List<PharmacyResponseDto> response = pharmacyService.getMyPharmacies(userId);
         
         return ResponseEntity.ok(response);
     }

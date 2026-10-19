@@ -3,6 +3,9 @@ import { HiOutlineDocumentText, HiDocumentText, HiOutlineClipboardDocumentList, 
 import { FaHospital, FaRegHospital, FaRegAddressBook, FaAddressBook } from "react-icons/fa";
 import { MdLibraryAdd, MdMedicalInformation, MdOutlineMedicalInformation } from "react-icons/md";
 import { BiAddToQueue } from "react-icons/bi";
+import { GiMedicines } from "react-icons/gi";
+import { AiOutlineMedicineBox } from "react-icons/ai";
+import { AiFillMedicineBox } from "react-icons/ai";
 
 export const SidebarItems = [
     {
@@ -63,6 +66,21 @@ export const SidebarItems = [
         iconActive: HiClipboardDocumentList,
         path: "/manage-hospital",
         permission: "VIEW_JOIN_REQUESTS"
+    },
+
+     {
+        label: "Manage Pharmacy",
+        icon: AiOutlineMedicineBox,
+        iconActive: AiFillMedicineBox,
+        path: "/manage-pharmacy",
+        permission: "VIEW_PHARMACY_INVENTORY"
+    },
+         {
+        label: "Manage Medicines",
+        icon: GiMedicines,
+        iconActive: GiMedicines,
+        path: "/manage-medicine",
+        permission: null
     },
 
 ]

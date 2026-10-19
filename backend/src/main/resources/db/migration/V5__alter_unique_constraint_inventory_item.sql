@@ -1,0 +1,5 @@
+ALTER TABLE pharmacy_inventory_item
+DROP CONSTRAINT uq_pharmacyinventoryitem_medicine;
+
+ALTER TABLE pharmacy_inventory_item
+ADD CONSTRAINT uq_inventory_medicine UNIQUE (pharmacy_inventory_id, medicine_id);

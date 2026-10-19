@@ -5,10 +5,12 @@ import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.pharmacy.repository.PharmacyInventoryRepository;
-
+import com.healthcare.backend.user.entity.Users;
+import com.healthcare.backend.user.repository.UserRepository;
 import com.healthcare.backend.user.service.UserService;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.Map;
@@ -33,6 +35,7 @@ import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
 @Service
 public class PharmacyService {
 
+        private final UserRepository userRepository;
         private final UserService userService;
         private final NotificationService notificationService;
         private final HospitalJoinRepository hospitalJoinRepository;
@@ -44,13 +47,14 @@ public class PharmacyService {
                         PharmacyRepository pharmacyRepository,
                         HospitalRepository hospitalRepository, PharmacyInventoryRepository pharmacyInventoryRepository,
                         HospitalJoinRepository hospitalJoinRepository, NotificationService notificationService,
-                        UserService userService) {
+                        UserService userService, UserRepository userRepository) {
                 this.pharmacyRepository = pharmacyRepository;
                 this.hospitalRepository = hospitalRepository;
                 this.pharmacyInventoryRepository = pharmacyInventoryRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
                 this.notificationService = notificationService;
                 this.userService = userService;
+                this.userRepository = userRepository;
         }
 
         @Auditable(action = "PHARMACY_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
@@ -266,4 +270,33 @@ public class PharmacyService {
                                 })
                                 .toList();
         }
+
+        public List<PharmacyResponseDto> getMyPharmacies(UUID userId) {
+
+                Users user = userRepository.findById(userId)
+                                .orElseThrow(() -> new ResourceNotFoundException("User doesn't not exist."));
+
+                List<HospitalUsersIdentity> identities = hospitalJoinRepository.findByUser(user);
+
+                List<PharmacyResponseDto> list = new ArrayList<>();
+
+                for (HospitalUsersIdentity i : identities) {
+
+                        list.addAll(i.getPharmacies().stream().map(pharmacy -> new PharmacyResponseDto(
+                                        pharmacy.getId(),
+                                        pharmacy.getName(),
+                                        pharmacy.getHospital().getId(),
+                                        pharmacy.getHospital().getName(),
+                                        pharmacy.getLicenceNumber(),
+                                        pharmacy.getPhoneNumber(),
+                                        pharmacy.getEmail(),
+                                        pharmacy.getAddress(),
+                                        pharmacy.getActive(),
+                                        pharmacy.getOperatingHours(),
+                                        pharmacy.getAdditionalDetails())).toList());
+                }
+
+                return list;
+        }
+
 }

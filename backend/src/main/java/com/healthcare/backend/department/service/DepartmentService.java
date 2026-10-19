@@ -23,6 +23,7 @@ import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.department.dto.CreateDepartmentRequestDto;
 import com.healthcare.backend.department.dto.DepartmentResponseDto;
 import com.healthcare.backend.department.dto.DeptDoctorDto;
+import com.healthcare.backend.department.dto.UpdateDeptDto;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.department.repository.DepartmentRepository;
 
@@ -34,7 +35,8 @@ public class DepartmentService {
         private final HospitalRepository hospitalRepository;
         private DepartmentRepository departmentRepository;
 
-        public DepartmentService(DepartmentRepository departmentRepository, HospitalRepository hospitalRepository, HospitalJoinRepository hospitalJoinRepository, UserService userService) {
+        public DepartmentService(DepartmentRepository departmentRepository, HospitalRepository hospitalRepository,
+                        HospitalJoinRepository hospitalJoinRepository, UserService userService) {
                 this.departmentRepository = departmentRepository;
                 this.hospitalRepository = hospitalRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
@@ -49,7 +51,7 @@ public class DepartmentService {
                 }
 
                 Boolean existing = departmentRepository.existsByName(request.getName());
-                if(existing){
+                if (existing) {
                         throw new DuplicateResourceException("Department with this name already exists");
                 }
 
@@ -131,23 +133,22 @@ public class DepartmentService {
                 departmentRepository.save(department);
         }
 
-
-        public List<DeptDoctorDto> getDeptDoctors(UUID deptId){
+        public List<DeptDoctorDto> getDeptDoctors(UUID deptId) {
                 Department dept = departmentRepository.findById(deptId).orElseThrow(
                                 () -> new ResourceNotFoundException("No such department exists."));
 
                 List<HospitalUsersIdentity> users = hospitalJoinRepository.findByDepartment(dept);
-                
+
                 List<DeptDoctorDto> result = new ArrayList<>();
 
-                for(HospitalUsersIdentity doctor: users){
+                for (HospitalUsersIdentity doctor : users) {
                         DeptDoctorDto dto = new DeptDoctorDto();
                         var profile = userService.viewProfile(doctor.getUser().getId());
 
                         Integer age = Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears();
 
                         String fullName = profile.getFirstName() + " " + profile.getLastName();
-                        
+
                         dto.setName(fullName);
                         dto.setAge(age);
                         dto.setEmail(doctor.getUser().getEmail());
@@ -161,5 +162,13 @@ public class DepartmentService {
 
                 return result;
 
+        }
+
+        public void editDepartment(UpdateDeptDto request) {
+                Department dept = departmentRepository.findById(request.getDeptId()).orElseThrow(
+                                () -> new ResourceNotFoundException("No such department exists."));
+
+                dept.setName(request.getName());
+                departmentRepository.save(dept);
         }
 }

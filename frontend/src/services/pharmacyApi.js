@@ -43,8 +43,58 @@ export const pharmacyApi = baseApi.injectEndpoints({
                 method: "GET"
             }),
             providesTags: ["Pharmacy", "PharmacyStaff"],
-        })
-})
+        }),
+
+        viewPharmacy: builder.query({
+            query: (pharmacyId) => ({
+                url: `/pharmacy/view?pharmacyId=${pharmacyId}`,
+                method: "GET"
+            }),
+            providesTags: ["Pharmacy", "PharmacyStaff"],
+        }),
+
+        getMyPharmacies: builder.query({
+            query: (userId) => ({
+                url: `/pharmacy/me?userId=${userId}`,
+                method: "GET"
+            }),
+            providesTags: ["Pharmacy", "PharmacyStaff"],
+        }),
+
+        viewInventory: builder.query({
+            query: (pharmacyId) => ({
+                url: `/pharmacy-inventory/view?pharmacyId=${pharmacyId}`,
+                method: "GET"
+            }),
+            providesTags: ["Pharmacy", "PharmacyStaff"],
+        }),
+
+        addInventoryItem: builder.mutation({
+            query: (data) => ({
+                url: `/pharmacy-inventory/add-item?pharmacyId=${data.pharmacyId}`,
+                method: "POST",
+                body: data,
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff"],
+        }),
+
+        editInventoryItem: builder.mutation({
+            query: (data) => ({
+                url: `/pharmacy-inventory/edit-item?itemId=${data.itemId}`,
+                method: "PUT",
+                body: data,
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff"],
+        }),
+
+        removeInventoryItem: builder.mutation({
+            query: (itemId) => ({
+                url: `/pharmacy-inventory/remove-item?itemId=${itemId}`,
+                method: "PATCH",
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff"],
+        }),
+    })
 })
 
 export const {
@@ -52,5 +102,11 @@ export const {
     useEditPharmacyMutation,
     useDeactivatePharmacyMutation,
     useActivatePharmacyMutation,
-    useGetPharmacyStaffDetailsQuery
+    useGetPharmacyStaffDetailsQuery,
+    useViewInventoryQuery,
+    useViewPharmacyQuery,
+    useGetMyPharmaciesQuery,
+    useAddInventoryItemMutation,
+    useEditInventoryItemMutation,
+    useRemoveInventoryItemMutation
 } = pharmacyApi;

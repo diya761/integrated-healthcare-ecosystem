@@ -33,7 +33,7 @@ public class MedicineController {
     @PreAuthorize("@hospitalSecurity.isMedicineHead()")
     public ResponseEntity<Medicine> addMedicine(@RequestBody MedicineRequestDto request) {
         
-        Medicine response = medicineService.creatMedicine(request);
+        Medicine response = medicineService.createMedicine(request);
         
         return ResponseEntity.ok(response);
     }
@@ -58,8 +58,9 @@ public class MedicineController {
     
     @PutMapping("/update")
     @PreAuthorize("@hospitalSecurity.isMedicineHead()")
-    public ResponseEntity<Medicine> updateMedicineDetails(@RequestParam UUID medicineId, MedicineRequestDto request) {
+    public ResponseEntity<Medicine> updateMedicineDetails(@RequestParam UUID medicineId, @RequestBody MedicineRequestDto request) {
 
+        System.out.println(request.getGenericName());
         Medicine response = medicineService.updateMedicine(medicineId, request);
         
         return ResponseEntity.ok(response);
@@ -69,9 +70,9 @@ public class MedicineController {
     @PreAuthorize("@hospitalSecurity.isMedicineHead()")
     public ResponseEntity<String> removeMedicine(@RequestParam UUID medicineId) {
 
-        String response = medicineService.removeMedicine(medicineId);
+        medicineService.removeMedicine(medicineId);
         
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(200).build();
     }
     
 

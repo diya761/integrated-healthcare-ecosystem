@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.healthcare.backend.department.dto.CreateDepartmentRequestDto;
 import com.healthcare.backend.department.dto.DepartmentResponseDto;
 import com.healthcare.backend.department.dto.DeptDoctorDto;
+import com.healthcare.backend.department.dto.UpdateDeptDto;
 import com.healthcare.backend.department.service.DepartmentService;
 
 import java.util.HashMap;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -104,5 +106,15 @@ public class DepartmentController {
         return ResponseEntity.ok(response);
     }
     
+    @PutMapping("/edit")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, String>> editDept(@RequestBody UpdateDeptDto request) {
+    System.out.println("Hi................");
+        departmentService.editDepartment(request);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", "Department updated");
+
+        return ResponseEntity.ok(result);
+    }
 
 }

@@ -7,6 +7,7 @@ import com.healthcare.backend.laboratory.dto.EditLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
 import com.healthcare.backend.laboratory.dto.LabStaffDto;
 import com.healthcare.backend.laboratory.dto.LabTestResponseDto;
+import com.healthcare.backend.laboratory.dto.UpdateLabDto;
 import com.healthcare.backend.laboratory.entity.LabTest;
 import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
@@ -267,5 +268,13 @@ public class LaboratoryService {
                                         profile.getPhone());
                 }).toList();
 
+        }
+
+        public void editLaboratory(UpdateLabDto request) {
+                Laboratory lab = laboratoryRepository.findById(request.getLabId()).orElseThrow(
+                                () -> new ResourceNotFoundException("No such laboratory exists."));
+
+                lab.setName(request.getName());
+                laboratoryRepository.save(lab);
         }
 }

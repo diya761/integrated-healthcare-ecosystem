@@ -20,24 +20,23 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 
-@RestController 
+@RestController
 @RequestMapping("/pharmacy-inventory")
 public class PharmacyInventoryController {
 
     private PharmacyInventoryService pharmacyInventoryService;
 
     public PharmacyInventoryController(
-        PharmacyInventoryService pharmacyInventoryService
-    ){
+            PharmacyInventoryService pharmacyInventoryService) {
         this.pharmacyInventoryService = pharmacyInventoryService;
     }
 
     @PostMapping("/add-item")
     @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'ADD_PHARMACY_INVENTORY_ITEM')")
     public ResponseEntity<InventoryItemResponseDto> addInventoryItem(
-        @RequestParam UUID pharmacyId,
-        @RequestBody PharmacyInventoryItemRequestDto request) {
-        
+            @RequestParam UUID pharmacyId,
+            @RequestBody PharmacyInventoryItemRequestDto request) {
+
         InventoryItemResponseDto response = pharmacyInventoryService.addInventoryItem(pharmacyId, request);
 
         return ResponseEntity.ok(response);
@@ -46,10 +45,10 @@ public class PharmacyInventoryController {
     @PatchMapping("/remove-item")
     @PreAuthorize("@hospitalSecurity.hasPharmacyItemPermission(#itemId, 'REMOVE_PHARMACY_INVENTORY_ITEM')")
     public ResponseEntity<String> removeInventoryItem(@RequestParam UUID itemId) {
-        
-        String response = pharmacyInventoryService.removeInventoryItem(itemId);
-        
-        return ResponseEntity.ok(response);
+
+        pharmacyInventoryService.removeInventoryItem(itemId);
+
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/view")
@@ -64,9 +63,9 @@ public class PharmacyInventoryController {
     @PutMapping("/edit-item")
     @PreAuthorize("@hospitalSecurity.hasPharmacyItemPermission(#itemId, 'EDIT_PHARMACY_INVENTORY_ITEM')")
     public ResponseEntity<InventoryItemResponseDto> editInventoryItem(
-        @RequestParam UUID itemId,
-        @RequestBody EditPharmacyInventoryItemRequestDto request) {
-        
+            @RequestParam UUID itemId,
+            @RequestBody EditPharmacyInventoryItemRequestDto request) {
+
         InventoryItemResponseDto response = pharmacyInventoryService.editInventoryItem(itemId, request);
 
         return ResponseEntity.ok(response);
@@ -75,13 +74,12 @@ public class PharmacyInventoryController {
     @PatchMapping("/restock-item")
     @PreAuthorize("@hospitalSecurity.hasPharmacyIemPermission(#itemId, 'RESTOCK_PHARMACY_INVENTORY_ITEM')")
     public ResponseEntity<InventoryItemResponseDto> restockInventoryItem(
-        @RequestParam UUID itemId,
-        @RequestParam Long stockQuantity) {
-        
+            @RequestParam UUID itemId,
+            @RequestParam Long stockQuantity) {
+
         InventoryItemResponseDto response = pharmacyInventoryService.restockInventoryItem(itemId, stockQuantity);
 
         return ResponseEntity.ok(response);
     }
-  
 
 }

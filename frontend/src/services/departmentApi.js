@@ -22,7 +22,7 @@ export const departmentApi = baseApi.injectEndpoints({
                 url: `/department/deactivate?id=${deptId}`,
                 method: "PATCH"
             }),
-            invalidatesTags: ["Department"]
+            invalidatesTags: ["Department", "Doctor"]
         }),
 
         activateDepartment: builder.mutation({
@@ -30,7 +30,7 @@ export const departmentApi = baseApi.injectEndpoints({
                 url: `/department/activate?deptId=${deptId}`,
                 method: "PATCH"
             }),
-            invalidatesTags: ["Department"]
+            invalidatesTags: ["Department", "Doctor"]
         }),
 
         getDeptDoctors: builder.query({
@@ -39,7 +39,16 @@ export const departmentApi = baseApi.injectEndpoints({
                 method: "GET"
             }),
             providesTags: ["Department", "Doctor"]
-        })
+        }),
+
+        editDept: builder.mutation({
+            query: (data) => ({
+                url: "/department/edit",
+                method: "PUT",
+                body: data
+            }),
+            invalidatesTags: ["Department", "Doctor"]
+        }),
     })
 })
 
@@ -48,5 +57,6 @@ export const {
     useDeactivateDepartmentMutation,
     useActivateDepartmentMutation,
     useGetAllDepartmentQuery,
-    useGetDeptDoctorsQuery
+    useGetDeptDoctorsQuery,
+    useEditDeptMutation
 } = departmentApi;
