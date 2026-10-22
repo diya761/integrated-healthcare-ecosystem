@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { addLabTestSchema } from '../../schemas/requestSchema';
 import { useForm } from 'react-hook-form';
 import InputBox from '../ui/InputBox';
-import { useAddLabTestMutation, useEditLabTestMutation } from '../../services/laboratorApi';
+import { useAddLabTestMutation, useEditLabTestMutation } from '../../services/laboratoryApi';
 
 function AddLabTest({
     editMode,

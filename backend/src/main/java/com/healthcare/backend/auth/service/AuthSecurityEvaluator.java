@@ -1,5 +1,6 @@
 package com.healthcare.backend.auth.service;
 
+import com.healthcare.backend.ehr.repository.EhrRepository;
 import java.util.List;
 import java.util.UUID;
 
@@ -7,9 +8,9 @@ import org.springframework.stereotype.Component;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
-import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.department.repository.DepartmentRepository;
+import com.healthcare.backend.ehr.entity.Ehr;
 import com.healthcare.backend.hospital.entity.HospitalJoinRequest;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
@@ -47,6 +48,7 @@ import com.healthcare.backend.user.service.UserService;
 @Component("hospitalSecurity")
 public class AuthSecurityEvaluator {
 
+    private final EhrRepository ehrRepository;
     private final LeaveRepository leaveRepository;
     private final PharmacyOrderItemRepository pharmacyOrderItemRepository;
     private final PharmacyOrderRepository pharmacyOrderRepository;
@@ -82,7 +84,7 @@ public class AuthSecurityEvaluator {
             PharmacyInventoryItemRepository pharmacyInventoryItemRepository, UserService userService,
             PrescriptionRepository prescriptionRepository, PrescriptionItemRepository prescriptionItemRepository,
             PharmacyOrderRepository pharmacyOrderRepository, PharmacyOrderItemRepository pharmacyOrderItemRepository,
-            LeaveRepository leaveRepository) {
+            LeaveRepository leaveRepository, EhrRepository ehrRepository) {
         this.hospitalJoinRequestRepository = hospitalJoinRequestRepository;
         this.rolePermissionRepository = rolePermissionRepository;
         this.departmentRepository = departmentRepository;
@@ -102,6 +104,7 @@ public class AuthSecurityEvaluator {
         this.pharmacyOrderRepository = pharmacyOrderRepository;
         this.pharmacyOrderItemRepository = pharmacyOrderItemRepository;
         this.leaveRepository = leaveRepository;
+        this.ehrRepository = ehrRepository;
     }
 
     // check if the logged-in user has targetPermission within the hospital with
@@ -239,13 +242,8 @@ public class AuthSecurityEvaluator {
 
     public boolean canViewDoctorAppointments(UUID doctorId, String targetPermission) {
 
-        HospitalUsersIdentity requestDoctor = hospitalJoinRepository
-                .findById(doctorId)
-                .orElseThrow(() -> new ResourceNotFoundException("No such doctor exists."));
-
         try {
             Users user = userService.fetchCurrentUser();
-
             if (user == null) {
                 return false;
             }
@@ -256,13 +254,12 @@ public class AuthSecurityEvaluator {
                 return false;
             }
 
-            return identities.stream().anyMatch(
+            return (user.getId().equals(doctorId)) && identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
-                            permission -> ((user.getId().equals(requestDoctor.getUser().getId()) &&
-                                    permission.getRole().getName().equals("ROLE_DOCTOR")) ||
-                                    (permission.getRole().getName().equals("ROLE_RECEPTIONIST") &&
-                                            hasHospitalPermission(permission.getRole().getHospital().getId().toString(),
-                                                    targetPermission)))));
+                            permission -> ((permission.getRole().getName().equals("ROLE_DOCTOR") ||
+                                    permission.getRole().getName().equals("ROLE_RECEPTIONIST")) &&
+                                    hasProfilePermission(doctorId,
+                                            targetPermission))));
 
         } catch (IllegalArgumentException e) {
             return false;
@@ -291,13 +288,62 @@ public class AuthSecurityEvaluator {
 
             if (appointmentId != null) {
 
-                Appointment appointment = appointmentRepository.findByIdAndInProgress(appointmentId)
+                Appointment appointment = appointmentRepository.findById(appointmentId)
                         .orElse(null);
 
                 if (appointment == null) {
                     System.out.println("Appointment not yet started.");
                     return false;
                 }
+                UUID doctorId = appointment.getDoctor().getUser().getId();
+
+                String appointmentHospitalId = appointment.getHospital().getId().toString();
+
+                System.out.println(appointmentHospitalId);
+                if (doctorId != null && !user.getId().equals(doctorId) &&
+                        !hasHospitalPermission(appointmentHospitalId, "CREATE_EHR")) {
+                    return false;
+                }
+
+            } else {
+                return false;
+            }
+
+            List<HospitalUsersIdentity> identities = user.getIdentities();
+
+            if (identities == null || identities.isEmpty()) {
+                return false;
+            }
+
+            return identities.stream().anyMatch(
+                    identity -> identity.getRole().getRolePermissions().stream().anyMatch(
+                            permission -> ((permission.getRole().getName().equals("ROLE_DOCTOR")))));
+
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public boolean canEditEhr(UUID ehrId) {
+
+        try {
+            Users user = userService.fetchCurrentUser();
+
+            if (user == null) {
+                return false;
+            }
+
+            if (ehrId != null) {
+
+                Ehr ehr = ehrRepository.findById(ehrId).orElse(null);
+
+                if (ehr == null) {
+                    System.out.println("EHR not created.");
+                    return false;
+                }
+
+                Appointment appointment = ehr.getAppointment();
+
                 UUID doctorId = appointment.getDoctor().getUser().getId();
 
                 String appointmentHospitalId = appointment.getHospital().getId().toString();

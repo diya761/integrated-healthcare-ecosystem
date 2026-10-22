@@ -48,9 +48,7 @@ public class Ehr {
     @Column(nullable = false)
     private String clinicalNotes;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "diagnosis", columnDefinition = "jsonb", nullable = false)
-    private Map<String, Object> diagnosis = new HashMap<>();
+    private String diagnosis;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "vitals", columnDefinition = "jsonb")

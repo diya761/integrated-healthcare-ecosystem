@@ -1,5 +1,7 @@
 package com.healthcare.backend.user.service;
 
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -127,6 +129,33 @@ public class UserService {
             profile.getFirstName(),
             profile.getLastName(),
             profile.getPhone(),
+            user.getEmail(),
+            Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears(),
+            profile.getDateOfBirth(),
+            profile.getBloodGroup(),
+            profile.getAddress(),
+            profile.getMetadata()
+        );
+    }
+
+    public ProfileDto viewPatientProfile(UUID patientId) {
+
+        HospitalUsersIdentity patient = hospitalJoinRepository.findById(patientId).orElseThrow(
+            () -> new ResourceNotFoundException("Patient doest not exist.")
+        );
+
+        Users user = userRepository.findById(patient.getUser().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User doest not exist."));
+
+        UserProfile profile = userProfileRepository.findByUser(user)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile doest not exist for this user."));
+
+        return new ProfileDto(
+            profile.getFirstName(),
+            profile.getLastName(),
+            profile.getPhone(),
+            user.getEmail(),
+            Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears(),
             profile.getDateOfBirth(),
             profile.getBloodGroup(),
             profile.getAddress(),

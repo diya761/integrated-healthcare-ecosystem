@@ -150,11 +150,8 @@ function ManagePharmacy() {
                 <div className="flex flex-col items-top gap-4 border-b border-slate-100 pb-3 md:flex-row md:items-center md:justify-between">
                     <div>
                         <div className="flex items-center gap-2">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174d49]/10 text-[#174d49]">
-                                <BsShop size={21} />
-                            </div>
 
-                            <h1 className="text-xl font-bold text-[#174d49] md:text-3xl">
+                            <h1 className="text-xl font-bold text-black md:text-3xl">
                                 My Pharmacies
                             </h1>
                         </div>

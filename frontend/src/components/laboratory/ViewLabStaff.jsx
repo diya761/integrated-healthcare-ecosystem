@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useGetLabStaffDetailsQuery } from '../../services/laboratorApi';
+import { useGetLabStaffDetailsQuery } from '../../services/laboratoryApi';
 import { useRemoveUserHospitalRoleMutation } from '../../services/hospitalStaffApi';
 import { IoClose } from 'react-icons/io5';
 import { IoIosMail } from 'react-icons/io';

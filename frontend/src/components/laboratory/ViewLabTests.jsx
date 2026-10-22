@@ -4,7 +4,7 @@ import { MdModeEdit } from "react-icons/md";
 import { RiDeleteBin6Line } from "react-icons/ri";
 
 import AddLabTest from './AddLabTest';
-import { useAddLabTestMutation, useEditLabTestMutation, useGetLabTestsQuery, useRemoveLabTestMutation } from '../../services/laboratorApi';
+import { useAddLabTestMutation, useEditLabTestMutation, useGetLabTestsQuery, useRemoveLabTestMutation } from '../../services/laboratoryApi';
 
 function ViewLabTests({ lab, onClose }) {
     const [addingTest, setAddingTest] = useState(false);

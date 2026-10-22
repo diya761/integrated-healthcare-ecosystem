@@ -184,7 +184,7 @@ public class RoleService {
                 "ADD_PRESCRIPTION", "ADD_PRESCRIPTION_ITEM", "EDIT_PRESCRIPTION_ITEM",
                 "REMOVE_PRESRIPTION_ITEM", "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM",
                 "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE",
-                "START_CONSULTATION"));
+                "START_CONSULTATION", "VIEW_APPOINTMENT"));
 
         for (String permission : doctorPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);

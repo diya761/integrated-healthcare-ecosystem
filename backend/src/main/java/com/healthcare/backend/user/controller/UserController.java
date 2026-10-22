@@ -67,6 +67,15 @@ public class UserController {
         return ResponseEntity.ok(profile);
     }
 
+    @GetMapping("/patient/view-profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ProfileDto> viewPatientProfile(@RequestParam UUID patientId) {
+
+        ProfileDto profile = userService.viewPatientProfile(patientId);
+
+        return ResponseEntity.ok(profile);
+    }
+
     @PatchMapping("/deactivate/{userId}")
     @PreAuthorize("@hospitalSecurity.hasProfilePermission(#userId, 'DEACTIVATE_USER')")
     public ResponseEntity<String> deactivateUser(@PathVariable UUID userId){

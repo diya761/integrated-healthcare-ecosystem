@@ -21,6 +21,10 @@ public class ProfileDto {
 
     private String phone;
 
+    private String email;
+
+    private int age;
+
     private LocalDate dateOfBirth;
 
     private String bloodGroup;
@@ -29,11 +33,13 @@ public class ProfileDto {
 
     private Map<String, Object> metadata = new HashMap<>();
 
-    public ProfileDto(String firstName, String lastName, String phone, LocalDate dateOfBirth, 
+    public ProfileDto(String firstName, String lastName, String phone, String email, int age, LocalDate dateOfBirth, 
                       String bloodGroup, Address address, Map<String, Object> metadata) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.phone = phone;
+        this.email = email;
+        this.age = age;
         this.dateOfBirth = dateOfBirth;
         this.bloodGroup = bloodGroup;
         this.address = address;

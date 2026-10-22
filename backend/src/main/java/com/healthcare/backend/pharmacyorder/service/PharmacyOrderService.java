@@ -280,7 +280,7 @@ public class PharmacyOrderService {
 
                 if (saved.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                        saved.getPatient().getId(),
+                                        saved.getPatient().getUser().getId(),
                                         "PHARMACY_ORDER_CREATED",
                                         "A pharmacy order has been created for you.");
 
@@ -496,7 +496,7 @@ public class PharmacyOrderService {
 
                 if (order.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                        order.getPatient().getId(),
+                                        order.getPatient().getUser().getId(),
                                         "PHARMACY_ORDER_COMPLETED",
                                         "Your pharmacy order is completed.");
 
@@ -533,7 +533,7 @@ public class PharmacyOrderService {
                         invoice.setAppointmentId(order.getPrescription().getAppointment().getId());
                 }
                 invoice.setHospitalId(order.getPharmacy().getHospital().getId());
-                invoice.setPatientId(order.getPatient().getId());
+                invoice.setPatientId(order.getPatient().getUser().getId());
                 invoice.setInvoiceTotal(invoice.getInvoiceTotal()
                                 .add(total));
 
@@ -550,7 +550,7 @@ public class PharmacyOrderService {
                 invoiceService.createInvoice(invoice);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (order.getPatient() != null ? order.getPatient().getId() : null),
+                                (order.getPatient() != null ? order.getPatient().getUser().getId() : null),
                                 "LAB_ORDER_INVOICE_GENERATED",
                                 "You latest lab order's invoice has been generated. Please review and clear payment.");
                 notificationService.createNotification(notifcation);

@@ -170,7 +170,7 @@ public class LabOrderService {
                 
                 if (saved.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                        saved.getPatient().getId(),
+                                        saved.getPatient().getUser().getId(),
                                         "PHARMACY_ORDER_CREATED",
                                         "A pharmacy order has been created for you.");
 
@@ -285,7 +285,7 @@ public class LabOrderService {
                 labOrderItemRepository.save(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
+                                (item.getLabOrder().getPatient().getUser() != null ? item.getLabOrder().getPatient().getUser().getId() : null),
                                 "LAB_ORDER_ITEM_IN_PROGRESS",
                                 "Your lab order item is in progress.");
                 notificationService.createNotification(notifcation);
@@ -303,14 +303,17 @@ public class LabOrderService {
                 LabOrderItem item = labOrderItemRepository.findByIdAndNotCancelledOrCompleted(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
 
-                item.setStatus(LabOrderStatusEnum.CANCELLED);
-                labOrderItemRepository.save(item);
+                // item.setStatus(LabOrderStatusEnum.CANCELLED);
+                // labOrderItemRepository.save(item);
+
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
+                                (item.getLabOrder().getPatient().getUser() != null ? item.getLabOrder().getPatient().getUser().getId() : null),
                                 "LAB_ORDER_ITEM_CANCELLED",
                                 "Your lab order item is cancelled.");
                 notificationService.createNotification(notifcation);
+
+                labOrderItemRepository.deleteById(itemId);
 
                 return "Status changed to CANCELLED successfully.";
         }
@@ -343,7 +346,7 @@ public class LabOrderService {
                 labOrderRepository.save(order);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient() != null ? item.getLabOrder().getPatient().getId() : null),
+                                (item.getLabOrder().getPatient().getUser() != null ? item.getLabOrder().getPatient().getUser().getId() : null),
                                 "LAB_ORDER_ITEM_RESULT_UPLOADED",
                                 "Result Report has been uploaded for your lab order item.");
                 notificationService.createNotification(notifcation);
@@ -409,7 +412,7 @@ public class LabOrderService {
             invoice.setAppointmentId(order.getAppointment().getId());
         }
         invoice.setHospitalId(order.getHospital().getId());
-        invoice.setPatientId(order.getPatient().getId());
+        invoice.setPatientId(order.getPatient().getUser().getId());
         invoice.setInvoiceTotal(invoice.getInvoiceTotal()
                 .add(total));
 
@@ -426,7 +429,7 @@ public class LabOrderService {
         invoiceService.createInvoice(invoice);
 
         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (order.getPatient() != null ? order.getPatient().getId() : null),
+                                (order.getPatient() != null ? order.getPatient().getUser().getId() : null),
                                 "LAB_ORDER_INVOICE_GENERATED",
                                 "You latest lab order's invoice has been generated. Please review and clear payment.");
                 notificationService.createNotification(notifcation);

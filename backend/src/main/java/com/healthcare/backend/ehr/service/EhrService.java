@@ -1,5 +1,6 @@
 package com.healthcare.backend.ehr.service;
 
+import com.healthcare.backend.prescription.repository.PrescriptionRepository;
 import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
@@ -11,7 +12,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.appointment.entity.Appointment;
-import com.healthcare.backend.appointment.enums.AppointmentStatus;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
 import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.common.exception.RequiredIdentifierMissingException;
@@ -29,6 +29,7 @@ import com.healthcare.backend.role.entity.Role;
 @Service
 public class EhrService {
 
+    private final PrescriptionRepository prescriptionRepository;
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private EhrRepository ehrRepository;
@@ -42,19 +43,17 @@ public class EhrService {
             HospitalJoinRepository hospitalJoinRepository,
             UserRepository userRepository,
             RoleRepository roleRepository,
-            LabOrderRepository labOrderRepository) {
+            LabOrderRepository labOrderRepository, PrescriptionRepository prescriptionRepository) {
         this.ehrRepository = ehrRepository;
         this.appointmentRepository = appointmentRepository;
         this.hospitalJoinRepository = hospitalJoinRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.labOrderRepository = labOrderRepository;
+        this.prescriptionRepository = prescriptionRepository;
     }
 
-    @Auditable(
-        action = "EHR_CREATED",
-        entityType = "EHR"
-    )
+    @Auditable(action = "EHR_CREATED", entityType = "EHR")
     public EhrResponseDto createEhr(EhrRequestDto request) {
 
         Ehr ehr = new Ehr();
@@ -73,13 +72,15 @@ public class EhrService {
 
             if (appointment.getLabOrder() != null) {
                 ehr.setLabOrder(appointment.getLabOrder());
+            } else {
+                ehr.setLabOrder(labOrderRepository.findByAppointment(appointment).orElse(null));
             }
-            if (appointment.getPrescription() != null){
+            if (appointment.getPrescription() != null) {
                 ehr.setPrescription(appointment.getPrescription());
+            } else {
+                ehr.setPrescription(prescriptionRepository.findByAppointment(appointment).orElse(null));
             }
 
-            // appointment marked as completed
-            appointment.setStatus(AppointmentStatus.COMPLETED);
             appointmentRepository.save(appointment);
 
         } else {
@@ -102,19 +103,15 @@ public class EhrService {
                 saved.getClinicalNotes(),
                 saved.getDiagnosis(),
                 saved.getVitals(),
-                saved.getLabOrder().getOrderItems(),
-                null);
+                saved.getPrescription().getId());
     }
 
     public List<EhrResponseDto> viewPatientEhrs(UUID patientId) {
 
-        System.out.println(patientId);
         Users patient = userRepository.findByIdAndEnabledTrue(patientId)
                 .orElseThrow(() -> new ResourceNotFoundException("No such user exists"));
 
         List<Role> roles = roleRepository.findByNameAndActiveTrue("ROLE_PATIENT");
-
-        System.out.println(roles);
 
         List<HospitalUsersIdentity> identities = new ArrayList<>();
         for (Role role : roles) {
@@ -139,8 +136,52 @@ public class EhrService {
                 ehr.getClinicalNotes(),
                 ehr.getDiagnosis(),
                 ehr.getVitals(),
-                (ehr.getLabOrder() != null ? ehr.getLabOrder().getOrderItems() : null),
                 ehr.getPrescription().getId())).toList();
 
     }
+
+    public EhrResponseDto viewEhr(UUID appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("No related appointment exists."));
+
+        Ehr ehr = ehrRepository.findByAppointment(appointment)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException("No electronic health record found for this appointment."));
+
+        return new EhrResponseDto(
+                ehr.getId(),
+                ehr.getAppointment().getId(),
+                ehr.getAppointment().getAppointmentDate(),
+                ehr.getClinicalNotes(),
+                ehr.getDiagnosis(),
+                ehr.getVitals(),
+                (ehr.getPrescription() != null ? ehr.getPrescription().getId() : null) // Added null check here
+        );
+
+    }
+
+    @Auditable(action = "EHR_EDITED", entityType = "EHR", entityId = "#ehrId")
+    public EhrResponseDto editEhr(UUID ehrId, EhrRequestDto request) {
+
+        Ehr ehr = ehrRepository.findById(ehrId).orElseThrow(
+            () -> new ResourceNotFoundException("No EHR found")
+        );
+
+        ehr.setClinicalNotes(request.getClinicalNotes());
+        ehr.setDiagnosis(request.getDiagnosis());
+
+        ehr.setVitals(request.getVitals());
+
+        Ehr saved = ehrRepository.save(ehr);
+
+        return new EhrResponseDto(
+                saved.getId(),
+                saved.getAppointment().getId(),
+                saved.getAppointment().getAppointmentDate(),
+                saved.getClinicalNotes(),
+                saved.getDiagnosis(),
+                saved.getVitals(),
+                saved.getPrescription().getId());
+    }
+
 }

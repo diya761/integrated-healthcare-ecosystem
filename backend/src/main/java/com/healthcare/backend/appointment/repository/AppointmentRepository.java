@@ -36,22 +36,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>{
 
     List<Appointment> findByDoctor(HospitalUsersIdentity doctor);
 
-    List<Appointment> findByDoctorAndAppointmentDate(
-        HospitalUsersIdentity doctor,
-        LocalDate appointmentDate
-    );
-
-    List<Appointment> findByDoctorAndAppointmentDateAndTimeSlot(
-        HospitalUsersIdentity doctor,
-        LocalDate appointmentDate,
-        String timeSlot
-    );
-
-    List<Appointment> findByDoctorAndTimeSlot(
-        HospitalUsersIdentity doctor,
-        String timeSlot
-    );
-
     List<Appointment> findByHospital(Hospital hospital);
 
     List<Appointment> findByHospitalAndAppointmentDate(

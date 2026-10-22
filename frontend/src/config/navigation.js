@@ -1,4 +1,4 @@
-import { IoDocumentsOutline, IoDocuments, IoHomeOutline, IoHomeSharp } from "react-icons/io5";
+import { IoDocumentsOutline, IoDocuments, IoHomeOutline, IoHomeSharp, IoPeople } from "react-icons/io5";
 import { HiOutlineDocumentText, HiDocumentText, HiOutlineClipboardDocumentList, HiClipboardDocumentList } from "react-icons/hi2";
 import { FaHospital, FaRegHospital, FaRegAddressBook, FaAddressBook } from "react-icons/fa";
 import { MdLibraryAdd, MdMedicalInformation, MdOutlineMedicalInformation } from "react-icons/md";
@@ -6,6 +6,7 @@ import { BiAddToQueue } from "react-icons/bi";
 import { GiMedicines } from "react-icons/gi";
 import { AiOutlineMedicineBox } from "react-icons/ai";
 import { AiFillMedicineBox } from "react-icons/ai";
+import { TbStethoscope } from "react-icons/tb";
 
 export const SidebarItems = [
     {
@@ -68,18 +69,32 @@ export const SidebarItems = [
         permission: "VIEW_JOIN_REQUESTS"
     },
 
-     {
+    {
         label: "Manage Pharmacy",
         icon: AiOutlineMedicineBox,
         iconActive: AiFillMedicineBox,
         path: "/manage-pharmacy",
         permission: "VIEW_PHARMACY_INVENTORY"
     },
-         {
+    {
         label: "Manage Medicines",
         icon: GiMedicines,
         iconActive: GiMedicines,
         path: "/manage-medicine",
+        permission: null
+    },
+    {
+        label: "My Appointments",
+        icon: TbStethoscope,
+        iconActive: TbStethoscope,
+        path: "/my-appointments",
+        permission: null
+    },
+    {
+        label: "Patient Queue",
+        icon: IoPeople,
+        iconActive: IoPeople,
+        path: "/patient-appointments",
         permission: null
     },
 

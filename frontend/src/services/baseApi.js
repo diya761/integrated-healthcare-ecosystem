@@ -20,7 +20,8 @@ export const baseApi = createApi({
         "PharmacyInventory",
         "Medicine",
         "Patient",
-        "Appointment"
+        "Appointment",
+        "Prescription"
     ],
 
     endpoints: () => ({}),

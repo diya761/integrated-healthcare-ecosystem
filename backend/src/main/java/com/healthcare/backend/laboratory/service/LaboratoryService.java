@@ -19,6 +19,7 @@ import com.healthcare.backend.user.service.UserService;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -215,6 +216,7 @@ public class LaboratoryService {
                                 .orElseThrow(() -> new ResourceNotFoundException("No such active laboratory exists."));
 
                 return laboratory.getTests().stream().map(test -> new LabTestResponseDto(
+                                test.getLab().getId(),
                                 test.getId(),
                                 test.getName(),
                                 test.getDescription(),
@@ -276,5 +278,23 @@ public class LaboratoryService {
 
                 lab.setName(request.getName());
                 laboratoryRepository.save(lab);
+        }
+
+        public List<LabTestResponseDto> getTests() {
+
+                List<Laboratory> laboratories = laboratoryRepository.findByActive(true);
+
+                List<LabTest> tests = new ArrayList<>();
+
+                for (Laboratory lb : laboratories) {
+                        tests.addAll(lb.getTests());
+                }
+
+                return tests.stream().map(test -> new LabTestResponseDto(
+                                test.getLab().getId(),
+                                test.getId(),
+                                test.getName(),
+                                test.getDescription(),
+                                test.getPrice())).toList();
         }
 }

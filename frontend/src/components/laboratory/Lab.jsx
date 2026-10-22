@@ -7,7 +7,7 @@ import Button from '../ui/Button';
 import { MdDelete } from 'react-icons/md';
 import { IoMdAdd } from "react-icons/io";
 import { useGetHospitalLabsQuery } from '../../services/hospitalApi';
-import { useActivateLaboratoryMutation, useAddLaboratoryMutation, useDeactivateLaboratoryMutation, useEditLabMutation } from '../../services/laboratorApi';
+import { useActivateLaboratoryMutation, useAddLaboratoryMutation, useDeactivateLaboratoryMutation, useEditLabMutation } from '../../services/laboratoryApi';
 import { createLabSchema } from '../../schemas/requestSchema';
 import ViewLabTests from './ViewLabTests';
 import ViewLabStaff from './ViewLabStaff';
@@ -90,9 +90,6 @@ function Lab() {
     });
 
     const onSubmit = async (data) => {
-        if (!hospitalId) {
-
-        }
         try {
             if (editLab) {
                 const payload = { ...data, labId: editLab };

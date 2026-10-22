@@ -33,6 +33,6 @@ public class Prescription {
     @JoinColumn(name = "appointment_id", nullable = false)
     private Appointment appointment;
 
-    @OneToMany(mappedBy = "prescription", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "prescription", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PrescriptionItem> items = new ArrayList<>();
 }

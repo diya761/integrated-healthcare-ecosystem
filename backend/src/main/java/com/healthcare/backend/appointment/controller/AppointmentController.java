@@ -3,6 +3,7 @@ package com.healthcare.backend.appointment.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.healthcare.backend.appointment.dto.AppointmentDetailsDto;
 import com.healthcare.backend.appointment.dto.AppointmentResponseDto;
 import com.healthcare.backend.appointment.dto.BookAppointmentDto;
 import com.healthcare.backend.appointment.dto.RescheduleAppointmentDto;
@@ -37,7 +38,7 @@ public class AppointmentController {
     @PostMapping("/book")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, String>> bookAppointment(@RequestBody BookAppointmentDto request) {
-        
+
         String result = appointmentService.bookAppointment(request);
         Map<String, String> response = new HashMap<>();
         response.put("message", result);
@@ -45,17 +46,13 @@ public class AppointmentController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/view-all")
+    @GetMapping("/doctor/view-all")
     // Only the doctor itself and a receptionist can view doctor appointments
     @PreAuthorize("@hospitalSecurity.canViewDoctorAppointments(#doctorId, 'VIEW_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<List<AppointmentResponseDto>> viewAllAppointmentsByDoctor(
-            @RequestParam UUID doctorId,
-            @RequestParam(required = false) LocalDate appointmentDate,
-            @RequestParam(required = false) String timeSlot) {
+            @RequestParam UUID doctorId) {
 
-        List<AppointmentResponseDto> appointments = appointmentService.viewAllAppointmentsByDoctor(doctorId,
-                appointmentDate,
-                timeSlot);
+        List<AppointmentResponseDto> appointments = appointmentService.viewAllAppointmentsByDoctor(doctorId);
 
         return ResponseEntity.ok(appointments);
     }
@@ -74,40 +71,57 @@ public class AppointmentController {
         return ResponseEntity.ok(appointments);
     }
 
+    @GetMapping("/patient/view-all")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<AppointmentResponseDto>> viewMyAppointments(
+            @RequestParam UUID userId) {
+
+        List<AppointmentResponseDto> appointments = appointmentService.viewMyAppointments(userId);
+
+        return ResponseEntity.ok(appointments);
+    }
+
     @PatchMapping("/cancel")
     // Only the doctor itself and a receptionist can cancel doctor appointments
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'CANCEL_DOCTOR_APPOINTMENTS')")
-    public ResponseEntity<String> cancelAppointment(@RequestParam UUID appointmentId) {
+    public ResponseEntity<Map<String, String>> cancelAppointment(@RequestParam UUID appointmentId) {
 
         String response = appointmentService.cancelAppointment(appointmentId);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", response);
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(result);
     }
 
     @PutMapping("/reschedule")
     // Only the doctor itself and a receptionist can reschedule its appointments
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'RESCHEDULE_DOCTOR_APPOINTMENTS')")
-    public ResponseEntity<String> rescheduleApppointment(
+    public ResponseEntity<Map<String, String>> rescheduleApppointment(
             @RequestParam UUID appointmentId,
             @RequestBody RescheduleAppointmentDto request) {
 
         String response = appointmentService.rescheduleApppointment(
                 appointmentId, request);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", response);
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(result);
     }
 
     @PatchMapping("/change-status")
     // Only the doctor itself and a receptionist can change status of doctor
     // appointments
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'CHANGE_STATUS_DOCTOR_APPOINTMENTS')")
-    public ResponseEntity<String> changeStatusOfAppointment(
+    public ResponseEntity<Map<String, String>> changeStatusOfAppointment(
             @RequestParam UUID appointmentId,
             @RequestParam AppointmentStatus status) {
 
         String response = appointmentService.changeStatusOfAppointment(appointmentId, status);
 
-        return ResponseEntity.ok(response);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", response);
+
+        return ResponseEntity.ok(result);
     }
 
     @PatchMapping("/start")
@@ -115,9 +129,17 @@ public class AppointmentController {
     @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'START_CONSULTATION')")
     public ResponseEntity<String> startConsultation(
             @RequestParam UUID appointmentId) {
+        appointmentService.startConsultation(appointmentId);
 
-        String response = appointmentService.startConsultation(appointmentId);
+        return ResponseEntity.ok().build();
+    }
 
-        return ResponseEntity.ok(response);
+    @GetMapping("/get-details")
+    @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'VIEW_APPOINTMENT')")
+    public ResponseEntity<AppointmentDetailsDto> viewAppointment(
+            @RequestParam UUID appointmentId) {
+        AppointmentDetailsDto appointments = appointmentService.viewAppointment(appointmentId);
+
+        return ResponseEntity.ok(appointments);
     }
 }

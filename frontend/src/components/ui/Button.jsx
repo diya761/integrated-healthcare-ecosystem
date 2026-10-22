@@ -4,7 +4,7 @@ function Button({ children, type = "button", loading = false, className= "", ...
   return (
     <button 
       type={type} 
-      className={` ${className} w-full py-2 font-medium text-sm md:text-lg text-white bg-gradient-to-r from-green-950 to-green-900 hover:from-emerald-800 hover:to-green-900 shadow-md transition-all duration-50 transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer  disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none `}
+      className={`${className} w-full py-2 font-medium text-sm md:text-lg text-white bg-gradient-to-r from-green-950 to-green-900 hover:from-emerald-800 hover:to-green-900 shadow-md transition-all duration-50 transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] cursor-pointer  disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none `}
       {...props} 
       disabled={loading || props.disabled} 
     >

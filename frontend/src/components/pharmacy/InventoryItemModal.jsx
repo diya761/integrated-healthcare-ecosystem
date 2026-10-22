@@ -128,7 +128,7 @@ function InventoryItemModal({
                     <div className="space-y-5 p-5 sm:p-6">
                         <div className="rounded-xl border border-rose-100 bg-rose-50 p-4">
                             <p className="font-semibold text-rose-800">
-                                {item?.medicineName}
+                                {item?.Medicines}
                             </p>
                             <p className="mt-1 text-md text-rose-700">
                                 Please confirm that you want to delete this inventory item.

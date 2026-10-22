@@ -1,0 +1,1 @@
+ALTER TABLE ehr ALTER COLUMN diagnosis TYPE varchar(300);

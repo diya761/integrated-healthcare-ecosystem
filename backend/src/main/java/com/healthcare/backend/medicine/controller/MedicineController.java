@@ -48,7 +48,7 @@ public class MedicineController {
     }
 
     @GetMapping("/view-all")
-    @PreAuthorize("@hospitalSecurity.isMedicineHead() or @hospitalSecurity.isPharmacyManager()")
+    @PreAuthorize("isAuthenticated")
     public ResponseEntity<List<Medicine>> viewAllMedicine() {
 
         List<Medicine> response = medicineService.viewAllMedicine();

@@ -48,11 +48,20 @@ public class LaboratoryController {
 
     @GetMapping("/get-all")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<LabResponseDto>> viewAllLaboratorys() {
+    public ResponseEntity<List<LabResponseDto>> viewAllLaboratories() {
 
-        List<LabResponseDto> Laboratorys = laboratoryService.viewLaboratories();
+        List<LabResponseDto> laboratories = laboratoryService.viewLaboratories();
 
-        return ResponseEntity.ok(Laboratorys);
+        return ResponseEntity.ok(laboratories);
+    }
+
+    @GetMapping("/get-all-tests")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<LabTestResponseDto>> viewAllLabTests() {
+
+        List<LabTestResponseDto> tests = laboratoryService.getTests();
+
+        return ResponseEntity.ok(tests);
     }
 
     @GetMapping("/hospital")

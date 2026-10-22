@@ -10,9 +10,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
+@Getter
+@Setter
+@NoArgsConstructor
 public class EhrRequestDto {
 
     private UUID appointmentId;
@@ -21,12 +21,12 @@ public class EhrRequestDto {
 
     private UUID prescriptionId;
 
-    @NotNull 
+    @NotNull
     @Size(max = 200)
     private String clinicalNotes;
 
-    @NotNull 
-    private Map<String, Object> diagnosis = new HashMap<>();
+    @NotNull
+    private String diagnosis;
 
     private Map<String, Object> vitals = new HashMap<>();
 }

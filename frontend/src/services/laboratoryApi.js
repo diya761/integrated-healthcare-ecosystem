@@ -9,12 +9,17 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 method: "POST",
                 body: data,
             }),
-            invalidatesTags: ["Laboratory", "LabStaff"],
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"],
         }),
 
         getAllLaboratory: builder.query({
             query: () => "/laboratory/get-all",
-            providesTags: ["Laboratory", "LabStaff"]
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
+        }),
+
+        getAllTests: builder.query({
+            query: () => "/laboratory/get-all-tests",
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
         }),
 
         deactivateLaboratory: builder.mutation({
@@ -22,7 +27,7 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 url: `/laboratory/deactivate?labId=${labId}`,
                 method: "PATCH"
             }),
-            invalidatesTags: ["Laboratory", "LabStaff"]
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"]
         }),
 
         activateLaboratory: builder.mutation({
@@ -30,7 +35,7 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 url: `/laboratory/activate?labId=${labId}`,
                 method: "PATCH"
             }),
-            invalidatesTags: ["Laboratory", "LabStaff"]
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"]
         }),
 
         addLabTest: builder.mutation({
@@ -39,7 +44,7 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 method: "POST",
                 body: data,
             }),
-            invalidatesTags: ["Laboratory", "LabStaff"],
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"],
         }),
 
         editLabTest: builder.mutation({
@@ -48,12 +53,12 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 method: "POST",
                 body: data,
             }),
-            invalidatesTags: ["Laboratory", "LabStaff"],
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"],
         }),
 
         getLabTests: builder.query({
             query: (labId) => `/laboratory/tests?labId=${labId}`,
-            providesTags: ["Laboratory", "LabStaff"]
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
         }),
 
         removeLabTest: builder.mutation({
@@ -61,7 +66,7 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 url: `/laboratory/lab-test/remove?labTestId=${labTestId}`,
                 method: "PATCH",
             }),
-            invalidatesTags: ["Laboratory", "LabStaff"],
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"],
         }),
 
         getLabStaffDetails: builder.query({
@@ -69,7 +74,7 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 url: `/laboratory/staff?labId=${labId}`,
                 method: "GET"
             }),
-            providesTags: ["Laboratory", "LabStaff"]
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
         }),
 
         editLab: builder.mutation({
@@ -78,7 +83,7 @@ export const laboratoryApi = baseApi.injectEndpoints({
                 method: "PATCH",
                 body: data
             }),
-            invalidatesTags: ["Laboratory", "LabStaff"],
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"],
         }),
     })
 })
@@ -93,5 +98,6 @@ export const {
     useRemoveLabTestMutation,
     useEditLabTestMutation,
     useGetLabStaffDetailsQuery,
-    useEditLabMutation
+    useEditLabMutation,
+    useGetAllTestsQuery
 } = laboratoryApi;

@@ -14,6 +14,7 @@ import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.laborder.entity.LabOrder;
 import com.healthcare.backend.prescription.entity.Prescription;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -76,7 +77,7 @@ public class Appointment {
     @JoinColumn(name = "lab_order_id", nullable = true)
     private LabOrder labOrder;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "prescription_id", nullable = true)
     private Prescription prescription;
 

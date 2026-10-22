@@ -12,9 +12,11 @@ import { useGetAllDoctorQuery } from '../../services/doctorApi';
 import { useGetAllDepartmentQuery } from '../../services/departmentApi';
 import { useBookAppointmentMutation } from '../../services/appointmentApi';
 import { ImCross } from 'react-icons/im';
+import { useNavigate } from 'react-router-dom';
 
 function AppointmentForm({ details, onClose }) {
     const [closeAlert, setCloseAlert] = useState(false);
+    const navigate = useNavigate();
 
     const {
         register,
@@ -302,6 +304,9 @@ function AppointmentForm({ details, onClose }) {
 
             const response = await bookAppointment(payload).unwrap();
             console.log(response)
+            setTimeout(() => {
+                navigate("/my-appointments");
+            }, 1000)
 
         } catch (error) {
             console.log(error);

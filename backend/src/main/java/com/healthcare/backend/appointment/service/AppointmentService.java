@@ -1,19 +1,33 @@
 package com.healthcare.backend.appointment.service;
 
 import com.healthcare.backend.department.repository.DepartmentRepository;
+import com.healthcare.backend.ehr.entity.Ehr;
+import com.healthcare.backend.ehr.repository.EhrRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
+import com.healthcare.backend.laborder.dto.CreateLabOrderDto;
+import com.healthcare.backend.laborder.dto.LabOrderResponseDto;
+import com.healthcare.backend.laborder.entity.LabOrder;
+import com.healthcare.backend.laborder.repository.LabOrderRepository;
+import com.healthcare.backend.laborder.service.LabOrderService;
 import com.healthcare.backend.leave.entity.Leave;
 import com.healthcare.backend.leave.repository.LeaveRepository;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
-
+import com.healthcare.backend.prescription.entity.Prescription;
+import com.healthcare.backend.prescription.repository.PrescriptionRepository;
+import com.healthcare.backend.prescription.service.PrescriptionService;
+import com.healthcare.backend.user.service.UserService;
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.appointment.dto.AppointmentDetailsDto;
 import com.healthcare.backend.appointment.dto.AppointmentResponseDto;
 import com.healthcare.backend.appointment.dto.BookAppointmentDto;
 import com.healthcare.backend.appointment.dto.RescheduleAppointmentDto;
@@ -42,6 +56,12 @@ import jakarta.transaction.Transactional;
 @Service
 public class AppointmentService {
 
+        private final UserService userService;
+        private final EhrRepository ehrRepository;
+        private final PrescriptionRepository prescriptionRepository;
+        private final LabOrderService labOrderService;
+        private final PrescriptionService prescriptionService;
+        private final LabOrderRepository labOrderRepository;
         private final DepartmentRepository departmentRepository;
         private final NotificationService notificationService;
         private final LeaveRepository leaveRepository;
@@ -57,7 +77,10 @@ public class AppointmentService {
                         HospitalRepository hospitalRepository, RoleRepository roleRepository,
                         HospitalJoinRepository hospitalJoinRepository,
                         InvoiceService invoiceService, LeaveRepository leaveRepository,
-                        NotificationService notificationService, DepartmentRepository departmentRepository) {
+                        NotificationService notificationService, DepartmentRepository departmentRepository,
+                        LabOrderRepository labOrderRepository, PrescriptionService prescriptionService,
+                        LabOrderService labOrderService, PrescriptionRepository prescriptionRepository,
+                        EhrRepository ehrRepository, UserService userService) {
                 this.appointmentRepository = appointmentRepository;
                 this.hospitalRepository = hospitalRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
@@ -67,6 +90,12 @@ public class AppointmentService {
                 this.leaveRepository = leaveRepository;
                 this.notificationService = notificationService;
                 this.departmentRepository = departmentRepository;
+                this.labOrderRepository = labOrderRepository;
+                this.prescriptionService = prescriptionService;
+                this.labOrderService = labOrderService;
+                this.prescriptionRepository = prescriptionRepository;
+                this.ehrRepository = ehrRepository;
+                this.userService = userService;
         }
 
         @Auditable(action = "APPOINTMENT_BOOKED", entityType = "DOCTOR", entityId = "#request.doctorId")
@@ -110,10 +139,13 @@ public class AppointmentService {
                         patientHospitalIdentity = hospitalJoinRepository.save(newIdentity);
                 }
 
-                List<Appointment> existing = appointmentRepository.findByHospitalAndDoctorAndDepartmentAndPatientAndAppointmentDate(hospital, doctor, department, patientHospitalIdentity, request.getAppointmentDate());
-                
-                if(!existing.isEmpty()){
-                        throw new DuplicateResourceException("An appointment is already scheduled for this patient, date, and department.");
+                List<Appointment> existing = appointmentRepository
+                                .findByHospitalAndDoctorAndDepartmentAndPatientAndAppointmentDate(hospital, doctor,
+                                                department, patientHospitalIdentity, request.getAppointmentDate());
+
+                if (!existing.isEmpty()) {
+                        throw new DuplicateResourceException(
+                                        "An appointment is already scheduled for this patient, date, and department.");
                 }
                 List<Leave> leaves = leaveRepository.findByTakenBy(doctor);
 
@@ -158,40 +190,52 @@ public class AppointmentService {
         }
 
         public List<AppointmentResponseDto> viewAllAppointmentsByDoctor(
-                        UUID doctorId, LocalDate appointmentDate, String timeSlot) {
+                        UUID doctorId) {
 
-                HospitalUsersIdentity doctor = hospitalJoinRepository.findById(doctorId)
-                                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found."));
+                Users user = userRepository.findByIdAndEnabledTrue(doctorId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Doctor User not found."));
 
-                List<Appointment> appointments = new ArrayList<>();
+                List<HospitalUsersIdentity> doctorIdentities = hospitalJoinRepository.findByUser(user).stream()
+                                .filter(identity -> identity.getRole().getName().equals("ROLE_DOCTOR")).toList();
 
-                if (appointmentDate != null && timeSlot != null) {
+                List<Appointment> allAppointments = new ArrayList<>();
 
-                        appointments = appointmentRepository.findByDoctorAndAppointmentDateAndTimeSlot(
-                                        doctor, appointmentDate, timeSlot);
-                } else if (appointmentDate == null) {
+                for (HospitalUsersIdentity identity : doctorIdentities) {
+                        System.out.println(identity.getId());
 
-                        appointments = appointmentRepository.findByDoctorAndTimeSlot(doctor, timeSlot);
-                } else if (timeSlot == null) {
+                        System.out.println(identity.getRole().getName());
+                        List<Appointment> appointments = new ArrayList<>();
 
-                        appointments = appointmentRepository.findByDoctorAndAppointmentDate(doctor, appointmentDate);
-                } else {
-                        appointments = appointmentRepository.findByDoctor(doctor);
+                        appointments = appointmentRepository.findByDoctor(identity);
+
+                        allAppointments.addAll(appointments);
+
                 }
+                return allAppointments.stream().map(appointment -> {
 
-                return appointments.stream().map(
-                                appointment -> new AppointmentResponseDto(
-                                                appointment.getId(),
-                                                appointment.getHospital().getName(),
-                                                appointment.getDoctor().getId(),
-                                                appointment.getDepartment().getName(),
-                                                appointment.getPatient().getId(),
-                                                appointment.getTokenNo(),
-                                                appointment.getDescription(),
-                                                appointment.getAppointmentDate(),
-                                                appointment.getTimeSlot(),
-                                                appointment.getStatus(),
-                                                appointment.getBookedAt()))
+                        var userProfile = userService.viewProfile(appointment.getPatient().getUser().getId());
+                        String fullName = userProfile.getFirstName() + " " + userProfile.getLastName();
+
+                        Map<Department, BigDecimal> feeMap = appointment.getDoctor().getDepartmentConsultationFee();
+                        BigDecimal actualFee = (feeMap != null && feeMap.containsKey(appointment.getDepartment()))
+                                        ? feeMap.get(appointment.getDepartment())
+                                        : BigDecimal.valueOf(0.00);
+
+                        return new AppointmentResponseDto(
+                                        appointment.getId(),
+                                        appointment.getHospital().getName(),
+                                        appointment.getDoctor().getId(),
+                                        fullName,
+                                        actualFee,
+                                        appointment.getDepartment().getName(),
+                                        appointment.getPatient().getId(),
+                                        appointment.getTokenNo(),
+                                        appointment.getDescription(),
+                                        appointment.getAppointmentDate(),
+                                        appointment.getTimeSlot(),
+                                        appointment.getStatus(),
+                                        appointment.getBookedAt());
+                })
                                 .toList();
         }
 
@@ -219,19 +263,71 @@ public class AppointmentService {
                         appointments = appointmentRepository.findByHospital(hospital);
                 }
 
-                return appointments.stream().map(
-                                appointment -> new AppointmentResponseDto(
-                                                appointment.getId(),
-                                                appointment.getHospital().getName(),
-                                                appointment.getDoctor().getId(),
-                                                appointment.getDepartment().getName(),
-                                                appointment.getPatient().getId(),
-                                                appointment.getTokenNo(),
-                                                appointment.getDescription(),
-                                                appointment.getAppointmentDate(),
-                                                appointment.getTimeSlot(),
-                                                appointment.getStatus(),
-                                                appointment.getBookedAt()))
+                return appointments.stream().map(appointment -> {
+
+                        var userProfile = userService.viewProfile(appointment.getPatient().getUser().getId());
+                        String fullName = userProfile.getFirstName() + " " + userProfile.getLastName();
+
+                        Map<Department, BigDecimal> feeMap = appointment.getDoctor().getDepartmentConsultationFee();
+                        BigDecimal actualFee = (feeMap != null && feeMap.containsKey(appointment.getDepartment()))
+                                        ? feeMap.get(appointment.getDepartment())
+                                        : BigDecimal.valueOf(0.00);
+
+                        return new AppointmentResponseDto(
+                                        appointment.getId(),
+                                        appointment.getHospital().getName(),
+                                        appointment.getDoctor().getId(),
+                                        fullName,
+                                        actualFee,
+                                        appointment.getDepartment().getName(),
+                                        appointment.getPatient().getId(),
+                                        appointment.getTokenNo(),
+                                        appointment.getDescription(),
+                                        appointment.getAppointmentDate(),
+                                        appointment.getTimeSlot(),
+                                        appointment.getStatus(),
+                                        appointment.getBookedAt());
+                })
+                                .toList();
+        }
+
+        public List<AppointmentResponseDto> viewMyAppointments(UUID userId) {
+                Users user = userRepository.findByIdAndEnabledTrue(userId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Patient User not found."));
+
+                List<HospitalUsersIdentity> patients = hospitalJoinRepository.findByUser(user);
+
+                List<Appointment> appointments = new ArrayList<>();
+
+                for (HospitalUsersIdentity patient : patients) {
+                        appointments.addAll(appointmentRepository.findByPatient(patient));
+                }
+
+                return appointments.stream().map(appointment -> {
+
+                        var userProfile = userService.viewProfile(appointment.getPatient().getUser().getId());
+                        String fullName = userProfile.getFirstName() + " " + userProfile.getLastName();
+
+                        Map<Department, BigDecimal> feeMap = appointment.getDoctor().getDepartmentConsultationFee();
+                        BigDecimal actualFee = (feeMap != null && feeMap.containsKey(appointment.getDepartment()))
+                                        ? feeMap.get(appointment.getDepartment())
+                                        : BigDecimal.valueOf(0.00);
+
+                        return new AppointmentResponseDto(
+                                        appointment.getId(),
+                                        appointment.getHospital().getName(),
+                                        appointment.getDoctor().getId(),
+                                        fullName,
+                                        actualFee,
+                                        appointment.getDepartment().getName(),
+                                        appointment.getPatient().getId(),
+                                        appointment.getTokenNo(),
+                                        appointment.getDescription(),
+                                        appointment.getAppointmentDate(),
+                                        appointment.getTimeSlot(),
+                                        appointment.getStatus(),
+                                        appointment.getBookedAt());
+                })
                                 .toList();
         }
 
@@ -320,14 +416,23 @@ public class AppointmentService {
 
         @Transactional
         @Auditable(action = "APPOINTMENT_STARTED", entityType = "APPOINTMENT", entityId = "#appointmentId")
-        public String startConsultation(UUID appointmentId) {
+        public void startConsultation(UUID appointmentId) {
 
                 Appointment appointment = appointmentRepository.findByIdAndNotCancelledOrCompleted(appointmentId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such active appointment found."));
 
                 appointment.setStatus(AppointmentStatus.IN_PROGRESS);
 
+                CreateLabOrderDto order = new CreateLabOrderDto();
+                order.setAppointmentId(appointment.getId());
+                order.setHospitalId(appointment.getHospital().getId());
+                order.setPatientEmail(appointment.getPatient().getUser().getEmail());
+
+                LabOrderResponseDto dto = labOrderService.createLabOrder(order);
+                appointment.setLabOrder(labOrderRepository.findById(dto.getLabOrderId()).orElse(null));
+
                 appointmentRepository.save(appointment);
+                prescriptionService.addPrescription(appointmentId);
 
                 CreateInvoiceDto invoice = new CreateInvoiceDto();
 
@@ -348,7 +453,39 @@ public class AppointmentService {
                 invoice.getItems().add(invoiceItem);
 
                 invoiceService.createInvoice(invoice);
+        }
 
-                return "Appointment status: IN_PROGRESS";
+        public AppointmentDetailsDto viewAppointment(UUID appointmentId) {
+                Appointment appointment = appointmentRepository.findByIdAndNotCancelledOrCompleted(appointmentId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such active appointment found."));
+
+                Ehr ehr = ehrRepository.findByAppointment(appointment).orElse(null);
+
+                LabOrder order = labOrderRepository.findByAppointment(appointment).orElse(null);
+
+                Prescription prescription = prescriptionRepository.findByAppointment(appointment).orElse(null);
+
+                var profile = userService.viewProfile(appointment.getPatient().getUser().getId());
+
+                Integer age = Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears();
+
+                String fullName = profile.getFirstName() + " " + profile.getLastName();
+
+                return new AppointmentDetailsDto(
+                                appointment.getId(),
+                                (ehr != null ? ehr.getId() : null),
+                                prescription.getId(),
+                                order.getId(),
+                                appointment.getDoctor().getId(),
+                                appointment.getDepartment().getName(),
+                                appointment.getPatient().getId(),
+                                fullName,
+                                age,
+                                appointment.getTokenNo(),
+                                appointment.getDescription(),
+                                appointment.getAppointmentDate(),
+                                appointment.getTimeSlot(),
+                                appointment.getStatus());
+
         }
 }

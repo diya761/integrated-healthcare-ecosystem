@@ -12,12 +12,14 @@ import lombok.Setter;
 @NoArgsConstructor
 public class LabTestResponseDto {
 
+    private UUID labId;
     private UUID labTestId;
     private String name;
     private String description;
     private BigDecimal price;
 
-    public LabTestResponseDto(UUID labTestId, String name, String description, BigDecimal price) {
+    public LabTestResponseDto(UUID labId, UUID labTestId, String name, String description, BigDecimal price) {
+        this.labId = labId;
         this.labTestId = labTestId;
         this.name = name;
         this.description = description;

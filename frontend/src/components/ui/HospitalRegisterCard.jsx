@@ -126,7 +126,6 @@ function HospitalRegisterCard({ OnNext, hospitalData }) {
                                     type='submit'
                                     loading={isSubmitting}
                                     className="rounded-xl my-5"
-
                                 >
                                     Next
                                 </Button>

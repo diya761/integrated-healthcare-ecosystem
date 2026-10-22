@@ -9,15 +9,12 @@ import com.healthcare.backend.medicine.repository.MedicineRepository;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.healthcare.backend.appointment.entity.Appointment;
-import com.healthcare.backend.prescription.dto.CreatePrescriptionDto;
 import com.healthcare.backend.prescription.dto.CreatePrescriptionItemDto;
 import com.healthcare.backend.prescription.dto.EditPrescriptionItemDto;
 import com.healthcare.backend.prescription.dto.PrescriptionItemResponseDto;
@@ -46,38 +43,14 @@ public class PrescriptionService {
                 this.notificationService = notificationService;
         }
 
-        @Auditable (
-                action = "PRESCRIPTION_ADDED",
-                entityType = "APPOINTMENT",
-                entityId = "#request.appointmentId"
-        )
-        public PrescriptionResponseDto addPrescription(CreatePrescriptionDto request) {
+        @Auditable(action = "PRESCRIPTION_ADDED", entityType = "APPOINTMENT", entityId = "#appointmentId")
+        public PrescriptionResponseDto addPrescription(UUID appointmentId) {
 
-                Appointment appointment = appointmentRepository.findByIdAndInProgress(request.getAppointmentId())
+                Appointment appointment = appointmentRepository.findByIdAndInProgress(appointmentId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists"));
 
                 Prescription prescription = new Prescription();
                 prescription.setAppointment(appointment);
-
-                List<PrescriptionItem> items = new ArrayList<>();
-
-                for (CreatePrescriptionItemDto dto : request.getItems()) {
-
-                        Medicine medicine = medicineRepository.findById(dto.getMedicineId())
-                                        .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
-
-                        PrescriptionItem item = new PrescriptionItem();
-                        item.setPrescription(prescription);
-                        item.setMedicine(medicine);
-                        item.setConsumptionDosage(dto.getConsumptionDosage());
-                        item.setFrequency(dto.getFrequency());
-                        item.setConsumptionDuration(dto.getConsumptionDuration());
-                        item.setAdditionalDetails(dto.getAdditionalDetails());
-
-                        items.add(prescriptionItemRepository.save(item));
-                }
-
-                prescription.setItems(items);
 
                 Prescription saved = prescriptionRepository.save(prescription);
 
@@ -85,7 +58,7 @@ public class PrescriptionService {
                 appointmentRepository.save(appointment);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                saved.getAppointment().getPatient().getId(),
+                                saved.getAppointment().getPatient().getUser().getId(),
                                 "PRESCRIPTION_ADDED",
                                 "Your prescription is ready for your latest appointment.");
 
@@ -98,7 +71,8 @@ public class PrescriptionService {
                                 saved.getAppointment().getAppointmentDate(),
                                 saved.getAppointment().getId(),
                                 saved.getItems().stream().map(item -> new PrescriptionItemResponseDto(
-                                                saved.getId(),
+                                                item.getPrescription().getId(),
+                                                item.getId(),
                                                 item.getMedicine().getGenericName(),
                                                 item.getConsumptionDosage(),
                                                 item.getFrequency(),
@@ -106,11 +80,7 @@ public class PrescriptionService {
                                                 item.getAdditionalDetails())).toList());
         }
 
-        @Auditable (
-                action = "PRESCRIPTION_ITEM_ADDED",
-                entityType = "PRESCRIPTION",
-                entityId = "#request.prescriptionId"
-        )
+        @Auditable(action = "PRESCRIPTION_ITEM_ADDED", entityType = "PRESCRIPTION", entityId = "#request.prescriptionId")
         public PrescriptionItemResponseDto addPrescriptionItem(CreatePrescriptionItemDto request) {
 
                 Prescription prescription = prescriptionRepository.findById(request.getPrescriptionId())
@@ -130,14 +100,15 @@ public class PrescriptionService {
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                saved.getPrescription().getAppointment().getPatient().getId(),
+                                saved.getPrescription().getAppointment().getPatient().getUser().getId(),
                                 "PRESCRIPTION_ITEM_ADDED",
                                 "New prescription item has been added to your prescription.");
 
                 notificationService.createNotification(notifcation);
 
                 return new PrescriptionItemResponseDto(
-                                prescription.getId(),
+                                item.getPrescription().getId(),
+                                saved.getId(),
                                 saved.getMedicine().getGenericName(),
                                 saved.getConsumptionDosage(),
                                 saved.getFrequency(),
@@ -146,11 +117,7 @@ public class PrescriptionService {
 
         }
 
-        @Auditable (
-                action = "PRESCRIPTION_ITEM_EDITED",
-                entityType = "PRESCRIPTION_ITEM",
-                entityId = "#itemId"
-        )
+        @Auditable(action = "PRESCRIPTION_ITEM_EDITED", entityType = "PRESCRIPTION_ITEM", entityId = "#itemId")
         public PrescriptionItemResponseDto editPrescriptionItem(UUID itemId, EditPrescriptionItemDto request) {
 
                 Medicine medicine = medicineRepository.findById(request.getMedicineId())
@@ -168,13 +135,14 @@ public class PrescriptionService {
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                saved.getPrescription().getAppointment().getPatient().getId(),
+                                saved.getPrescription().getAppointment().getPatient().getUser().getId(),
                                 "PRESCRIPTION_ITEM_EDITED",
                                 "A prescription item has been edited from your prescription.");
 
                 notificationService.createNotification(notifcation);
 
                 return new PrescriptionItemResponseDto(
+                                saved.getPrescription().getId(),
                                 saved.getId(),
                                 saved.getMedicine().getGenericName(),
                                 saved.getConsumptionDosage(),
@@ -183,11 +151,7 @@ public class PrescriptionService {
                                 saved.getAdditionalDetails());
         }
 
-        @Auditable (
-                action = "PRESCRIPTION_ITEM_REMOVED",
-                entityType = "PRESCRIPTION_ITEM",
-                entityId = "#itemId"
-        )
+        @Auditable(action = "PRESCRIPTION_ITEM_REMOVED", entityType = "PRESCRIPTION_ITEM", entityId = "#itemId")
         @Transactional
         public String removePrescriptionItem(UUID itemId) {
 
@@ -195,7 +159,7 @@ public class PrescriptionService {
                                 .orElseThrow(() -> new ResourceNotFoundException("No such prescription item exists"));
 
                 Prescription prescription = prescriptionRepository.findById(item.getPrescription().getId())
-                                .orElseThrow(() -> new ResourceNotFoundException("No such prescrition exists"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists"));
 
                 prescription.getItems().remove(item);
 
@@ -204,7 +168,7 @@ public class PrescriptionService {
                 prescriptionItemRepository.delete(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                prescription.getAppointment().getPatient().getId(),
+                                prescription.getAppointment().getPatient().getUser().getId(),
                                 "PRESCRIPTION_ITEM_REMOVED",
                                 "A prescription item has been removed from your prescription.");
 
@@ -225,7 +189,8 @@ public class PrescriptionService {
                                 prescription.getAppointment().getAppointmentDate(),
                                 prescription.getAppointment().getId(),
                                 prescription.getItems().stream().map(item -> new PrescriptionItemResponseDto(
-                                                prescription.getId(),
+                                                item.getPrescription().getId(),
+                                                item.getId(),
                                                 item.getMedicine().getGenericName(),
                                                 item.getConsumptionDosage(),
                                                 item.getFrequency(),
@@ -239,6 +204,7 @@ public class PrescriptionService {
                                 .orElseThrow(() -> new ResourceNotFoundException("No such prescription item exists"));
 
                 return new PrescriptionItemResponseDto(
+                                item.getPrescription().getId(),
                                 item.getId(),
                                 item.getMedicine().getGenericName(),
                                 item.getConsumptionDosage(),

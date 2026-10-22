@@ -11,6 +11,8 @@ import lombok.Setter;
 public class PrescriptionItemResponseDto {
 
     private UUID prescriptionId;
+
+    private UUID itemId;
     
     private String medicineName;
     
@@ -22,9 +24,10 @@ public class PrescriptionItemResponseDto {
     
     private String additionalDetails;
 
-    public PrescriptionItemResponseDto(UUID prescriptionId, String medicineName, String consumptionDosage, 
+    public PrescriptionItemResponseDto(UUID prescriptionId, UUID itemId, String medicineName, String consumptionDosage, 
                                        String frequency, String consumptionDuration, String additionalDetails) {
         this.prescriptionId = prescriptionId;
+        this.itemId = itemId;
         this.medicineName = medicineName;
         this.consumptionDosage = consumptionDosage;
         this.frequency = frequency;

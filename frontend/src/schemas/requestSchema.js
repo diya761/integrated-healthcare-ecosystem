@@ -87,6 +87,11 @@ export const createLabSchema = z.object({
   name: z.string().min(1, 'Laboratory Name is required'),
 });
 
+export const createOrderItemsSchema = z.object({
+  labTestId: z.string().min(1, 'Lab Test is required'),
+  labStaffId: z.string().optional().or(z.literal(null))
+});
+
 export const createPharmacySchema = z.object({
   name: z.string().min(1, 'Laboratory Name is required'),
   hospitalId: z.string().min(1, 'Hospital is required'),
@@ -149,8 +154,28 @@ export const addInventoryItem = z.object({
   unitPrice: z.coerce.number().min(0, "Unit Price is required"),
   shelfLocation: z.string().optional(),
   lastRestockedDate: z.string().min(1, "Last Restocked Date is required").refine(
-        (value) => !isNaN(Date.parse(value)), "Enter a valid date"
-    ).refine(
-        (value) => new Date(value) <= new Date(), "Initial/Last Restocked Date can't be in future"
-    )
+    (value) => !isNaN(Date.parse(value)), "Enter a valid date"
+  ).refine(
+    (value) => new Date(value) <= new Date(), "Initial/Last Restocked Date can't be in future"
+  )
+})
+
+
+export const createEhrSchema = z.object({
+  clinicalNotes: z.string().min(1, 'Clinical Notes are required'),
+  diagnosis: z.string().min(1, 'Diagnosis is required'),
+  vitals: z.object({
+    bloodPressure: z.string().optional(),
+    temperature: z.string().optional(),
+    pulseRate: z.string().optional(),
+  }).optional().or(z.literal(null)),
+})
+
+
+export const createPrescriptionItemSchema = z.object({
+  medicineId: z.string().min(1, 'Medicine Name is required'),
+  consumptionDosage: z.string().min(1, 'Consumption Dosage is required'),
+  frequency: z.string().min(1, 'Frequency is required'),
+  consumptionDuration: z.string().min(1, 'Consumption Duration is required'),
+  additionalDetails: z.string().optional(),
 })
