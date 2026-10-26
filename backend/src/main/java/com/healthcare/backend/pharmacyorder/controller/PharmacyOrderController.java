@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderDto;
 import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderItemDto;
+import com.healthcare.backend.pharmacyorder.dto.CreatePrescriptionOrderDto;
 import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderItemResponseDto;
 import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderResponseDto;
 import com.healthcare.backend.pharmacyorder.service.PharmacyOrderService;
@@ -146,5 +147,45 @@ public class PharmacyOrderController {
         result.put("message", response);
 
         return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/prescription/create")
+    // Anyone can create a pharmacy order
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<String> createPrescriptionOrder(@RequestBody CreatePrescriptionOrderDto request) {
+
+        pharmacyOrderService.createPrescriptionOrder(request);
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PatchMapping("/place")
+    // user can place their created pharmacy order
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#orderId, 'PLACE_ORDER')")
+    public ResponseEntity<String> placeOrder(@RequestParam UUID orderId) {
+
+        pharmacyOrderService.placeOrder(orderId);
+
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/get-draft")
+    // user can view draft of their created pharmacy order
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#prescriptionId, 'VIEW_DRAFT_ORDER')")
+    public ResponseEntity<List<PharmacyOrderResponseDto>> viewDraftOrder(@RequestParam UUID prescriptionId) {
+
+        List<PharmacyOrderResponseDto> response = pharmacyOrderService.viewDraftOrder(prescriptionId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/patient/edit-quantity")
+    // user can edit item of their created pharmacy order
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#itemId, 'EDIT_PHARMACY_ORDER_QUANTITY_ITEM')")
+    public ResponseEntity<String> editRequestedQuantity(@RequestParam UUID orderItemId, @RequestParam Long quantity) {
+
+        pharmacyOrderService.editRequestedQuantity(orderItemId, quantity);
+
+        return ResponseEntity.ok().build();
     }
 }

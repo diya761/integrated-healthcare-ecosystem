@@ -24,7 +24,7 @@ function Header() {
                     <IoNotificationsOutline size={25} className='text-bg-primary font-bold transition-all duration-200 hover:scale-105 active:scale-95' />
                     <div className='max-w-2 min-h-8 m-1 border border-gray-200'></div>
                     <div className="flex h-11 w-11 items-center justify-center rounded-full bg-bg-select text-xl font-semibold text-bg-primary shadow-3xl shadow-bg-primary transition-all duration-200 hover:scale-105 active:scale-95">
-                        <span>{isSuperAdmin ? "SA" : user?.firstName[0] + user?.lastName[0]}</span>
+                        <span>{isSuperAdmin ? "SA" : user?.firstName[0] + (user?.lastName[0] ? user?.lastName[0] : "")}</span>
                     </div>
                     <span className='max-w-24'><LogoutButton /></span>
                 </div>

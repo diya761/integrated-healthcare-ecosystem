@@ -20,7 +20,7 @@ public class CorsConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(corsUrl));
+        configuration.setAllowedOriginPatterns(List.of("*"));
 
         configuration.setAllowedHeaders(List.of("*"));
 

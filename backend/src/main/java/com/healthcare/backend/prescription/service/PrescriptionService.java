@@ -3,12 +3,19 @@ package com.healthcare.backend.prescription.service;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
 import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
+import com.healthcare.backend.medicine.dto.MedicineOption;
 import com.healthcare.backend.medicine.entity.Medicine;
 
 import com.healthcare.backend.medicine.repository.MedicineRepository;
+import com.healthcare.backend.medicine.service.MedicineService;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
+import com.healthcare.backend.pharmacy.entity.Pharmacy;
+import com.healthcare.backend.pharmacy.repository.PharmacyRepository;
 import com.healthcare.backend.prescription.repository.PrescriptionItemRepository;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -17,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.prescription.dto.CreatePrescriptionItemDto;
 import com.healthcare.backend.prescription.dto.EditPrescriptionItemDto;
+import com.healthcare.backend.prescription.dto.PharmacyMedicineDetails;
 import com.healthcare.backend.prescription.dto.PrescriptionItemResponseDto;
 import com.healthcare.backend.prescription.dto.PrescriptionResponseDto;
 import com.healthcare.backend.prescription.entity.Prescription;
@@ -26,6 +34,8 @@ import com.healthcare.backend.prescription.repository.PrescriptionRepository;
 @Service
 public class PrescriptionService {
 
+        private final MedicineService medicineService;
+        private final PharmacyRepository pharmacyRepository;
         private final NotificationService notificationService;
         private final PrescriptionItemRepository prescriptionItemRepository;
         private final MedicineRepository medicineRepository;
@@ -35,12 +45,15 @@ public class PrescriptionService {
         public PrescriptionService(PrescriptionRepository prescriptionRepository,
                         AppointmentRepository appointmentRepository, MedicineRepository medicineRepository,
                         PrescriptionItemRepository prescriptionItemRepository,
-                        NotificationService notificationService) {
+                        NotificationService notificationService, PharmacyRepository pharmacyRepository,
+                        MedicineService medicineService) {
                 this.prescriptionRepository = prescriptionRepository;
                 this.appointmentRepository = appointmentRepository;
                 this.medicineRepository = medicineRepository;
                 this.prescriptionItemRepository = prescriptionItemRepository;
                 this.notificationService = notificationService;
+                this.pharmacyRepository = pharmacyRepository;
+                this.medicineService = medicineService;
         }
 
         @Auditable(action = "PRESCRIPTION_ADDED", entityType = "APPOINTMENT", entityId = "#appointmentId")
@@ -73,6 +86,7 @@ public class PrescriptionService {
                                 saved.getItems().stream().map(item -> new PrescriptionItemResponseDto(
                                                 item.getPrescription().getId(),
                                                 item.getId(),
+                                                item.getMedicine().getId(),
                                                 item.getMedicine().getGenericName(),
                                                 item.getConsumptionDosage(),
                                                 item.getFrequency(),
@@ -109,6 +123,7 @@ public class PrescriptionService {
                 return new PrescriptionItemResponseDto(
                                 item.getPrescription().getId(),
                                 saved.getId(),
+                                item.getMedicine().getId(),
                                 saved.getMedicine().getGenericName(),
                                 saved.getConsumptionDosage(),
                                 saved.getFrequency(),
@@ -144,6 +159,7 @@ public class PrescriptionService {
                 return new PrescriptionItemResponseDto(
                                 saved.getPrescription().getId(),
                                 saved.getId(),
+                                item.getMedicine().getId(),
                                 saved.getMedicine().getGenericName(),
                                 saved.getConsumptionDosage(),
                                 saved.getFrequency(),
@@ -191,6 +207,7 @@ public class PrescriptionService {
                                 prescription.getItems().stream().map(item -> new PrescriptionItemResponseDto(
                                                 item.getPrescription().getId(),
                                                 item.getId(),
+                                                item.getMedicine().getId(),
                                                 item.getMedicine().getGenericName(),
                                                 item.getConsumptionDosage(),
                                                 item.getFrequency(),
@@ -206,10 +223,49 @@ public class PrescriptionService {
                 return new PrescriptionItemResponseDto(
                                 item.getPrescription().getId(),
                                 item.getId(),
+                                item.getMedicine().getId(),
                                 item.getMedicine().getGenericName(),
                                 item.getConsumptionDosage(),
                                 item.getFrequency(),
                                 item.getConsumptionDuration(),
                                 item.getAdditionalDetails());
+        }
+
+        public List<PharmacyMedicineDetails> getComparisonOptions(UUID prescriptionItemId, UUID medicineId) {
+
+                List<Pharmacy> pharmacies = pharmacyRepository.findByActiveTrue();
+
+                Medicine medicine = medicineRepository.findById(medicineId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
+
+
+                List<PharmacyMedicineDetails> list = new ArrayList<>();
+
+                for (Pharmacy pharmacy : pharmacies) {
+                        MedicineOption details = medicineService.isMedicineInStock(medicineId, pharmacy.getId());
+                        if(details == null){
+                                continue;
+                        }
+                        PharmacyMedicineDetails dto = new PharmacyMedicineDetails(
+                                        prescriptionItemId,
+                                        details.getInventoryItemId(),
+                                        details.getStockStatus(),
+                                        details.getUnitPrice(),
+                                        pharmacy.getId(),
+                                        pharmacy.getName(),
+                                        medicine.getGenericName() + " " + medicine.getStrength() + " " + medicine.getDosageForm() + " (" + medicine.getBrandName() + ")",
+                                        pharmacy.getHospital().getId(),
+                                        pharmacy.getHospital().getName(),
+                                        pharmacy.getLicenceNumber(),
+                                        pharmacy.getPhoneNumber(),
+                                        pharmacy.getEmail(),
+                                        pharmacy.getAddress(),
+                                        pharmacy.getActive(),
+                                        pharmacy.getOperatingHours(),
+                                        pharmacy.getAdditionalDetails());
+                        list.add(dto);
+                }
+                return list;
+
         }
 }

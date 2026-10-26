@@ -20,6 +20,7 @@ import com.healthcare.backend.laboratory.dto.CreateLabTestDto;
 import com.healthcare.backend.laboratory.dto.EditLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
 import com.healthcare.backend.laboratory.dto.LabStaffDto;
+import com.healthcare.backend.laboratory.dto.LabTestRequestDetailsDto;
 import com.healthcare.backend.laboratory.dto.LabTestResponseDto;
 import com.healthcare.backend.laboratory.dto.UpdateLabDto;
 import com.healthcare.backend.laboratory.service.LaboratoryService;
@@ -169,6 +170,15 @@ public class LaboratoryController {
         result.put("message", "Laboratory updated");
 
         return ResponseEntity.ok(result);
+    }
+    
+    @GetMapping("/get-test-requests")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<LabTestRequestDetailsDto>> getTestRequests(@RequestBody List<UUID> labIds) {
+
+        List<LabTestRequestDetailsDto> response = laboratoryService.getTestRequests(labIds);
+        
+        return ResponseEntity.ok(response);
     }
     
 }

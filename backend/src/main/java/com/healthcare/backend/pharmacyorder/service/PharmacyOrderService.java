@@ -4,7 +4,10 @@ import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
 import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
+import com.healthcare.backend.invoice.dto.InvoiceResponseDto;
+import com.healthcare.backend.invoice.entity.Invoice;
 import com.healthcare.backend.invoice.enums.InvoiceType;
+import com.healthcare.backend.invoice.repository.InvoiceRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
@@ -20,6 +23,7 @@ import com.healthcare.backend.user.entity.Users;
 
 import com.healthcare.backend.user.repository.UserRepository;
 
+import com.healthcare.backend.user.service.UserService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,10 +43,12 @@ import com.healthcare.backend.pharmacy.entity.Pharmacy;
 import com.healthcare.backend.pharmacy.entity.PharmacyInventoryItem;
 import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderDto;
 import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderItemDto;
+import com.healthcare.backend.pharmacyorder.dto.CreatePrescriptionOrderDto;
 import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderItemResponseDto;
 import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderResponseDto;
 import com.healthcare.backend.pharmacyorder.entity.PharmacyOrder;
 import com.healthcare.backend.pharmacyorder.entity.PharmacyOrderItem;
+import com.healthcare.backend.pharmacyorder.enums.ItemStatusEnum;
 import com.healthcare.backend.pharmacyorder.enums.OrderStatusEnum;
 import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderItemRepository;
 import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderRepository;
@@ -50,6 +56,8 @@ import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderRepository;
 @Service
 public class PharmacyOrderService {
 
+        private final UserService userService;
+        private final InvoiceRepository invoiceRepository;
         private final NotificationService notificationService;
         private final InvoiceService invoiceService;
         private final PharmacyInventoryItemRepository pharmacyInventoryItemRepository;
@@ -72,7 +80,8 @@ public class PharmacyOrderService {
                         HospitalRepository hospitalRepository,
                         PrescriptionItemRepository prescriptionItemRepository,
                         PharmacyInventoryItemRepository pharmacyInventoryItemRepository,
-                        InvoiceService invoiceService, NotificationService notificationService) {
+                        InvoiceService invoiceService, NotificationService notificationService,
+                        InvoiceRepository invoiceRepository, UserService userService) {
                 this.pharmacyOrderRepository = pharmacyOrderRepository;
                 this.pharmacyOrderItemRepository = pharmacyOrderItemRepository;
                 this.prescriptionRepository = prescriptionRepository;
@@ -85,6 +94,8 @@ public class PharmacyOrderService {
                 this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
                 this.invoiceService = invoiceService;
                 this.notificationService = notificationService;
+                this.invoiceRepository = invoiceRepository;
+                this.userService = userService;
         }
 
         @Auditable(action = "PHARMACY_ORDER_CREATED", entityType = "PHARMACY", entityId = "#request.pharmacyId")
@@ -100,6 +111,7 @@ public class PharmacyOrderService {
                 PharmacyOrder order = new PharmacyOrder();
                 order.setPharmacy(pharmacy);
                 order.setOrderStatus(OrderStatusEnum.PENDING);
+                order.setCreatedBy(userService.fetchCurrentUser());
 
                 // case 1: patient has appointment and prescription
                 if (request.getPrescriptionId() != null) {
@@ -110,7 +122,7 @@ public class PharmacyOrderService {
 
                         order.setPrescription(prescription);
 
-                        order.setPatient(prescription.getAppointment().getPatient());
+                        order.setPatient(prescription.getAppointment().getPatient().getUser());
 
                         List<PharmacyOrderItem> items = new ArrayList<>();
 
@@ -194,23 +206,8 @@ public class PharmacyOrderService {
                                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                                 "No such user exists in system."));
 
-                                Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
-                                                .orElseThrow(() -> new ResourceNotFoundException("Role not found."));
+                                order.setPatient(user);
 
-                                HospitalUsersIdentity patient = hospitalJoinRepository
-                                                .findByUserAndHospitalAndRole(user, hospital, role).orElse(null);
-
-                                if (patient == null) {
-                                        patient = new HospitalUsersIdentity();
-                                        patient.setHospital(hospital);
-                                        patient.setRole(role);
-                                        patient.setUser(user);
-
-                                        HospitalUsersIdentity saved = hospitalJoinRepository.save(patient);
-                                        order.setPatient(saved);
-                                } else {
-                                        order.setPatient(patient);
-                                }
                         }
 
                         List<PharmacyOrderItem> items = new ArrayList<>();
@@ -280,7 +277,7 @@ public class PharmacyOrderService {
 
                 if (saved.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                        saved.getPatient().getUser().getId(),
+                                        saved.getPatient().getId(),
                                         "PHARMACY_ORDER_CREATED",
                                         "A pharmacy order has been created for you.");
 
@@ -291,15 +288,21 @@ public class PharmacyOrderService {
                                 saved.getId(),
                                 saved.getPharmacy().getHospital().getName(),
                                 saved.getPharmacy().getName(),
-                                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
+                                (saved.getPatient() != null ? saved.getPatient().getEmail() : null),
                                 (saved.getPrescription() != null ? saved.getPrescription().getId() : null),
+                                saved.getCreatedBy().getId(),
                                 saved.getItems().stream().map(item -> new PharmacyOrderItemResponseDto(
                                                 item.getId(),
                                                 (item.getPrescriptionItem() != null ? item.getPrescriptionItem().getId()
                                                                 : null),
+                                                item.getPharmacy().getId(),
+                                                item.getPharmacy().getName(),
+                                                item.getPharmacy().getPhoneNumber(),
+                                                item.getPharmacy().getEmail(),
                                                 item.getDispensedMedicine().getMedicine().getGenericName(),
                                                 item.getDispensedMedicine().getUnitPrice(),
                                                 item.getDispensedQuantity(),
+                                                item.getRequestedQuantity(),
                                                 item.isHasPrescription())).toList(),
                                 saved.getAdditionalWalkInDetails(),
                                 saved.getCreatedAt());
@@ -314,15 +317,21 @@ public class PharmacyOrderService {
                                 order.getId(),
                                 order.getPharmacy().getHospital().getName(),
                                 order.getPharmacy().getName(),
-                                (order.getPatient() != null ? order.getPatient().getUser().getEmail() : null),
+                                (order.getPatient() != null ? order.getPatient().getEmail() : null),
                                 (order.getPrescription() != null ? order.getPrescription().getId() : null),
+                                order.getCreatedBy().getId(),
                                 order.getItems().stream().map(item -> new PharmacyOrderItemResponseDto(
                                                 item.getId(),
                                                 (item.getPrescriptionItem() != null ? item.getPrescriptionItem().getId()
                                                                 : null),
+                                                item.getPharmacy().getId(),
+                                                item.getPharmacy().getName(),
+                                                item.getPharmacy().getPhoneNumber(),
+                                                item.getPharmacy().getEmail(),
                                                 item.getDispensedMedicine().getMedicine().getGenericName(),
                                                 item.getDispensedMedicine().getUnitPrice(),
                                                 item.getDispensedQuantity(),
+                                                item.getRequestedQuantity(),
                                                 item.isHasPrescription())).toList(),
                                 order.getAdditionalWalkInDetails(),
                                 order.getCreatedAt());
@@ -339,15 +348,21 @@ public class PharmacyOrderService {
                                 order.getId(),
                                 order.getPharmacy().getHospital().getName(),
                                 order.getPharmacy().getName(),
-                                (order.getPatient() != null ? order.getPatient().getUser().getEmail() : null),
+                                (order.getPatient() != null ? order.getPatient().getEmail() : null),
                                 (order.getPrescription() != null ? order.getPrescription().getId() : null),
+                                order.getCreatedBy().getId(),
                                 order.getItems().stream().map(item -> new PharmacyOrderItemResponseDto(
                                                 item.getId(),
                                                 (item.getPrescriptionItem() != null ? item.getPrescriptionItem().getId()
                                                                 : null),
+                                                item.getPharmacy().getId(),
+                                                item.getPharmacy().getName(),
+                                                item.getPharmacy().getPhoneNumber(),
+                                                item.getPharmacy().getEmail(),
                                                 item.getDispensedMedicine().getMedicine().getGenericName(),
                                                 item.getDispensedMedicine().getUnitPrice(),
                                                 item.getDispensedQuantity(),
+                                                item.getRequestedQuantity(),
                                                 item.isHasPrescription())).toList(),
                                 order.getAdditionalWalkInDetails(),
                                 order.getCreatedAt())).toList();
@@ -420,9 +435,14 @@ public class PharmacyOrderService {
                 return new PharmacyOrderItemResponseDto(
                                 saved.getId(),
                                 (saved.getPrescriptionItem() != null ? saved.getPrescriptionItem().getId() : null),
+                                saved.getPharmacy().getId(),
+                                saved.getPharmacy().getName(),
+                                saved.getPharmacy().getPhoneNumber(),
+                                saved.getPharmacy().getEmail(),
                                 saved.getDispensedMedicine().getMedicine().getGenericName(),
                                 saved.getDispensedMedicine().getUnitPrice(),
                                 saved.getDispensedQuantity(),
+                                saved.getRequestedQuantity(),
                                 saved.isHasPrescription());
 
         }
@@ -456,9 +476,14 @@ public class PharmacyOrderService {
                 return new PharmacyOrderItemResponseDto(
                                 saved.getId(),
                                 (saved.getPrescriptionItem() != null ? saved.getPrescriptionItem().getId() : null),
+                                saved.getPharmacy().getId(),
+                                saved.getPharmacy().getName(),
+                                saved.getPharmacy().getPhoneNumber(),
+                                saved.getPharmacy().getEmail(),
                                 saved.getDispensedMedicine().getMedicine().getGenericName(),
                                 saved.getDispensedMedicine().getUnitPrice(),
                                 saved.getDispensedQuantity(),
+                                saved.getRequestedQuantity(),
                                 saved.isHasPrescription());
         }
 
@@ -496,7 +521,7 @@ public class PharmacyOrderService {
 
                 if (order.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                        order.getPatient().getUser().getId(),
+                                        order.getPatient().getId(),
                                         "PHARMACY_ORDER_COMPLETED",
                                         "Your pharmacy order is completed.");
 
@@ -506,11 +531,7 @@ public class PharmacyOrderService {
                 return "Pharmacy Order completed successfully.";
         }
 
-        @Auditable (
-                action = "PHARMACY_ORDER_INVOICE_GENERATED",
-                entityType = "PHARMACY_ORDER",
-                entityId = "#orderId"
-        )
+        @Auditable(action = "PHARMACY_ORDER_INVOICE_GENERATED", entityType = "PHARMACY_ORDER", entityId = "#orderId")
         public String generateInvoice(UUID orderId) {
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
@@ -520,8 +541,8 @@ public class PharmacyOrderService {
                 BigDecimal total = BigDecimal.valueOf(0);
                 for (PharmacyOrderItem item : order.getItems()) {
 
-                        items.put(item.getDispensedMedicine().getMedicine().getGenericName(), 
-                        item.getDispensedQuantity() + "*" + item.getDispensedMedicine().getUnitPrice());
+                        items.put(item.getDispensedMedicine().getMedicine().getGenericName(),
+                                        item.getDispensedQuantity() + "*" + item.getDispensedMedicine().getUnitPrice());
                         total = total.add(item.getDispensedMedicine().getUnitPrice()
                                         .multiply(BigDecimal.valueOf(item.getDispensedQuantity())));
                 }
@@ -533,7 +554,7 @@ public class PharmacyOrderService {
                         invoice.setAppointmentId(order.getPrescription().getAppointment().getId());
                 }
                 invoice.setHospitalId(order.getPharmacy().getHospital().getId());
-                invoice.setPatientId(order.getPatient().getUser().getId());
+                invoice.setPatientId(order.getPatient().getId());
                 invoice.setInvoiceTotal(invoice.getInvoiceTotal()
                                 .add(total));
 
@@ -550,7 +571,7 @@ public class PharmacyOrderService {
                 invoiceService.createInvoice(invoice);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (order.getPatient() != null ? order.getPatient().getUser().getId() : null),
+                                (order.getPatient() != null ? order.getPatient().getId() : null),
                                 "LAB_ORDER_INVOICE_GENERATED",
                                 "You latest lab order's invoice has been generated. Please review and clear payment.");
                 notificationService.createNotification(notifcation);
@@ -558,4 +579,182 @@ public class PharmacyOrderService {
                 return "Order Invoice generated and send to patient successfully.";
         }
 
+        @Auditable(action = "PHARMACY_PRESCRIPTION_ORDER_CREATED", entityType = "PHARMACY")
+        public void createPrescriptionOrder(CreatePrescriptionOrderDto request) {
+
+                Prescription prescription = prescriptionRepository.findById(request.getPrescriptionId())
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists"));
+
+                Users patient = userRepository.findByIdAndEnabledTrue(request.getPatientId()).orElseThrow(
+                                () -> new ResourceNotFoundException("Patient not found."));
+
+                if (!request.getItems().isEmpty()) {
+
+                        for (CreatePharmacyOrderItemDto item : request.getItems()) {
+                                Pharmacy pharmacy = pharmacyRepository.findById(item.getPharmacyId())
+                                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                                "No such pharmacy exists."));
+
+                                PharmacyOrder order = pharmacyOrderRepository
+                                                .findByPrescriptionAndPharmacyAndPatientAndOrderStatus(prescription,
+                                                                pharmacy,
+                                                                patient, OrderStatusEnum.DRAFT)
+                                                .orElse(null);
+
+                                if (order == null) {
+                                        order = new PharmacyOrder();
+                                        order.setPharmacy(pharmacy);
+                                        order.setOrderStatus(OrderStatusEnum.DRAFT);
+                                        order.setPrescription(prescription);
+                                        order.setPatient(
+                                                        prescription.getAppointment().getPatient().getUser());
+                                        order.setCreatedBy(userService.fetchCurrentUser());
+                                        order.setItems(new ArrayList<>());
+                                }
+
+                                PharmacyOrderItem newItem = new PharmacyOrderItem();
+
+                                PharmacyInventoryItem inventoryItem = pharmacyInventoryItemRepository
+                                                .findById(item.getDispensedMedicineId())
+                                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                                "No item exists in pharmacy inventory."));
+
+                                Hospital hospital = hospitalRepository
+                                                .findByIdAndStatus(pharmacy.getHospital().getId(),
+                                                                HospitalStatus.ACTIVE)
+                                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                                "No such active hospital exists."));
+
+                                newItem.setPharmacy(pharmacy);
+
+                                PrescriptionItem prescriptionItem = prescriptionItemRepository
+                                                .findById(item.getPrescriptionItemId())
+                                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                                "No such prescription exists."));
+
+                                newItem.setHasPrescription(true);
+                                newItem.setPrescriptionItem(prescriptionItem);
+
+                                newItem.setDispensedMedicine(inventoryItem);
+
+                                if (inventoryItem.getStockQuantity() >= item.getRequestedQuantity()) {
+                                        newItem.setRequestedQuantity(item.getRequestedQuantity());
+                                } else {
+                                        throw new InsufficientStockException(
+                                                        "Enough medicine stock not available in pharmacy inventory.");
+                                }
+                                newItem.setPharmacyOrder(order);
+                                newItem.setUnitPrice(item.getUnitPrice());
+
+                                order.getItems().add(newItem);
+
+                                Long quantityLeft = inventoryItem.getStockQuantity()
+                                                - newItem.getRequestedQuantity();
+                                inventoryItem.setStockQuantity(quantityLeft);
+
+                                // if inventory item restock needed
+                                if (quantityLeft <= inventoryItem.getRestockIndicatorLevel()) {
+
+                                        Role role = roleRepository
+                                                        .findByNameAndHospitalAndActiveTrue(
+                                                                        "ROLE_PHARMACY_MANAGER",
+                                                                        hospital)
+                                                        .orElse(null);
+
+                                        List<HospitalUsersIdentity> users = hospitalJoinRepository
+                                                        .findByRoleAndPharmaciesContaining(role,
+                                                                        pharmacy);
+
+                                        for (HospitalUsersIdentity user : users) {
+                                                CreateNotificationDto notifcation = new CreateNotificationDto(
+                                                                user.getUser().getId(),
+                                                                "INVENTORY_ITEM_NEEDS_TO_BE_RESTOCKED",
+                                                                "Pharmacy: " + pharmacy.getName()
+                                                                                + " needs inventory item: "
+                                                                                + inventoryItem.getMedicine()
+                                                                                                .getGenericName()
+                                                                                + "to be restocked.");
+                                                notificationService.createNotification(notifcation);
+                                        }
+                                }
+                                pharmacyInventoryItemRepository.save(inventoryItem);
+
+                                PharmacyOrder saved = pharmacyOrderRepository.save(order);
+
+                                if (saved.getPatient() != null) {
+                                        CreateNotificationDto notifcation = new CreateNotificationDto(
+                                                        saved.getPatient().getId(),
+                                                        "PHARMACY_ORDER_CREATED",
+                                                        "A pharmacy order has been created for you.");
+
+                                        notificationService.createNotification(notifcation);
+                                }
+                        }
+                }
+
+        }
+
+        @Auditable(action = "PHARMACY_ORDER_PLACED", entityType = "PHARMACY_ORDER", entityId = "#orderId")
+        public String placeOrder(UUID orderId) {
+                PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
+
+                order.setOrderStatus(OrderStatusEnum.PENDING);
+
+                if (order.getPatient() != null) {
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
+                                        order.getPatient().getId(),
+                                        "PHARMACY_ORDER_PLACED",
+                                        "Your pharmacy order is placed.");
+
+                        notificationService.createNotification(notifcation);
+                }
+
+                return "Pharmacy Order placed successfully.";
+
+        }
+
+        public List<PharmacyOrderResponseDto> viewDraftOrder(UUID prescriptionId) {
+
+                Prescription prescription = prescriptionRepository.findById(prescriptionId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists"));
+
+                List<PharmacyOrder> orders = pharmacyOrderRepository
+                                .findByPrescriptionAndOrderStatus(prescription, OrderStatusEnum.DRAFT);
+
+                return orders.isEmpty() ? null
+                                : orders.stream().map(order -> new PharmacyOrderResponseDto(
+                                                order.getId(),
+                                                order.getPharmacy().getHospital().getName(),
+                                                order.getPharmacy().getName(),
+                                                (order.getPatient() != null ? order.getPatient().getEmail() : null),
+                                                (order.getPrescription() != null ? order.getPrescription().getId()
+                                                                : null),
+                                                order.getCreatedBy().getId(),
+                                                order.getItems().stream().map(item -> new PharmacyOrderItemResponseDto(
+                                                                item.getId(),
+                                                                (item.getPrescriptionItem() != null
+                                                                                ? item.getPrescriptionItem().getId()
+                                                                                : null),
+                                                                item.getPharmacy().getId(),
+                                                                item.getPharmacy().getName(),
+                                                                item.getPharmacy().getPhoneNumber(),
+                                                                item.getPharmacy().getEmail(),
+                                                                item.getDispensedMedicine().getMedicine()
+                                                                                .getGenericName(),
+                                                                item.getDispensedMedicine().getUnitPrice(),
+                                                                item.getDispensedQuantity(),
+                                                                item.getDispensedQuantity(),
+                                                                item.isHasPrescription())).toList(),
+                                                order.getAdditionalWalkInDetails(),
+                                                order.getCreatedAt())).toList();
+        }
+
+        public void editRequestedQuantity(UUID itemId, Long quantity) {
+                PharmacyOrderItem item = pharmacyOrderItemRepository.findById(itemId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order item exists"));
+                item.setRequestedQuantity(quantity);
+
+                pharmacyOrderItemRepository.save(item);
+        }
 }

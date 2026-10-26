@@ -1,0 +1,2 @@
+ALTER TABLE pharmacy_order_item
+DROP CONSTRAINT uq_pharmacyorderitem_prescription_item;

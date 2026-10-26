@@ -6,10 +6,23 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.healthcare.backend.pharmacyorder.entity.PharmacyOrder;
 import java.util.List;
+import java.util.Optional;
+
+import com.healthcare.backend.pharmacyorder.enums.OrderStatusEnum;
+import com.healthcare.backend.prescription.entity.Prescription;
+import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.pharmacy.entity.Pharmacy;
+
+
 
 
 public interface PharmacyOrderRepository extends JpaRepository<PharmacyOrder, UUID>{
 
     List<PharmacyOrder> findByPharmacy(Pharmacy pharmacy);
+
+    List<PharmacyOrder> findByPrescriptionAndOrderStatus(Prescription prescription, OrderStatusEnum orderStatus);
+
+    Optional<PharmacyOrder> findByIdAndOrderStatus(UUID id, OrderStatusEnum orderStatus);
+
+    Optional<PharmacyOrder> findByPrescriptionAndPharmacyAndPatientAndOrderStatus(Prescription prescription, Pharmacy pharmacy, Users patient, OrderStatusEnum orderStatus);
 }

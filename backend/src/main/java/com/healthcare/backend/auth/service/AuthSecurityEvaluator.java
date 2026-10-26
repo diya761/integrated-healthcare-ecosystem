@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
+import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.department.entity.Department;
 import com.healthcare.backend.department.repository.DepartmentRepository;
 import com.healthcare.backend.ehr.entity.Ehr;
@@ -266,7 +267,7 @@ public class AuthSecurityEvaluator {
         }
     }
 
-    public boolean canEditDoctorAppointments(UUID appointmentId, String targetPermission) {
+    public boolean canViewAppointmentDetails(UUID appointmentId, String targetPermission) {
         Appointment appointment = appointmentRepository
                 .findByIdAndNotCancelledOrCompleted(appointmentId)
                 .orElseThrow();
@@ -277,7 +278,7 @@ public class AuthSecurityEvaluator {
         return hasHospitalPermission(hospitalId, targetPermission);
     }
 
-    public boolean canCreateEhr(UUID appointmentId) {
+    public boolean canCreateEhr(UUID appointmentId, String targetPermission) {
 
         try {
             Users user = userService.fetchCurrentUser();
@@ -296,13 +297,19 @@ public class AuthSecurityEvaluator {
                     return false;
                 }
                 UUID doctorId = appointment.getDoctor().getUser().getId();
+                UUID patientId = appointment.getPatient().getUser().getId();
 
                 String appointmentHospitalId = appointment.getHospital().getId().toString();
 
                 System.out.println(appointmentHospitalId);
-                if (doctorId != null && !user.getId().equals(doctorId) &&
-                        !hasHospitalPermission(appointmentHospitalId, "CREATE_EHR")) {
-                    return false;
+                if ((targetPermission.equals("VIEW_EHR") || targetPermission.equals("CREATE_EHR")) && doctorId != null
+                        && !user.getId().equals(doctorId) &&
+                        hasHospitalPermission(appointmentHospitalId, targetPermission)) {
+                    return true;
+                } else if (targetPermission.equals("VIEW_EHR") && patientId != null && !user.getId().equals(patientId)
+                        &&
+                        hasHospitalPermission(appointmentHospitalId, targetPermission)) {
+                    return true;
                 }
 
             } else {
@@ -458,6 +465,18 @@ public class AuthSecurityEvaluator {
             if (identities == null || identities.isEmpty()) {
                 return false;
             }
+            if (targetPermission.equals("REMOVE_LAB_ORDER_ITEM")) {
+                return identities.stream().anyMatch(
+                        identity -> identity.getRole().getRolePermissions().stream().anyMatch(
+                                permission -> (((item.getLabOrder().getAppointment() != null &&
+                                        user.getId().equals(
+                                                item.getLabOrder().getAppointment().getDoctor().getUser().getId())
+                                        &&
+                                        permission.getRole().getName().equals("ROLE_DOCTOR")))
+                                        &&
+                                        (hasHospitalPermission(item.getLabOrder().getHospital().getId().toString(),
+                                                targetPermission)))));
+            }
 
             return identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
@@ -534,6 +553,32 @@ public class AuthSecurityEvaluator {
         }
 
         return false;
+    }
+
+    public boolean viewMyPharmacyOrder(UUID id, String targetPermission) {
+        Users currentUser = userService.fetchCurrentUser();
+
+        if (targetPermission.endsWith("_ITEM")) {
+            PharmacyOrderItem item = pharmacyOrderItemRepository.findById(id).orElse(null);
+            if (item == null)
+                return false;
+
+            // return item.getPharmacyOrder().getCreatedBy().equals(currentUser);
+        }
+
+        if (targetPermission.equals("VIEW_DRAFT_ORDER")) {
+            Prescription prescription = prescriptionRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("No such prescription exists"));
+
+            return prescription.getAppointment().getPatient().getUser().equals(currentUser);
+        }
+
+        PharmacyOrder order = pharmacyOrderRepository.findById(id).orElse(null);
+        if (order == null)
+            return false;
+
+        // return order.getCreatedBy().equals(currentUser);
+        return true;
     }
 
     public boolean hasPharmacyPermission(UUID pharmacyId, String targetPermission) {
@@ -774,7 +819,7 @@ public class AuthSecurityEvaluator {
 
     }
 
-    public boolean handleOwnPharmacyOrders(UUID id, String targetPermission) {
+   public boolean handleOwnPharmacyOrders(UUID id, String targetPermission) {
 
         Users currentUser = userService.fetchCurrentUser();
 
@@ -822,12 +867,12 @@ public class AuthSecurityEvaluator {
                     && identities.stream()
                             .anyMatch(identity -> (identity.getRole().getName().equals("ROLE_PATIENT")))) {
 
-                HospitalUsersIdentity patient = order.getPatient();
+                Users patient = order.getPatient();
 
-                targetHospitalId = patient.getHospital().getId().toString();
+                targetHospitalId = order.getPharmacy().getHospital().getId().toString();
 
                 return identities.stream()
-                        .anyMatch(identity -> ((currentUser.getId().equals(patient.getUser().getId()) &&
+                        .anyMatch(identity -> ((currentUser.getId().equals(patient.getId()) &&
                                 identity.getRole().getName().equals("ROLE_PATIENT")))
                                 &&
                                 hasHospitalPermission(targetHospitalId, targetPermission));

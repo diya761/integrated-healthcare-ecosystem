@@ -20,7 +20,7 @@ import {
     useViewMyAppointmentQuery,
 } from "../../services/appointmentApi";
 import { FaRegCalendarCheck } from "react-icons/fa6";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LuMoveRight } from "react-icons/lu";
 
 const statusStyles = {
@@ -87,10 +87,15 @@ function InfoItem({ icon: Icon, label, value }) {
 
 function AppointmentCard({ appointment }) {
     const status = appointment.status?.toUpperCase() || "SCHEDULED";
+    const navigate = useNavigate();
 
     const statusClass =
         statusStyles[status] ||
         "bg-gray-100 text-gray-700 ring-gray-500/20";
+
+    const handleViewDetails = (id) => {
+        navigate(`/appointment-details/${id}`)
+    }
 
     return (
         <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:border-[#B8D5CE] hover:shadow-md">
@@ -157,7 +162,7 @@ function AppointmentCard({ appointment }) {
                     {(appointment.status === "SCHEDULED" || appointment.status === "RESCHEDULED") && "Keep your token handy during your visit"}
                     {appointment.status === "COMPLETED" && <button
                         type="button"
-                        // onClick={}
+                        onClick={() => handleViewDetails(appointment.id)}
                         className={`cursor-pointer whitespace-nowrap rounded-lg px-5 py-2.5 text-md font-semibold transition
                                         bg-[#174D49] text-white shadow-sm }`}
                     >
@@ -201,9 +206,6 @@ function MyAppointments() {
     } = useViewMyAppointmentQuery(user?.userId, {
         skip: !user?.userId,
     });
-
-    console.log(appointments);
-
 
     const [search, setSearch] = useState("");
     const [activeFilter, setActiveFilter] = useState("ALL");
@@ -425,8 +427,6 @@ function MyAppointments() {
 
                         </section>
                     )}
-
-
             </div>
         </main>
     );

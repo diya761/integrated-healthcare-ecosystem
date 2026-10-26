@@ -1,6 +1,7 @@
 
 import React, { useEffect } from "react";
 import {
+  useCompleteAppointmentMutation,
   useCreateEhrMutation,
   useEditEhrMutation,
   useGetAppointmentDetailsQuery,
@@ -107,6 +108,9 @@ function Consultation() {
 
   const [editEhr, { isLoading: editSaving }] = useEditEhrMutation();
 
+  const [completeAppointment, { isLoading: completingAppointment }] = useCompleteAppointmentMutation();
+
+
   const {
     register,
     handleSubmit,
@@ -204,10 +208,18 @@ function Consultation() {
     );
   }
 
+  const handleComplete = async (appointmentId) => {
+    try {
+      await completeAppointment(appointmentId).unwrap();
+    } catch (error) {
+      console.error(error?.data?.message);
+      
+    }
+  }
 
   return (
-    <main className="min-h-screen bg-[#F5F8F7] px-4 py-6 md:px-8 md:py-8">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <main className="min-h-screen w-full bg-[#F5F8F7] px-4 py-6 md:px-8 md:py-8">
+      <div className="w-full space-y-6">
         {/* Page Header */}
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -399,7 +411,7 @@ function Consultation() {
 
         {/* Laboratory management */}
         {appointment.labOrderId ? (
-          <LabOrder labOrderId={appointment.labOrderId} />
+          <LabOrder appointmentStatus={appointment.status} labOrderId={appointment.labOrderId} />
         ) : (
           <section className="rounded-2xl border border-[#DCE9E6] bg-white p-6">
             <SectionHeader
@@ -434,6 +446,7 @@ function Consultation() {
       {appointment.status !== "COMPLETED" && <div className="sticky mt-5 bottom-0 z-10 flex flex-col-reverse justify-end p-4  backdrop-blur sm:flex-row sm:items-center">
         <button
           type="submit"
+          onClick={() => handleComplete(appointment.id)}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174D49] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#1A6A56] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FaCircleCheck size={17} />

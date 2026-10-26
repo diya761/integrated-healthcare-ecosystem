@@ -9,13 +9,13 @@ import org.springframework.data.repository.query.Param;
 
 import com.healthcare.backend.laborder.entity.LabOrderItem;
 
-public interface LabOrderItemRepository extends JpaRepository<LabOrderItem, UUID>{
+public interface LabOrderItemRepository extends JpaRepository<LabOrderItem, UUID> {
 
     @Query("""
             SELECT i FROM LabOrderItem i
-            WHERE i.id = :itemId 
-            AND (i.status != 'CANCELLED' OR i.status != 'COMPLETED') 
+            WHERE i.id = :itemId
+            AND i.status NOT IN ('CANCELLED', 'COMPLETED')
             """)
     Optional<LabOrderItem> findByIdAndNotCancelledOrCompleted(@Param("itemId") UUID itemId);
-    
+
 }

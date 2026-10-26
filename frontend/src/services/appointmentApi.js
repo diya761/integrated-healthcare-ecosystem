@@ -97,5 +97,6 @@ export const {
     useEditEhrMutation,
     useStartAppointmentMutation,
     useGetAppointmentDetailsQuery,
-    useViewEhrQuery
+    useViewEhrQuery,
+    useCompleteAppointmentMutation
 } = appointmentApi;

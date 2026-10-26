@@ -85,6 +85,15 @@ export const laboratoryApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Laboratory", "LabStaff", "LabOrder"],
         }),
+
+        getLabTestRequests: builder.query({
+            query: (data) => ({
+                url: `/laboratory/get-test-requests?labId`,
+                method: "GET",
+                body: data
+            }),
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
+        }),
     })
 })
 
@@ -99,5 +108,6 @@ export const {
     useEditLabTestMutation,
     useGetLabStaffDetailsQuery,
     useEditLabMutation,
-    useGetAllTestsQuery
+    useGetAllTestsQuery,
+    useGetLabTestRequestsQuery
 } = laboratoryApi;

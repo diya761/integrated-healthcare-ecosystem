@@ -3,9 +3,11 @@ package com.healthcare.backend.laborder.service;
 import com.healthcare.backend.ehr.entity.Ehr;
 import com.healthcare.backend.ehr.repository.EhrRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
+import com.healthcare.backend.laboratory.repository.LabTestRequestRepository;
 import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 
 import com.healthcare.backend.notification.service.NotificationService;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +30,8 @@ import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
 import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
 import com.healthcare.backend.invoice.enums.InvoiceType;
 import com.healthcare.backend.laboratory.entity.LabTest;
+import com.healthcare.backend.laboratory.entity.LabTestRequest;
+import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laborder.dto.CreateLabOrderDto;
 import com.healthcare.backend.laborder.dto.CreateLabOrderItemDto;
@@ -43,9 +47,12 @@ import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class LabOrderService {
 
+        private final LabTestRequestRepository labTestRequestRepository;
         private final NotificationService notificationService;
         private final InvoiceService invoiceService;
         private final EhrRepository ehrRepository;
@@ -67,7 +74,7 @@ public class LabOrderService {
                         HospitalRepository hospitalRepository,
                         RoleRepository roleRepository,
                         LabOrderItemRepository labOrderItemRepository,
-                        EhrRepository ehrRepository, InvoiceService invoiceService, NotificationService notificationService) {
+                        EhrRepository ehrRepository, InvoiceService invoiceService, NotificationService notificationService, LabTestRequestRepository labTestRequestRepository) {
                 this.labOrderRepository = labOrderRepository;
                 this.appointmentRepository = appointmentRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
@@ -79,6 +86,7 @@ public class LabOrderService {
                 this.ehrRepository = ehrRepository;
                 this.invoiceService = invoiceService;
                 this.notificationService = notificationService;
+                this.labTestRequestRepository = labTestRequestRepository;
         }
 
         @Auditable (
@@ -294,6 +302,18 @@ public class LabOrderService {
         }
 
         @Auditable (
+                action = "LAB_ORDER_ITEM_REMOVED",
+                entityType = "LAB_ORDER_ITEM",
+                entityId = "#itemId"
+        )
+        public String removeOrderItem(UUID itemId) {
+
+                labOrderItemRepository.deleteById(itemId);
+
+                return "Status changed to removed successfully.";
+        }
+
+        @Auditable (
                 action = "LAB_ORDER_ITEM_CANCELLED",
                 entityType = "LAB_ORDER_ITEM",
                 entityId = "#itemId"
@@ -303,8 +323,8 @@ public class LabOrderService {
                 LabOrderItem item = labOrderItemRepository.findByIdAndNotCancelledOrCompleted(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
 
-                // item.setStatus(LabOrderStatusEnum.CANCELLED);
-                // labOrderItemRepository.save(item);
+                item.setStatus(LabOrderStatusEnum.CANCELLED);
+                labOrderItemRepository.save(item);
 
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
@@ -313,9 +333,7 @@ public class LabOrderService {
                                 "Your lab order item is cancelled.");
                 notificationService.createNotification(notifcation);
 
-                labOrderItemRepository.deleteById(itemId);
-
-                return "Status changed to CANCELLED successfully.";
+                return "Status changed to cancelled successfully.";
         }
 
         @Auditable (
@@ -437,4 +455,29 @@ public class LabOrderService {
         return "Order Invoice generated and send to patient successfully.";
     }
 
+
+    @Transactional 
+    public void confirmLabOrder(UUID orderId){
+        LabOrder order = labOrderRepository.findByIdAndNotCancelledOrCompleted(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
+
+        order.setStatus(LabOrderStatusEnum.IN_PROGRESS);
+        labOrderRepository.save(order);
+
+        for(LabOrderItem item: order.getOrderItems()){
+                if(labOrderItemRepository.findByIdAndNotCancelledOrCompleted(item.getId()).orElse(null) == null){
+                        continue;
+                }
+                Laboratory lab = item.getLabTest().getLab();
+
+                LabTestRequest request = new LabTestRequest();
+                request.setLab(lab);
+                request.setLabOrder(order);
+                request.setTest(item.getLabTest());
+                request.setRequestedStaffEmail(item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail() : null);
+
+                labTestRequestRepository.save(request);
+        }
+
+    }
 }

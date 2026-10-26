@@ -1,11 +1,16 @@
 package com.healthcare.backend.pharmacyorder.entity;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
+import com.healthcare.backend.pharmacy.entity.Pharmacy;
 import com.healthcare.backend.pharmacy.entity.PharmacyInventoryItem;
+import com.healthcare.backend.pharmacyorder.enums.ItemStatusEnum;
 import com.healthcare.backend.prescription.entity.PrescriptionItem;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,21 +22,25 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@Entity 
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
 public class PharmacyOrderItem {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pharmacy_id", nullable = false)
+    private Pharmacy pharmacy;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", nullable = false)
     private PharmacyOrder pharmacyOrder;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "prescription_item_id", nullable = true)
     private PrescriptionItem prescriptionItem;
 
@@ -42,4 +51,13 @@ public class PharmacyOrderItem {
     private boolean hasPrescription;
 
     private Long dispensedQuantity;
+
+    @JoinColumn(nullable = false)
+    private Long requestedQuantity;
+
+    @JoinColumn(nullable = false)
+    private BigDecimal unitPrice;
+
+    @Enumerated (EnumType.STRING)
+    private ItemStatusEnum status = ItemStatusEnum.ORDER_PLACED;
 }

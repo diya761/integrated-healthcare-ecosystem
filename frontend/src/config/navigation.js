@@ -81,7 +81,7 @@ export const SidebarItems = [
         icon: GiMedicines,
         iconActive: GiMedicines,
         path: "/manage-medicine",
-        permission: null
+        permission: "MANAGE_MEDICINES"
     },
     {
         label: "My Appointments",
@@ -95,7 +95,7 @@ export const SidebarItems = [
         icon: IoPeople,
         iconActive: IoPeople,
         path: "/patient-appointments",
-        permission: null
+        permission: "VIEW_PATIENT_QUEUE"
     },
 
 ]

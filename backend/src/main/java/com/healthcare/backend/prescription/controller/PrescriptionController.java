@@ -6,11 +6,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.healthcare.backend.prescription.dto.CreatePrescriptionItemDto;
 import com.healthcare.backend.prescription.dto.EditPrescriptionItemDto;
+import com.healthcare.backend.prescription.dto.PharmacyMedicineDetails;
 import com.healthcare.backend.prescription.dto.PrescriptionItemResponseDto;
 import com.healthcare.backend.prescription.dto.PrescriptionResponseDto;
 import com.healthcare.backend.prescription.service.PrescriptionService;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -104,4 +106,15 @@ public class PrescriptionController {
 
         return ResponseEntity.ok(response);
     }
+
+
+    @GetMapping("/get-medicine-options")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<PharmacyMedicineDetails>> getComparisonOptions(@RequestParam UUID prescriptionItemId, @RequestParam UUID medicineId) {
+        
+        List<PharmacyMedicineDetails> response = prescriptionService.getComparisonOptions(prescriptionItemId, medicineId);
+
+        return ResponseEntity.ok(response);
+    }
+    
 }

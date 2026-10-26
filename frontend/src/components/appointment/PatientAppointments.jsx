@@ -88,7 +88,6 @@ function PatientAppointments() {
     };
 
     const handleStartAppointment = async (appointment) => {
-        console.log('Starting appointment:', appointment);
         await startAppointment(appointment.id);
         navigate(`/consultation/${appointment.id}`)
     };
@@ -147,7 +146,7 @@ function PatientAppointments() {
 
     return (
         <div className="min-h-screen bg-[#F7F9F8] px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-6xl">
+            <div className="mx-auto w-full">
                 {/* Header Container */}
                 <div className="mb-7 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     {/* Title and Subtitle */}
@@ -198,7 +197,7 @@ function PatientAppointments() {
                 <div className="mb-7 grid grid-cols-1 gap-4 md:grid-cols-4">
                     <button type='button' onClick={() => setStatusFilter("ALL")} className="block w-full text-left group">
                         <div className={`rounded-2xl border bg-white p-5 shadow-sm transition duration-200 group-hover:shadow-md ${statusFilter === "ALL" ? "border-[#174D49] ring-2 ring-[#174D49]/10 bg-gradient-to-br from-white to-[#E5F0ED]/20" : "border-gray-100 group-hover:border-gray-200"}`} >
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between">
                                 <p className="text-md font-semibold text-gray-700"> Total appointments </p>
                                 <div className="rounded-xl bg-[#E5F0ED] p-2.5 text-[#174D49]">
                                     <LuClipboardList size={20} />
@@ -211,7 +210,7 @@ function PatientAppointments() {
 
                     <button type='button' onClick={() => setStatusFilter("SCHEDULED")} className="block w-full text-left group">
                         <div className={`rounded-2xl border bg-white p-5 shadow-sm transition duration-200 group-hover:shadow-md ${statusFilter === "SCHEDULED" ? "border-sky-600 ring-2 ring-sky-600/10 bg-gradient-to-br from-white to-sky-50/30" : "border-gray-100 group-hover:border-gray-200"}`} >
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between">
                                 <p className="text-md font-semibold text-gray-700"> Scheduled </p>
                                 <div className="rounded-xl bg-sky-50 p-2.5 text-sky-600">
                                     <LuCalendarDays size={20} />
@@ -224,7 +223,7 @@ function PatientAppointments() {
 
                     <button type='button' onClick={() => setStatusFilter("COMPLETED")} className="block w-full text-left group">
                         <div className={`rounded-2xl border bg-white p-5 shadow-sm transition duration-200 group-hover:shadow-md ${statusFilter === "COMPLETED" ? "border-emerald-600 ring-2 ring-emerald-600/10 bg-gradient-to-br from-white to-emerald-50/30" : "border-gray-100 group-hover:border-gray-200"}`} >
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between">
                                 <p className="text-md font-semibold text-gray-700"> Completed </p>
                                 <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600">
                                     <FaRegCheckCircle size={20} />
@@ -236,7 +235,7 @@ function PatientAppointments() {
                     </button>
                     <button type='button' onClick={() => setStatusFilter("IN_PROGRESS")} className="block w-full text-left group">
                         <div className={`rounded-2xl border bg-white p-5 shadow-sm transition duration-200 group-hover:shadow-md ${statusFilter === "IN_PROGRESS" ? "border-indigo-600 ring-2 ring-indigo-600/10 bg-gradient-to-br from-white to-indigo-50/30" : "border-gray-100 group-hover:border-gray-200"}`} >
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between">
                                 <p className="text-md font-semibold text-gray-700"> In Progress </p>
                                 <div className="rounded-xl bg-indigo-50 p-2.5 text-indigo-600">
                                     <RiProgress5Line size={22} />
@@ -312,7 +311,7 @@ function PatientAppointments() {
                                                 </div>
                                             </div>
 
-                                            {/* Refactored Patient Details Button container */}
+                                            {/* Patient Details Button */}
                                             <div className="flex flex-col justify-center rounded-xl bg-gray-50 p-3 sm:col-span-2 lg:col-span-1">
                                                 <button
                                                     type="button"

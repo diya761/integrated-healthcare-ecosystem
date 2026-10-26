@@ -56,7 +56,7 @@ function ViewAllHospitals({ filterVal = "ALL" }) {
     return (
         <ResponseHandler error={error} isLoading={isLoading} loaderMsg={"Loading requests..."}>
 
-            <div className="my-6 px-6 max-w-7xl mx-auto">
+            <div className="my-6 px-6 max-w-full mx-auto">
                 <div className="mb-6">
                     <h1 className="text-2xl font-bold text-gray-900">Hospital Directory</h1>
                     <p className="mt-1 text-sm text-gray-600">

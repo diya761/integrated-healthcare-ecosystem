@@ -22,4 +22,6 @@ public interface PharmacyRepository extends JpaRepository<Pharmacy, UUID> {
     Optional<Pharmacy> findByIdAndHospitalAndActiveTrue(UUID id, Hospital hospital);
 
     boolean existsByLicenceNumber(String licenceNumber);
+
+    List<Pharmacy> findByActiveTrue();
 }

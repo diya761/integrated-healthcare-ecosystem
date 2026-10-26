@@ -145,6 +145,7 @@ function Lab() {
         setEditLab(null)
         setViewLabTests(false);
         setViewStaffDetails(false);
+        setShowAddForm(false);
     }
 
     useEffect(() => {

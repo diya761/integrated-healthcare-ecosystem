@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
     useAddLabOrderItemMutation,
     useCancelLabOrderItemMutation,
+    useRemoveLabOrderItemMutation,
     useViewLabOrderQuery,
 } from "../../services/labOrderApi";
 import { useForm, useWatch } from "react-hook-form";
@@ -23,6 +24,7 @@ import {
 } from "react-icons/fi";
 import { LuFlaskConical } from "react-icons/lu";
 import { useGetAllTestsQuery, useGetLabStaffDetailsQuery } from "../../services/laboratoryApi";
+import { MdDelete } from "react-icons/md";
 
 const RECORDS_PER_PAGE = 5;
 
@@ -85,6 +87,7 @@ function InfoCard({ icon: Icon, label, value }) {
 
 
 function LabOrder({
+    appointmentStatus,
     labOrderId
 }) {
     const [showAddForm, setShowAddForm] = useState(false);
@@ -129,6 +132,7 @@ function LabOrder({
         useAddLabOrderItemMutation();
 
     const [cancelItem] = useCancelLabOrderItemMutation();
+    const [removeItem] = useRemoveLabOrderItemMutation();
 
     const {
         register,
@@ -171,16 +175,10 @@ function LabOrder({
 
     const labStaffOptions = (staff && staff.map(s => ({ value: s.identityId, label: s.name }))) || [];
 
-    console.log(labStaffOptions);
-
-
     const orderItems = useMemo(
         () => order?.orderItems ?? [],
         [order?.orderItems]
     );
-
-    console.log(orderItems);
-
 
     const totalPages = Math.max(
         1,
@@ -282,7 +280,7 @@ function LabOrder({
         }
 
         const confirmed = window.confirm(
-            `Are you sure you want to cancel "${item.itemName || "this test"}"?`
+            `Are you sure you want to cancel "${item.labTestName || "this test"}"?`
         );
 
         if (!confirmed) return;
@@ -300,6 +298,33 @@ function LabOrder({
             );
         } finally {
             setCancellingItemId(null);
+        }
+    };
+
+    const handleRemove = async (item) => {
+        const itemId = item.itemId ?? item.id;
+
+        if (!itemId) {
+            setActionError("Unable to identify this laboratory order item.");
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `Are you sure you want to cancel "${item.labTestName || "this test"}"?`
+        );
+
+        if (!confirmed) return;
+
+        setActionError("");
+        setSuccessMessage("");
+
+        try {
+            await removeItem(itemId).unwrap();
+            setSuccessMessage("Laboratory test removed successfully.");
+        } catch (err) {
+            setActionError(
+                err?.data?.message
+            );
         }
     };
 
@@ -571,10 +596,10 @@ function LabOrder({
                                             <th scope="col" className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#174D49]">
                                                 Laboratory Test
                                             </th>
-                                            <th scope="col" className="w-40 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#174D49]">
+                                            <th scope="col" className="w-30 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#174D49]">
                                                 Status
                                             </th>
-                                            <th scope="col" className="w-36 px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-[#174D49]">
+                                            <th scope="col" className="w-46 px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-[#174D49]">
                                                 Actions
                                             </th>
                                         </tr>
@@ -636,39 +661,47 @@ function LabOrder({
                                                         </td>
 
                                                         {/* Dynamic Action Column */}
-                                                        <td className="px-5 py-4 text-right">
-                                                            {isCancelled || isCompleted ? (
-                                                                <span className={`inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs ${isCancelled
-                                                                    ? 'text-slate-500 bg-slate-50 border-slate-200/60'
-                                                                    : 'text-emerald-800 bg-emerald-50/50 border-emerald-200'
-                                                                    }`}>
-                                                                    {isCancelled ? "Cancelled" : "Completed"}
-                                                                </span>
-                                                            ) : (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleCancel(item)}
-                                                                    disabled={
-                                                                        !itemId ||
-                                                                        isCancelling ||
-                                                                        cancellingItemId !== null
-                                                                    }
-                                                                    title={
-                                                                        isCancelled
-                                                                            ? "Test already cancelled"
-                                                                            : isCompleted
-                                                                                ? "Completed tests cannot be cancelled here"
-                                                                                : "Cancel laboratory test"
-                                                                    }
-                                                                    aria-label={`Cancel ${item.labTestName || "laboratory test"}`}
-                                                                    className="inline-flex items-center justify-center gap-1.5 shadow-sm rounded-lg border border-red-100 px-2.5 py-1.5 text-sm font-medium text-red-800 transition hover:bg-red-50 hover:border-red-200 disabled:cursor-not-allowed disabled:opacity-40"
-                                                                >
-                                                                    <FiTrash2 size={13} className={isCancelling ? "animate-spin" : ""} />
-                                                                    <span className="hidden sm:inline">
-                                                                        {isCancelling ? "Cancelling..." : "Cancel"}
+                                                        <td className="px-4 py-4 text-right">
+                                                            <div className="flex flex-wrap gap-3 justify-end">
+                                                                {isCancelled || isCompleted ? (
+                                                                    <span className={`inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs ${isCancelled
+                                                                        ? 'text-slate-500 bg-slate-50 border-slate-200/60'
+                                                                        : 'text-emerald-800 bg-emerald-50/50 border-emerald-200'
+                                                                        }`}>
+                                                                        {isCancelled ? "Cancelled" : <button>View Results</button>}
                                                                     </span>
-                                                                </button>
-                                                            )}
+                                                                ) : (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleCancel(item)}
+                                                                        disabled={
+                                                                            !itemId ||
+                                                                            isCancelling ||
+                                                                            cancellingItemId !== null
+                                                                        }
+                                                                        title={
+                                                                            isCancelled
+                                                                                ? "Test already cancelled"
+                                                                                : isCompleted
+                                                                                    ? "Completed tests cannot be cancelled here"
+                                                                                    : "Cancel lab test"
+                                                                        }
+                                                                        aria-label={`Cancel ${item.labTestName || "laboratory test"}`}
+                                                                        className="inline-flex items-center justify-center gap-1.5 shadow-sm rounded-lg border border-red-100 px-2.5 py-1.5 text-sm font-medium text-red-800 transition hover:bg-red-50 hover:border-red-200 disabled:cursor-not-allowed disabled:opacity-40"
+                                                                    >                                                                    <span className="hidden sm:inline">
+                                                                            {isCancelling ? "Cancelling..." : "Cancel"}
+                                                                        </span>
+                                                                    </button>
+                                                                )}
+                                                                {appointmentStatus !== 'COMPLETED' &&
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleRemove(item)}
+                                                                        className="inline-flex rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-red-900"
+                                                                    >
+                                                                        <MdDelete size={20} />
+                                                                    </button>}
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 );

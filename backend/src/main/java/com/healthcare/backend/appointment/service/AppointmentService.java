@@ -465,11 +465,14 @@ public class AppointmentService {
 
                 Prescription prescription = prescriptionRepository.findByAppointment(appointment).orElse(null);
 
-                var profile = userService.viewProfile(appointment.getPatient().getUser().getId());
+                var profilePatient = userService.viewProfile(appointment.getPatient().getUser().getId());
+                var profileDoctor = userService.viewProfile(appointment.getDoctor().getUser().getId());
 
-                Integer age = Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears();
+                Integer agePatient = Period.between(profilePatient.getDateOfBirth(), LocalDate.now()).getYears();
+                
+                String fullNamePatient = profilePatient.getFirstName() + " " + profilePatient.getLastName();
+                String fullNameDoctor = profileDoctor.getFirstName() + " " + profileDoctor.getLastName();
 
-                String fullName = profile.getFirstName() + " " + profile.getLastName();
 
                 return new AppointmentDetailsDto(
                                 appointment.getId(),
@@ -477,10 +480,11 @@ public class AppointmentService {
                                 prescription.getId(),
                                 order.getId(),
                                 appointment.getDoctor().getId(),
+                                fullNameDoctor,
                                 appointment.getDepartment().getName(),
                                 appointment.getPatient().getId(),
-                                fullName,
-                                age,
+                                fullNamePatient,
+                                agePatient,
                                 appointment.getTokenNo(),
                                 appointment.getDescription(),
                                 appointment.getAppointmentDate(),

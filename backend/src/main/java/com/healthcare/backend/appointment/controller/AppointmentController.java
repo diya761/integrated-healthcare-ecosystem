@@ -83,7 +83,7 @@ public class AppointmentController {
 
     @PatchMapping("/cancel")
     // Only the doctor itself and a receptionist can cancel doctor appointments
-    @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'CANCEL_DOCTOR_APPOINTMENTS')")
+    @PreAuthorize("@hospitalSecurity.canViewAppointmentDetails(#appointmentId, 'CANCEL_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<Map<String, String>> cancelAppointment(@RequestParam UUID appointmentId) {
 
         String response = appointmentService.cancelAppointment(appointmentId);
@@ -95,7 +95,7 @@ public class AppointmentController {
 
     @PutMapping("/reschedule")
     // Only the doctor itself and a receptionist can reschedule its appointments
-    @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'RESCHEDULE_DOCTOR_APPOINTMENTS')")
+    @PreAuthorize("@hospitalSecurity.canViewAppointmentDetails(#appointmentId, 'RESCHEDULE_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<Map<String, String>> rescheduleApppointment(
             @RequestParam UUID appointmentId,
             @RequestBody RescheduleAppointmentDto request) {
@@ -111,7 +111,7 @@ public class AppointmentController {
     @PatchMapping("/change-status")
     // Only the doctor itself and a receptionist can change status of doctor
     // appointments
-    @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'CHANGE_STATUS_DOCTOR_APPOINTMENTS')")
+    @PreAuthorize("@hospitalSecurity.canViewAppointmentDetails(#appointmentId, 'CHANGE_STATUS_DOCTOR_APPOINTMENTS')")
     public ResponseEntity<Map<String, String>> changeStatusOfAppointment(
             @RequestParam UUID appointmentId,
             @RequestParam AppointmentStatus status) {
@@ -126,7 +126,7 @@ public class AppointmentController {
 
     @PatchMapping("/start")
     // Only the doctor itself and a receptionist can start doctor appointments
-    @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'START_CONSULTATION')")
+    @PreAuthorize("@hospitalSecurity.canViewAppointmentDetails(#appointmentId, 'START_CONSULTATION')")
     public ResponseEntity<String> startConsultation(
             @RequestParam UUID appointmentId) {
         appointmentService.startConsultation(appointmentId);
@@ -135,7 +135,8 @@ public class AppointmentController {
     }
 
     @GetMapping("/get-details")
-    @PreAuthorize("@hospitalSecurity.canEditDoctorAppointments(#appointmentId, 'VIEW_APPOINTMENT')")
+    // Only the doctor, patient itself and a receptionist can view appointment details
+    @PreAuthorize("@hospitalSecurity.canViewAppointmentDetails(#appointmentId, 'VIEW_APPOINTMENT')")
     public ResponseEntity<AppointmentDetailsDto> viewAppointment(
             @RequestParam UUID appointmentId) {
         AppointmentDetailsDto appointments = appointmentService.viewAppointment(appointmentId);

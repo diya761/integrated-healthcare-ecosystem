@@ -44,8 +44,7 @@ public class LabOrderController {
     }
 
     @GetMapping("/view")
-    // patient can view its lab-order, lab staff can view lab-order of their
-    // hospital
+    // patient can view its lab-order, lab staff can view lab-order of their hospital
     // doctor can view their appointment's lab order
     @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
     public ResponseEntity<LabOrderResponseDto> viewLabOrder(@RequestParam UUID labOrderId) {
@@ -66,8 +65,7 @@ public class LabOrderController {
     }
 
     @GetMapping("/view-item")
-    // patient can view its lab-order-item, lab staff can view lab-order-items of
-    // their hospital
+    // patient can view its lab-order-item, lab staff can view lab-order-items of their hospital
     // doctor can view their appointment's lab order items
     @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'VIEW_LAB_ORDER_ITEM')")
     public ResponseEntity<LabOrderItemResponseDto> viewLabOrderItem(
@@ -79,7 +77,7 @@ public class LabOrderController {
     }
 
     @PatchMapping("/item/mark-in-progress")
-    // Only Lab-staff can mark an lab-order-item in_progress
+    // Only Lab-staff can mark an lab-order-item in progress
     @PreAuthorize("@hospitalSecurity.canMarkInProgressAndAddLabOrderItemResults(#itemId, 'MARK_IN_PROGRESS_LAB_ORDER')")
     public ResponseEntity<Map<String, String>> markInProgressOrderItem(@RequestParam UUID itemId) {
 
@@ -91,13 +89,24 @@ public class LabOrderController {
     }
 
     @PatchMapping("/cancel-item")
-    // patient can cancel its lab-order-item, lab staff can cancel lab-order-items
-    // of their hospital
+    // patient can cancel its lab-order-item, lab staff can cancel lab-order-items of their hospital
     // doctor can cancel their appointment's lab order items
     @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'CANCEL_LAB_ORDER_ITEM')")
     public ResponseEntity<Map<String, String>> cancelOrderItem(@RequestParam UUID itemId) {
 
         String response = labOrderService.cancelOrderItem(itemId);
+        Map<String, String> result = new HashMap<>();
+        result.put("message", response);
+
+        return ResponseEntity.ok(result);
+    }
+
+    @PatchMapping("/remove-item")
+    // doctor can remove their appointment's lab order items
+    @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'REMOVE_LAB_ORDER_ITEM')")
+    public ResponseEntity<Map<String, String>> removeOrderItem(@RequestParam UUID itemId) {
+
+        String response = labOrderService.removeOrderItem(itemId);
         Map<String, String> result = new HashMap<>();
         result.put("message", response);
 
@@ -129,6 +138,13 @@ public class LabOrderController {
         result.put("message", response);
 
         return ResponseEntity.ok(result);
+    }
+
+    @PutMapping("/confirm")
+    public ResponseEntity<String> confirmLabOrder(@RequestParam UUID labOrderId) {
+
+        labOrderService.confirmLabOrder(labOrderId);
+        return ResponseEntity.ok().build();
     }
 
 }

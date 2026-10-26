@@ -1,7 +1,7 @@
 package com.healthcare.backend.pharmacyorder.entity;
 
 import java.time.LocalDateTime;
-
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,11 +10,11 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.invoice.entity.Invoice;
 import com.healthcare.backend.pharmacy.entity.Pharmacy;
 import com.healthcare.backend.pharmacyorder.enums.OrderStatusEnum;
 import com.healthcare.backend.prescription.entity.Prescription;
+import com.healthcare.backend.user.entity.Users;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -33,18 +33,18 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@Entity 
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
 public class PharmacyOrder {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "hospital_id", nullable = false)
+    @JoinColumn(name = "pharmacy_id", nullable = false)
     private Pharmacy pharmacy;
 
     @OneToOne(fetch = FetchType.LAZY)
@@ -53,10 +53,10 @@ public class PharmacyOrder {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_id", nullable = true)
-    private HospitalUsersIdentity patient; // if patient is registered on platform but has no prescription
+    private Users patient; // if patient is registered on platform but has no prescription
 
     @OneToMany(mappedBy = "pharmacyOrder", cascade = CascadeType.ALL)
-    private List<PharmacyOrderItem> items;
+    private List<PharmacyOrderItem> items = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     private OrderStatusEnum orderStatus;
@@ -65,10 +65,14 @@ public class PharmacyOrder {
     @Column(name = "additional_walkin_details", columnDefinition = "jsonb")
     private Map<String, Object> additionalWalkInDetails;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "invoice_id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "invoice_id", nullable = true)
     private Invoice invoice;
 
-    @CreationTimestamp 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_id", nullable = false)
+    private Users createdBy;
+
+    @CreationTimestamp
     private LocalDateTime createdAt;
 }

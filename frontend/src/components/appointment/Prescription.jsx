@@ -16,10 +16,15 @@ import {
     FiClock,
 } from "react-icons/fi";
 import { GiMedicines } from "react-icons/gi";
-import { useAddPrescriptionItemMutation, useRemovePrescriptionItemMutation, useViewPrescriptionQuery } from "../../services/prescriptionApi";
+import { PiNotePencilBold } from "react-icons/pi";
+import { useAddPrescriptionItemMutation, useLazyGetMedicineOptionsQuery, useRemovePrescriptionItemMutation, useViewPrescriptionQuery } from "../../services/prescriptionApi";
 import { createPrescriptionItemSchema } from "../../schemas/requestSchema";
 import { useViewAllMedicinesQuery } from "../../services/medicineApi";
 import InputBox from "../ui/InputBox";
+import MedicinePharmacyComparison from "./MedicinePharmacyComparison";
+import { useCreatePrescriptionOrderMutation, useViewDraftOrderQuery } from "../../services/pharmacyOrder";
+import { useSelector } from "react-redux";
+import DraftPharmacyOrder from "./DraftPharmacyOrder";
 
 const RECORDS_PER_PAGE = 5;
 
@@ -41,16 +46,20 @@ function InfoCard({ icon: Icon, label, value }) {
 }
 
 function Prescription({
-    prescriptionId
+    prescriptionId,
+    patientMode = false
 }) {
     const [showAddForm, setShowAddForm] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [actionError, setActionError] = useState("");
-    const [successMessage, setSuccessMessage] = useState("");
+    const [successMedicineMessage, setSuccessMedicineMessage] = useState("");
     const [cancellingItemId, setCancellingItemId] = useState(null);
     const [selectedPrescriptionId, setSelectedPrescriptionId] = useState(null);
     const [selectedMedicine, setSelectedMedicine] = useState(null);
+    const [showOrderModal, setShowOrderModal] = useState(false);
+    const [viewDraftOrder, setViewDraftOrder] = useState(false);
 
+    const { user } = useSelector(state => state.auth);
     const {
         data: prescription,
         isLoading,
@@ -62,6 +71,16 @@ function Prescription({
         skip: !prescriptionId,
     });
 
+
+    const {
+        data: order,
+        isLoading: orderLoading,
+        isError: isOrderError,
+        error: orderError,
+        refetch: refetchOrder,
+    } = useViewDraftOrderQuery(prescriptionId, {
+        skip: !prescriptionId,
+    });
 
     const {
         data: medicinesData,
@@ -78,6 +97,10 @@ function Prescription({
         useAddPrescriptionItemMutation();
 
     const [cancelItem, { isLoading: isCancelling, isSuccess: isCancelled }] = useRemovePrescriptionItemMutation();
+
+    const [getOptions, { data: optionsData, isLoading: gettingOptions, isSuccess: optionsFetched }] = useLazyGetMedicineOptionsQuery();
+
+    const [createPrescriptionOrder] = useCreatePrescriptionOrderMutation();
 
     const {
         register,
@@ -101,10 +124,6 @@ function Prescription({
         () => prescription?.items ?? [],
         [prescription?.items]
     );
-
-    console.log(prescriptionItems);
-
-    const selectedMedicineId = useWatch({ control, name: "medicineId" })
 
     const medicinesById = useMemo(
         () => new Map(medicinesData?.map((medicine) =>
@@ -156,7 +175,7 @@ function Prescription({
 
     const openAddForm = () => {
         setActionError("");
-        setSuccessMessage("");
+        setSuccessMedicineMessage("");
         setShowAddForm(true);
     };
 
@@ -174,7 +193,7 @@ function Prescription({
 
     const onSubmit = async (formData) => {
         setActionError("");
-        setSuccessMessage("");
+        setSuccessMedicineMessage("");
 
         if (!prescriptionId) {
             setActionError("A valid prescription order is required.");
@@ -194,7 +213,7 @@ function Prescription({
 
 
             setCurrentPage(1);
-            setSuccessMessage("Medicine added successfully.");
+            setSuccessMedicineMessage("Medicine added successfully.");
         } catch (err) {
             setActionError(
                 err?.data?.message
@@ -204,8 +223,6 @@ function Prescription({
 
     const handleCancel = async (item) => {
         const itemId = item.itemId;
-        console.log(itemId);
-        
 
         if (!itemId) {
             setActionError("Unable to identify this prescription item.");
@@ -219,12 +236,12 @@ function Prescription({
         if (!confirmed) return;
 
         setActionError("");
-        setSuccessMessage("");
+        setSuccessMedicineMessage("");
         setCancellingItemId(itemId);
 
         try {
             await cancelItem(itemId).unwrap();
-            setSuccessMessage("Prescription item removed successfully.");
+            setSuccessMedicineMessage("Prescription item removed successfully.");
         } catch (err) {
             setActionError(
                 err?.data?.message
@@ -233,6 +250,46 @@ function Prescription({
             setCancellingItemId(null);
         }
     };
+
+    const handleOrder = async (prescriptionItemId, medicineId) => {
+        try {
+            setShowOrderModal(true);
+            const result = await getOptions({ prescriptionItemId, medicineId }).unwrap();
+        } catch (err) {
+            console.error("Failed to fetch options:", err);
+        }
+    };
+
+    const onClose = () => {
+        setShowOrderModal(false);
+        setViewDraftOrder(false);
+    }
+
+    const onSelectPharmacy = async (data) => {
+        const payload = {
+            prescriptionId: prescriptionId,
+            patientId: user.userId,
+            items: [
+                {
+                    pharmacyId: data.pharmacyId,
+                    prescriptionItemId: data.prescriptionItemId,
+                    dispensedMedicineId: data.inventoryItemId,
+                    requestedQuantity: data.quantity,
+                    unitPrice: data.unitPrice,
+                    hasPrescription: true
+                }
+            ]
+        }
+        console.log(payload);
+
+        try {
+            await createPrescriptionOrder(payload).unwrap();
+        } catch (error) {
+            console.error(error?.data?.message);
+
+        }
+
+    }
 
     if (!prescriptionId) {
         return (
@@ -257,14 +314,26 @@ function Prescription({
                     </div>
 
                     <div>
-                        <h2 className="text-xl font-bold text-[#174D49] sm:text-2xl">
-                            Add Prescription Medicines
-                        </h2>
+                        <div className="flex items-center gap-3 flex-wrap">
+                            <h2 className="text-xl font-bold text-[#174D49] sm:text-2xl">
+                                {patientMode ? "Prescribed Medicines" : "Add Prescription Medicines"}
+                            </h2>
+                            {(patientMode && order)&& (
+                                <button
+                                    type="button"
+                                    onClick={() => setViewDraftOrder(true)}
+                                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase shadow-md tracking-wider transition-all duration-200 cursor-pointer active:scale-95 transform bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-200 hover:shadow-lg"
+                                >
+                                    <PiNotePencilBold size={20} />Order Draft
+                                </button>
+                            )}
+                        </div>
                         <p className="mt-1 text-sm text-slate-500">
-                            Medicines suggested by this consultation.
+                            Medicines prescribed by this consultation.
                         </p>
                     </div>
                 </div>
+
 
                 <div className="flex flex-wrap gap-2">
                     <button
@@ -280,28 +349,28 @@ function Prescription({
                         />
                         Refresh
                     </button>
-
-                    <button
-                        type="button"
-                        onClick={showAddForm ? closeAddForm : openAddForm}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174D49] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1A6A56]"
-                    >
-                        {showAddForm ? <FiX size={17} /> : <FiPlus size={17} />}
-                        {showAddForm ? "Close Form" : "Add Medicine"}
-                    </button>
+                    {!patientMode &&
+                        <button
+                            type="button"
+                            onClick={showAddForm ? closeAddForm : openAddForm}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174D49] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1A6A56]"
+                        >
+                            {showAddForm ? <FiX size={17} /> : <FiPlus size={17} />}
+                            {showAddForm ? "Close Form" : "Add Medicine"}
+                        </button>}
                 </div>
             </header>
 
             {/* Feedback messages */}
-            {successMessage && (
+            {successMedicineMessage && (
                 <div
                     className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
                 >
                     <FiCheckCircle className="mt-0.5 shrink-0" size={17} />
-                    <span>{successMessage}</span>
+                    <span>{successMedicineMessage}</span>
                     <button
                         type="button"
-                        onClick={() => setSuccessMessage("")}
+                        onClick={() => setSuccessMedicineMessage("")}
                         className="ml-auto"
                     >
                         <FiX size={16} />
@@ -523,10 +592,9 @@ function Prescription({
                                 No prescription medicines yet
                             </h3>
                             <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">
-                                Add an medicine to associate it with this prescription
-                                order.
+                                {patientMode ? "Your prescribed medicines will appear here." : "Add an medicine to associate it with this prescription order."}
                             </p>
-                            {!showAddForm && (
+                            {!patientMode && !showAddForm && (
                                 <button
                                     type="button"
                                     onClick={openAddForm}
@@ -581,7 +649,6 @@ function Prescription({
                                         ) : (
                                             currentItems.map((item, index) => {
                                                 const itemId = item.itemId;
-console.log(itemId);
 
                                                 return (
                                                     <tr
@@ -619,27 +686,34 @@ console.log(itemId);
                                                         <td className="px-2 py-4 vertical-middle">
                                                             {item.additionalDetails}
                                                         </td>
-
                                                         {/* Dynamic Action Column */}
                                                         <td className="px-5 py-4 text-right">
+                                                            {patientMode ?
+                                                                <button
+                                                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-1.5 text-md font-semibold text-[#174D49] shadow-sm border border-neutral-100 transition-all duration-200 hover:bg-[#174D49] hover:text-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+                                                                    onClick={() => handleOrder(item.itemId, item.medicineId)}
+                                                                >
+                                                                    Order
+                                                                </button>
 
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleCancel(item)}
-                                                                disabled={
-                                                                    !itemId ||
-                                                                    isCancelling ||
-                                                                    cancellingItemId !== null
-                                                                }
-                                                                title={
-                                                                    isCancelled
-                                                                        ? "Remove medicine"
-                                                                        : "Medicine already removed"
-                                                                }
-                                                                className="inline-flex items-center justify-center gap-1.5 shadow-sm rounded-lg border border-red-100 px-2.5 py-1.5 text-sm font-medium text-red-800 transition hover:bg-red-50 hover:border-red-200 disabled:cursor-not-allowed disabled:opacity-40"
-                                                            >
-                                                                <FiTrash2 size={13} className={isCancelling ? "animate-spin" : ""} />
-                                                            </button>
+                                                                :
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleCancel(item)}
+                                                                    disabled={
+                                                                        !itemId ||
+                                                                        isCancelling ||
+                                                                        cancellingItemId !== null
+                                                                    }
+                                                                    title={
+                                                                        isCancelled
+                                                                            ? "Remove medicine"
+                                                                            : "Medicine already removed"
+                                                                    }
+                                                                    className="inline-flex items-center justify-center gap-1.5 shadow-sm rounded-lg border border-red-100 px-2.5 py-1.5 text-sm font-medium text-red-800 transition hover:bg-red-50 hover:border-red-200 disabled:cursor-not-allowed disabled:opacity-40"
+                                                                >
+                                                                    <FiTrash2 size={13} className={isCancelling ? "animate-spin" : ""} />
+                                                                </button>}
                                                         </td>
                                                     </tr>
                                                 );
@@ -663,6 +737,16 @@ console.log(itemId);
                     )}
                 </>
             )}
+            {((patientMode && optionsData) && showOrderModal) &&
+                <MedicinePharmacyComparison
+                    onClose={onClose}
+                    optionData={optionsData}
+                    onSelectPharmacy={onSelectPharmacy}
+                />}
+
+            {viewDraftOrder &&
+                <DraftPharmacyOrder orders={order} onClose={onClose}/>}
+
         </section>
     );
 }

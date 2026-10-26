@@ -27,6 +27,8 @@ public class PharmacyOrderResponseDto {
 
     private UUID prescriptionId;
 
+    public UUID createdByUserId;
+
     private List<PharmacyOrderItemResponseDto> items = new ArrayList<>();
 
     private Map<String, Object> additionalWalkInDetails = new HashMap<>();
@@ -34,13 +36,14 @@ public class PharmacyOrderResponseDto {
     private LocalDateTime createdAt;
 
     public PharmacyOrderResponseDto(UUID orderId, String hospitalName, String pharmacyName, String patientEmail,
-            UUID prescriptionId, List<PharmacyOrderItemResponseDto> items,
+            UUID prescriptionId, UUID createdByUserId, List<PharmacyOrderItemResponseDto> items,
             Map<String, Object> additionalWalkInDetails, LocalDateTime createdAt) {
         this.orderId = orderId;
         this.hospitalName = hospitalName;
         this.pharmacyName = pharmacyName;
         this.patientEmail = patientEmail;
         this.prescriptionId = prescriptionId;
+        this.createdByUserId = createdByUserId;
         this.items = items;
         this.additionalWalkInDetails = additionalWalkInDetails;
         this.createdAt = createdAt;

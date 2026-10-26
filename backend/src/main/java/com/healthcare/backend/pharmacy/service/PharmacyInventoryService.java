@@ -48,15 +48,12 @@ public class PharmacyInventoryService {
 
                 Pharmacy pharmacy = pharmacyRepository.findByIdAndActiveTrue(pharmacyId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy exists."));
-                System.out.println(pharmacy.getName());
+
                 PharmacyInventory inventory = pharmacyInventoryRepository.findByPharmacy(pharmacy)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy inventory exists."));
-                System.out.println(inventory.getId());
+
                 Medicine medicine = medicineRepository.findById(request.getMedicineId())
                                 .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
-                System.out.println(request.getRestockIndicatorLevel());
-                System.out.println(request.getStockQuantity());
-                System.out.println(request.getUnitPrice());
 
                 PharmacyInventoryItem item = new PharmacyInventoryItem();
                 item.setPharmacyInventory(inventory);

@@ -18,6 +18,7 @@ public class AppointmentDetailsDto {
     private UUID prescriptionId;
     private UUID labOrderId;
     private UUID doctorID;
+    private String doctorName;
     private String departmentName;
     private UUID patientId;
     private String patientName;
@@ -28,7 +29,7 @@ public class AppointmentDetailsDto {
     private String timeSlot;
     private AppointmentStatus status;
 
-      public AppointmentDetailsDto(UUID id, UUID ehrId, UUID prescriptionId, UUID labOrderId, UUID doctorID, 
+      public AppointmentDetailsDto(UUID id, UUID ehrId, UUID prescriptionId, UUID labOrderId, UUID doctorID, String doctorName,
                                  String departmentName, UUID patientId, String patientName, int age, String tokenNo, String description, 
                                  LocalDate appointmentDate, String timeSlot, AppointmentStatus status) {
         this.id = id;
@@ -36,6 +37,7 @@ public class AppointmentDetailsDto {
         this.prescriptionId = prescriptionId;
         this.labOrderId = labOrderId;
         this.doctorID = doctorID;
+        this.doctorName = doctorName;
         this.departmentName = departmentName;
         this.patientId = patientId;
         this.patientName = patientName;

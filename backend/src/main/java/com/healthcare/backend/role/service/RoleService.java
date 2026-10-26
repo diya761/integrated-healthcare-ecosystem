@@ -150,7 +150,7 @@ public class RoleService {
         roleRepository.save(rolePatient);
         List<String> patientPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "BOOK_APPOINTMENTS",
-                "CANCEL_DOCTOR_APPOINTMENTS", "CANCEL_LAB_ORDER_ITEM",
+                "CANCEL_DOCTOR_APPOINTMENTS", "CANCEL_LAB_ORDER_ITEM", "VIEW_APPOINTMENT",
                 "VIEW_LAB_ORDER_ITEM", "VIEW_LAB_ORDER", "VIEW_EHR",
                 "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM", "VIEW_PATIENT_INVOICES",
                 "VIEW_PATIENT_PHARMACY_ORDER", "VIEW_PATIENT_INVOICES", "CANCEL_PHARMACY_ORDER"));
@@ -179,12 +179,12 @@ public class RoleService {
         List<String> doctorPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
                 "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS",
-                "CANCEL_LAB_ORDER_ITEM", "VIEW_LAB_ORDER_ITEM", "CREATE_LAB_ORDER",
+                "CANCEL_LAB_ORDER_ITEM", "REMOVE_LAB_ORDER_ITEM", "VIEW_LAB_ORDER_ITEM", "CREATE_LAB_ORDER",
                 "VIEW_LAB_ORDER", "CREATE_EHR", "VIEW_EHR", "UPDATE_LAB_ORDER_ADD_ITEM",
                 "ADD_PRESCRIPTION", "ADD_PRESCRIPTION_ITEM", "EDIT_PRESCRIPTION_ITEM",
                 "REMOVE_PRESRIPTION_ITEM", "VIEW_PRESCRIPTION", "VIEW_PRESCRIPTION_ITEM",
                 "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE",
-                "START_CONSULTATION", "VIEW_APPOINTMENT"));
+                "START_CONSULTATION", "VIEW_APPOINTMENT", "VIEW_PATIENT_QUEUE"));
 
         for (String permission : doctorPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -210,7 +210,7 @@ public class RoleService {
         List<String> receptionistPermissions = new ArrayList<>(List.of(
                 "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "VIEW_DOCTOR_APPOINTMENTS",
                 "VIEW_HOSPITAL_APPOINTMENTS", "APPLY_FOR_LEAVE", "VIEW_ALL_MY_LEAVES", "CANCEL_MY_LEAVE",
-                "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS"));
+                "RESCHEDULE_DOCTOR_APPOINTMENTS", "CHANGE_STATUS_DOCTOR_APPOINTMENTS", "VIEW_APPOINTMENT"));
 
         for (String permission : receptionistPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);
@@ -262,7 +262,7 @@ public class RoleService {
         roleRepository.save(roleMedicineHead);
 
         List<String> medicineHeadPermissions = new ArrayList<>(List.of(
-                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER"));
+                "VIEW_PROFILE", "UPDATE_PROFILE", "DEACTIVATE_USER", "MANAGE_MEDICINES", "ADD_MEDICINE", "EDIT_MEDICINE", "DELETE_MEDICINE"));
 
         for (String permission : medicineHeadPermissions) {
             Permission p = permissionRepository.findByName(permission).orElse(null);

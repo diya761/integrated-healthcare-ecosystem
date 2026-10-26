@@ -1,6 +1,5 @@
 package com.healthcare.backend.ehr.controller;
 
-import com.healthcare.backend.appointment.service.AppointmentService;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,18 +22,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 @RequestMapping("/ehr")
 public class EhrController {
 
-    private final AppointmentService appointmentService;
     private EhrService ehrService;
 
-    public EhrController(EhrService ehrService, AppointmentService appointmentService) 
+    public EhrController(EhrService ehrService) 
     {
         this.ehrService = ehrService;
-        this.appointmentService = appointmentService;
     }
 
     @PostMapping("/create")
     // Only doctor can create ehr, ehr auto-generated for without-appointment Lab-patients
-    @PreAuthorize("@hospitalSecurity.canCreateEhr(#request.appointmentId)")
+    @PreAuthorize("@hospitalSecurity.canCreateEhr(#request.appointmentId, 'CREATE_EHR')")
     public ResponseEntity<EhrResponseDto> createEhr(@RequestBody EhrRequestDto request) {
         
         EhrResponseDto response = ehrService.createEhr(request);
@@ -64,7 +61,7 @@ public class EhrController {
 
     @GetMapping("/view")
     // Only doctor can create ehr, ehr auto-generated for without-appointment Lab-patients
-    @PreAuthorize("@hospitalSecurity.canCreateEhr(#appointmentId)")
+    @PreAuthorize("@hospitalSecurity.canCreateEhr(#appointmentId, 'VIEW_EHR')")
     public ResponseEntity<EhrResponseDto> viewEhr(@RequestParam UUID appointmentId) {
         
         EhrResponseDto ehr = ehrService.viewEhr(appointmentId);
