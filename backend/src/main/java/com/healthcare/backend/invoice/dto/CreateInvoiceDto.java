@@ -28,7 +28,7 @@ public class CreateInvoiceDto {
 
   private Map<String, Object> additionalWalkInDetails = new HashMap<>();
 
-  private BigDecimal invoiceTotal;
+  private BigDecimal invoiceTotal = BigDecimal.ZERO;
 
   public CreateInvoiceDto(UUID hospitalId, UUID patientId, UUID appointmentId, List<CreateInvoiceItemDto> items,
       Map<String, Object> additionalWalkInDetails, BigDecimal invoiceTotal) {

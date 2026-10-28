@@ -20,10 +20,10 @@ import com.healthcare.backend.laboratory.dto.CreateLabTestDto;
 import com.healthcare.backend.laboratory.dto.EditLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
 import com.healthcare.backend.laboratory.dto.LabStaffDto;
-import com.healthcare.backend.laboratory.dto.LabTestRequestDetailsDto;
 import com.healthcare.backend.laboratory.dto.LabTestResponseDto;
 import com.healthcare.backend.laboratory.dto.UpdateLabDto;
 import com.healthcare.backend.laboratory.service.LaboratoryService;
+import com.healthcare.backend.laborder.dto.LabTestRequestDetailsDto;
 
 @RestController
 @RequestMapping("/laboratory")
@@ -171,14 +171,15 @@ public class LaboratoryController {
 
         return ResponseEntity.ok(result);
     }
-    
-    @GetMapping("/get-test-requests")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<LabTestRequestDetailsDto>> getTestRequests(@RequestBody List<UUID> labIds) {
 
-        List<LabTestRequestDetailsDto> response = laboratoryService.getTestRequests(labIds);
-        
+    @GetMapping("/my-labs")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<Map<UUID, String>>> getMyLabs(@RequestParam UUID userId) {
+
+        List<Map<UUID, String>> response = laboratoryService.getMyLabs(userId);
+
         return ResponseEntity.ok(response);
     }
+    
     
 }

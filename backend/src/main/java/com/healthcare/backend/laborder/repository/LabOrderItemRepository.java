@@ -1,5 +1,6 @@
 package com.healthcare.backend.laborder.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,5 +18,8 @@ public interface LabOrderItemRepository extends JpaRepository<LabOrderItem, UUID
             AND i.status NOT IN ('CANCELLED', 'COMPLETED')
             """)
     Optional<LabOrderItem> findByIdAndNotCancelledOrCompleted(@Param("itemId") UUID itemId);
+
+    @Query("SELECT i FROM LabOrderItem i LEFT JOIN FETCH i.labTest t LEFT JOIN FETCH t.lab l WHERE l.id = :labId")
+    List<LabOrderItem> findByLab(@Param("labId") UUID labId);
 
 }

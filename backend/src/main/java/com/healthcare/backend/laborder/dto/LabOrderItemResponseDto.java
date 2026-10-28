@@ -2,7 +2,7 @@ package com.healthcare.backend.laborder.dto;
 
 import java.util.UUID;
 
-import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
+import com.healthcare.backend.laborder.enums.LabOrderItemStatusEnum;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,12 +21,12 @@ public class LabOrderItemResponseDto {
 
     private String labStaffEmail;
 
-    private LabOrderStatusEnum status;
+    private LabOrderItemStatusEnum status;
 
     private String resultReportUrl;
 
     public LabOrderItemResponseDto(UUID itemId, UUID labOrderId, String labTestName, String labStaffEmail,
-            LabOrderStatusEnum status, String resultReportUrl) {
+            LabOrderItemStatusEnum status, String resultReportUrl) {
         this.itemId = itemId;
         this.labOrderId = labOrderId;
         this.labTestName = labTestName;

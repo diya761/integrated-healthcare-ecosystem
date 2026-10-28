@@ -7,6 +7,7 @@ import { GiMedicines } from "react-icons/gi";
 import { AiOutlineMedicineBox } from "react-icons/ai";
 import { AiFillMedicineBox } from "react-icons/ai";
 import { TbStethoscope } from "react-icons/tb";
+import { GrTest } from "react-icons/gr";
 
 export const SidebarItems = [
     {
@@ -96,6 +97,13 @@ export const SidebarItems = [
         iconActive: IoPeople,
         path: "/patient-appointments",
         permission: "VIEW_PATIENT_QUEUE"
+    },
+        {
+        label: "Manage Lab",
+        icon: GrTest,
+        iconActive: GrTest,
+        path: "/manage-lab",
+        permission: null
     },
 
 ]

@@ -6,24 +6,27 @@ import com.healthcare.backend.laboratory.dto.CreateLabTestDto;
 import com.healthcare.backend.laboratory.dto.EditLabTestDto;
 import com.healthcare.backend.laboratory.dto.LabResponseDto;
 import com.healthcare.backend.laboratory.dto.LabStaffDto;
-import com.healthcare.backend.laboratory.dto.LabTestRequestDetailsDto;
 import com.healthcare.backend.laboratory.dto.LabTestResponseDto;
 import com.healthcare.backend.laboratory.dto.UpdateLabDto;
 import com.healthcare.backend.laboratory.entity.LabTest;
-import com.healthcare.backend.laboratory.entity.LabTestRequest;
 import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
-import com.healthcare.backend.laboratory.repository.LabTestRequestRepository;
 import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
+import com.healthcare.backend.laborder.dto.LabTestRequestDetailsDto;
+import com.healthcare.backend.laborder.entity.LabOrderItem;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 
 import com.healthcare.backend.notification.service.NotificationService;
+import com.healthcare.backend.user.entity.Users;
+import com.healthcare.backend.user.repository.UserRepository;
 import com.healthcare.backend.user.service.UserService;
 
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -38,7 +41,7 @@ import com.healthcare.backend.hospital.repository.HospitalRepository;
 
 @Service
 public class LaboratoryService {
-        private final LabTestRequestRepository labTestRequestRepository;
+        private final UserRepository userRepository;
         private final UserService userService;
         private final NotificationService notificationService;
         private final HospitalJoinRepository hospitalJoinRepository;
@@ -51,14 +54,14 @@ public class LaboratoryService {
                         HospitalRepository hospitalRepository,
                         LabTestRepository labTestRepository, HospitalJoinRepository hospitalJoinRepository,
                         NotificationService notificationService, UserService userService,
-                        LabTestRequestRepository labTestRequestRepository) {
+                        UserRepository userRepository) {
                 this.laboratoryRepository = laboratoryRepository;
                 this.hospitalRepository = hospitalRepository;
                 this.labTestRepository = labTestRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
                 this.notificationService = notificationService;
                 this.userService = userService;
-                this.labTestRequestRepository = labTestRequestRepository;
+                this.userRepository = userRepository;
         }
 
         @Auditable(action = "LABORATORY_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
@@ -304,35 +307,20 @@ public class LaboratoryService {
                                 test.getPrice())).toList();
         }
 
-        public List<LabTestRequestDetailsDto> getTestRequests(List<UUID> labIds) {
+        public List<Map<UUID, String>> getMyLabs(UUID userId) {
+                Users user = userRepository.findById(userId)
+                                .orElseThrow(() -> new ResourceNotFoundException("User doesn't exist."));
 
-                List<LabTestRequest> requests = new ArrayList<>();
+                List<HospitalUsersIdentity> identities = hospitalJoinRepository.findByUser(user);
 
-                for (UUID labId : labIds) {
-                        Laboratory lab = laboratoryRepository.findById(labId).orElse(null);
-                        if (lab == null) {
-                                throw new ResourceNotFoundException("Lab not found");
-                        }
-                        List<LabTestRequest> list = labTestRequestRepository.findByLab(lab);
-                        requests.addAll(list);
-                }
-
-                return requests.stream().map(request ->
-                        new LabTestRequestDetailsDto(
-                                request.getId(),
-                                request.getLabOrder().getId(),
-                                request.getLab().getId(),
-                                request.getTest().getId(),
-                                request.getTest().getName(),
-                                request.getTest().getDescription(),
-                                request.getTest().getPrice(),
-                                request.getConductedBy().getUser().getEmail(),
-                                request.getRequestedStaffEmail(),
-                                request.getResultReportUrl(),
-                                request.getCreatedAt(),
-                                request.getUpdatedAt()
-                        )
-                ).toList();
-
+                return identities.stream()
+                                .flatMap(identity -> identity.getLabs().stream())
+                                .map(lab -> {
+                                        Map<UUID, String> mp = new HashMap<>();
+                                        mp.put(lab.getId(), lab.getName());
+                                        return mp;
+                                })
+                                .toList();
         }
+
 }

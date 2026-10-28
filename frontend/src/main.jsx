@@ -27,6 +27,8 @@ import PatientAppointments from './components/appointment/PatientAppointments.js
 import MyAppointments from './components/appointment/MyAppointments.jsx'
 import Consultation from './components/appointment/Consultation.jsx'
 import HealthRecordView from './components/appointment/HealthRecordView.jsx'
+import ManagePharmacyOrders from './components/pharmacy/ManagePharmacyOrders.jsx'
+import ManageLabOrders from './components/laboratory/ManageLabOrders.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -53,8 +55,10 @@ const router = createBrowserRouter(
           <Route path='/manage-hospital' element={<ManageHospital />} />
           <Route path='/book-appointment' element={<BookAppointment />} />
           <Route path='/pharmacy-inventory/:pharmacyId' element={<PharmacyInventory />} />
+          <Route path='/pharmacy/orders/:pharmacyId' element={<ManagePharmacyOrders />} />
           <Route path='/manage-pharmacy' element={<ManagePharmacy />} />
           <Route path='/manage-medicine' element={<ManageMedicine />} />
+          <Route path='/manage-lab' element={<ManageLabOrders />} />
           <Route path='/patient-appointments' element={<PatientAppointments />} />
           <Route path='/my-appointments' element={<MyAppointments />} />
           <Route path='/consultation/:appointmentId' element={<Consultation />} />

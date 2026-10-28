@@ -9,15 +9,16 @@ export const pharmacyOrderApi = baseApi.injectEndpoints({
                 method: "POST",
                 body: data
             }),
-            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription"],
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
         }),
 
         placePharmacyOrder: builder.mutation({
-            query: (orderId) => ({
-                url: `/pharmacy-order/place?orderId=${orderId}`,
-                method: "PATCH"
+            query: (orderIds) => ({
+                url: `/pharmacy-order/place`,
+                method: "PATCH",
+                body: orderIds
             }),
-            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription"],
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
         }),
 
         viewDraftOrder: builder.query({
@@ -25,7 +26,7 @@ export const pharmacyOrderApi = baseApi.injectEndpoints({
                 url: `/pharmacy-order/get-draft?prescriptionId=${prescriptionId}`,
                 method: "GET"
             }),
-            providesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription"],
+            providesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
         }),
 
         editRequestedQuantity: builder.mutation({
@@ -34,7 +35,43 @@ export const pharmacyOrderApi = baseApi.injectEndpoints({
                 method: 'PATCH',
                 params: { orderItemId: orderItemId, quantity }
             }),
-        })
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
+        }),
+
+        removeOrderItem: builder.mutation({
+            query: ({ itemId }) => ({
+                url: '/pharmacy-order/remove-item',
+                method: 'DELETE',
+                params: { itemId: itemId }
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
+        }),
+
+        viewAllOrdersPharmacy: builder.query({
+            query: (pharmacyId) => ({
+                url: `/pharmacy-order/view-all?pharmacyId=${pharmacyId}`,
+                method: "GET"
+            }),
+            providesTags: ["Pharmacy", "PharmacyStaff", "Prescription", "PharmacyOrder"],
+        }),
+
+        saveOrderInProgress: builder.mutation({
+            query: (data) => ({
+                url: '/pharmacy-order/edit-order',
+                method: 'PATCH',
+                body: data
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
+        }),
+
+        completeOrder: builder.mutation({
+            query: (data) => ({
+                url: '/pharmacy-order/complete-order',
+                method: 'PATCH',
+                body: data
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
+        }),
 
     })
 })
@@ -43,5 +80,9 @@ export const {
     useCreatePrescriptionOrderMutation,
     usePlacePharmacyOrderMutation,
     useViewDraftOrderQuery,
-    useEditRequestedQuantityMutation
+    useEditRequestedQuantityMutation,
+    useRemoveOrderItemMutation,
+    useViewAllOrdersPharmacyQuery,
+    useCompleteOrderMutation,
+    useSaveOrderInProgressMutation
 } = pharmacyOrderApi;

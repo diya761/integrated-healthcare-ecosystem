@@ -478,7 +478,7 @@ public class AppointmentService {
                                 appointment.getId(),
                                 (ehr != null ? ehr.getId() : null),
                                 prescription.getId(),
-                                order.getId(),
+                                (order != null ? order.getId() :  null),
                                 appointment.getDoctor().getId(),
                                 fullNameDoctor,
                                 appointment.getDepartment().getName(),

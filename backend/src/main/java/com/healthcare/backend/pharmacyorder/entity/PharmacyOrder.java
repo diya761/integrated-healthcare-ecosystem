@@ -1,5 +1,6 @@
 package com.healthcare.backend.pharmacyorder.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,10 +70,15 @@ public class PharmacyOrder {
     @JoinColumn(name = "invoice_id", nullable = true)
     private Invoice invoice;
 
+    @JoinColumn(nullable = true)
+    private BigDecimal totalAmount;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id", nullable = false)
     private Users createdBy;
 
     @CreationTimestamp
     private LocalDateTime createdAt;
+
+    private LocalDateTime submittedAt;
 }

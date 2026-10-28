@@ -2,7 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     usePlacePharmacyOrderMutation,
     useEditRequestedQuantityMutation,
+    useRemoveOrderItemMutation,
 } from '../../services/pharmacyOrder';
+import { BsCapsulePill, BsCartPlusFill } from "react-icons/bs";
+import { RxCross2 } from "react-icons/rx";
+import { FaPlus, FaMinus } from "react-icons/fa6";
+import { MdDelete } from 'react-icons/md';
 
 const formatPrice = (amount) =>
     new Intl.NumberFormat('en-IN', {
@@ -20,20 +25,21 @@ const DraftPharmacyOrder = ({
         usePlacePharmacyOrderMutation();
 
     const [editQuantity] = useEditRequestedQuantityMutation();
+    const [removeOrderItem] = useRemoveOrderItemMutation();
+
 
     const [cartQuantities, setCartQuantities] = useState({});
     const [errorMessage, setErrorMessage] = useState('');
-    const [placedOrderIds, setPlacedOrderIds] = useState([]);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Remove invalid orders and flatten all pharmacy-specific items
-    // into one unified patient-facing cart.
+    // Remove invalid orders
     const validOrders = useMemo(
         () => orders.filter((order) => order?.orderId && order?.items?.length),
         [orders]
     );
 
+    // Flatten all pharmacy-specific items into one unified patient-facing cart.
     const allItems = useMemo(
         () =>
             validOrders.flatMap((order) =>
@@ -51,6 +57,7 @@ const DraftPharmacyOrder = ({
     useEffect(() => {
         setCartQuantities((previous) => {
             const next = {};
+            console.log(allItems);
 
             allItems.forEach((item) => {
                 next[item.orderItemId] =
@@ -81,47 +88,48 @@ const DraftPharmacyOrder = ({
         [allItems, cartQuantities]
     );
 
-    const isAlreadyPlaced = (orderId) =>
-        placedOrderIds.includes(orderId);
-
-    const handleQuantityChange = (item, value) => {
+    const handleQuantityChange = async (item, value) => {
         setErrorMessage('');
-
         if (value === '') {
-            setCartQuantities((previous) => ({
-                ...previous,
-                [item.orderItemId]: '',
-            }));
+            setCartQuantities((previous) => ({ ...previous, [item.orderItemId]: '' }));
             return;
         }
-
         const quantity = Number(value);
-
         if (!Number.isInteger(quantity) || quantity < 1) {
             return;
         }
 
-        setCartQuantities((previous) => ({
-            ...previous,
-            [item.orderItemId]: quantity,
-        }));
+        setCartQuantities((previous) => ({ ...previous, [item.orderItemId]: quantity }));
+
+        try {
+            await editQuantity({ orderItemId: item.orderItemId, quantity }).unwrap();
+        } catch (err) {
+            setErrorMessage('Failed to update quantity on server.');
+        }
     };
 
-    const changeQuantity = (item, amount) => {
-        const currentQuantity =
-            Number(cartQuantities[item.orderItemId]) ||
-            Number(item.requestedQuantity) ||
-            1;
-
+    const changeQuantity = async (item, amount) => {
+        const currentQuantity = Number(cartQuantities[item.orderItemId]) || Number(item.requestedQuantity) || 1;
         const nextQuantity = Math.max(1, currentQuantity + amount);
 
-        setCartQuantities((previous) => ({
-            ...previous,
-            [item.orderItemId]: nextQuantity,
-        }));
-
+        setCartQuantities((previous) => ({ ...previous, [item.orderItemId]: nextQuantity }));
         setErrorMessage('');
+
+        try {
+            await editQuantity({ orderItemId: item.orderItemId, quantity: nextQuantity }).unwrap();
+        } catch (err) {
+            setErrorMessage('Failed to update quantity on server.');
+        }
     };
+
+
+    const handleRemoveItem = async (item) => {
+        try {
+            await removeOrderItem({ itemId: item.orderItemId }).unwrap();
+        } catch (err) {
+            setErrorMessage('Failed to remove order item on server.');
+        }
+    }
 
     const handleSubmit = async (event) => {
         event.preventDefault();
@@ -133,17 +141,12 @@ const DraftPharmacyOrder = ({
         }
 
         const hasInvalidQuantity = allItems.some((item) => {
-            const quantity = Number(
-                cartQuantities[item.orderItemId]
-            );
-
+            const quantity = Number(cartQuantities[item.orderItemId]);
             return !Number.isInteger(quantity) || quantity < 1;
         });
 
         if (hasInvalidQuantity) {
-            setErrorMessage(
-                'Please enter a valid quantity for every medicine.'
-            );
+            setErrorMessage('Please enter a valid quantity for every medicine.');
             return;
         }
 
@@ -152,13 +155,8 @@ const DraftPharmacyOrder = ({
         try {
             // Persist changed quantities before placing orders.
             for (const item of allItems) {
-                const quantity = Number(
-                    cartQuantities[item.orderItemId]
-                );
-
-                const originalQuantity = Number(
-                    item.requestedQuantity ?? 1
-                );
+                const quantity = Number(cartQuantities[item.orderItemId]);
+                const originalQuantity = Number(item.requestedQuantity ?? 1);
 
                 if (quantity !== originalQuantity) {
                     await editQuantity({
@@ -168,51 +166,14 @@ const DraftPharmacyOrder = ({
                 }
             }
 
-            // The backend currently expects one request per
-            // pharmacy-specific order, so process them internally.
-            // The patient still sees only one Place Order button.
-            const ordersToPlace = validOrders.filter(
-                (order) => !isAlreadyPlaced(order.orderId)
-            );
-
-            const successfullyPlacedIds = [];
-
-            for (const order of ordersToPlace) {
-                const payload = {
-                    orderId: order.orderId,
-                    items: order.items.map((item) => ({
-                        orderItemId: item.orderItemId,
-                        dispensedQuantity: Number(
-                            cartQuantities[item.orderItemId]
-                        ),
-                    })),
-                };
-
-                await placeOrder(payload).unwrap();
-
-                successfullyPlacedIds.push(order.orderId);
-            }
-
-            const updatedPlacedIds = [
-                ...new Set([
-                    ...placedOrderIds,
-                    ...successfullyPlacedIds,
-                ]),
-            ];
-
-            setPlacedOrderIds(updatedPlacedIds);
-
-            // Notify the parent only after the entire checkout succeeds.
-            if (onOrderPlaced) {
-                onOrderPlaced(updatedPlacedIds);
-            }
+            // Prepare and send the array of order IDs
+            const ordersToPlace = validOrders.map((order) => order.orderId);
+            await placeOrder(ordersToPlace).unwrap();
 
             if (onClose) {
                 onClose();
             }
         } catch (error) {
-            setPlacedOrderIds((previous) => [...previous]);
-
             setErrorMessage(
                 'We couldn’t complete your order. Please try again. Any orders already processed will not be submitted again during this session.'
             );
@@ -220,6 +181,7 @@ const DraftPharmacyOrder = ({
             setIsSubmitting(false);
         }
     };
+
 
     const isBusy = isSubmitting || isPlacingOrder;
 
@@ -234,32 +196,26 @@ const DraftPharmacyOrder = ({
                 {/* Header */}
                 <header className="flex shrink-0 items-center justify-between border-b border-[#DCE9E6] px-4 py-4 sm:px-7">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF4F1] text-[#174D49]">
-                            <svg
-                                className="h-6 w-6"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    strokeWidth={1.8}
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M3 3h2l2.4 12.1a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 7H6M10 21h.01M18 21h.01"
-                                />
-                            </svg>
+                        {/* Icon Wrapper */}
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF4F1] text-[#174D49]">
+                            <BsCartPlusFill size={25} />
                         </div>
 
-                        <div>
-                            <h2 className="text-lg font-bold text-[#174D49] sm:text-xl">
-                                My Medicine Cart
-                            </h2>
-                            <p className="mt-0.5text-sm text-slate-500 sm:text-sm">
+                        {/* Text & Badge Info */}
+                        <div className="flex flex-col items-start gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="text-lg font-bold text-[#174D49] sm:text-xl">
+                                    My Medicine Cart
+                                </h2>
+                                <span className="inline-flex shrink-0 items-center rounded-full bg-[#EAF4F1] px-2.5 py-0.5 text-sm font-semibold text-[#174D49]">
+                                    {allItems.length} {allItems.length === 1 ? 'medicine' : 'medicines'}
+                                </span>
+                            </div>
+                            <p className="text-sm text-slate-500">
                                 Review your medicines before ordering
                             </p>
                         </div>
                     </div>
-
                     <button
                         type="button"
                         onClick={onClose}
@@ -267,19 +223,7 @@ const DraftPharmacyOrder = ({
                         aria-label="Close cart"
                         className="rounded-xl p-2 text-slate-500 transition hover:bg-[#EAF4F1] hover:text-[#174D49] disabled:opacity-50"
                     >
-                        <svg
-                            className="h-5 w-5"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                strokeWidth={2}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M6 18L18 6M6 6l12 12"
-                            />
-                        </svg>
+                        <RxCross2 size={20} />
                     </button>
                 </header>
 
@@ -289,25 +233,6 @@ const DraftPharmacyOrder = ({
                     className="flex min-h-0 flex-1 flex-col"
                 >
                     <div className="flex-1 overflow-y-auto bg-[#F7FAF9] p-4 sm:p-7">
-
-                        {/* Cart summary */}
-                        <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#DCE9E6] bg-white p-4">
-                            <div>
-                                <h3 className="font-bold text-[#174D49]">
-                                    Your medicines
-                                </h3>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Review quantities and estimated prices.
-                                </p>
-                            </div>
-
-                            <span className="shrink-0 rounded-full bg-[#EAF4F1] px-3 py-1.5text-sm font-semibold text-[#174D49]">
-                                {allItems.length}{' '}
-                                {allItems.length === 1
-                                    ? 'medicine'
-                                    : 'medicines'}
-                            </span>
-                        </div>
 
                         {/* Unified medicine list */}
                         {allItems.length === 0 ? (
@@ -343,9 +268,7 @@ const DraftPharmacyOrder = ({
                                                 <div className="flex min-w-0 flex-1 items-start gap-4">
                                                     {/* Visual Icon Anchor */}
                                                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EAF4F1] text-[#1A6A56] transition-colors group-hover:bg-[#D5EAE4]">
-                                                        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" d="M10.5 3.5a4.95 4.95 0 017 7l-7 7a4.95 4.95 0 01-7-7l7-7zM7 7l7 7" />
-                                                        </svg>
+                                                        <BsCapsulePill size={22} />
                                                     </div>
 
                                                     <div className="min-w-0 flex-1 space-y-1">
@@ -374,20 +297,20 @@ const DraftPharmacyOrder = ({
                                                 </div>
 
                                                 {/* Quantity and Pricing Area */}
-                                                <div className="flex items-center justify-between gap-6 border-t border-slate-100 pt-3 sm:border-t-0 sm:pt-0 sm:justify-end">
+                                                <div className={`flex items-center justify-between gap-4 border-t border-slate-100 pt-4 sm:border-t-0 sm:pt-0 sm:justify-end sm:items-end transition-opacity duration-200 ${isBusy ? 'opacity-60' : 'opacity-100'}`}>
+
                                                     {/* Selector Container */}
                                                     <div className="space-y-1.5">
-                                                        <p className="text-xs font-medium text-slate-400 sm:text-right">Quantity</p>
-                                                        <div className="flex items-center rounded-xl border border-[#DCE9E6] bg-white p-0.5 shadow-sm">
+                                                        <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase sm:text-right">Quantity</p>
+                                                        <div className="flex h-7 items-center rounded-xl border border-slate-200 bg-white shadow-sm transition-all focus-within:border-[#174D49] focus-within:ring-1 focus-within:ring-[#174D49]">
                                                             <button
                                                                 type="button"
                                                                 aria-label={`Decrease ${item.dispensedMedicineName} quantity`}
                                                                 disabled={quantity <= 1 || isBusy}
                                                                 onClick={() => changeQuantity(item, -1)}
-                                                                className="flex h-8 w-8 items-center justify-center rounded-lg text-base font-medium text-[#174D49] transition hover:bg-[#EAF4F1] disabled:cursor-not-allowed disabled:opacity-30"
+                                                                className="flex h-5 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-50 hover:text-[#174D49] active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:scale-100"
                                                             >
-                                                                &minus;
-                                                            </button>
+                                                                <FaMinus size={12} />                                                            </button>
 
                                                             <input
                                                                 type="number"
@@ -398,7 +321,7 @@ const DraftPharmacyOrder = ({
                                                                 value={cartQuantities[item.orderItemId] ?? ''}
                                                                 onChange={(event) => handleQuantityChange(item, event.target.value)}
                                                                 disabled={isBusy}
-                                                                className="h-8 w-10 text-center text-sm font-semibold text-[#174D49] outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus:bg-[#F7FAF9]"
+                                                                className="h-5 w-10 bg-transparent text-center text-sm font-semibold text-slate-800 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                             />
 
                                                             <button
@@ -406,21 +329,29 @@ const DraftPharmacyOrder = ({
                                                                 aria-label={`Increase ${item.dispensedMedicineName} quantity`}
                                                                 disabled={isBusy}
                                                                 onClick={() => changeQuantity(item, 1)}
-                                                                className="flex h-8 w-8 items-center justify-center rounded-lg text-base font-medium text-[#174D49] transition hover:bg-[#EAF4F1] disabled:cursor-not-allowed disabled:opacity-30"
+                                                                className="flex h-5 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-50 hover:text-[#174D49] active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:scale-100"
                                                             >
-                                                                +
-                                                            </button>
+                                                                <FaPlus size={12} />                                                            </button>
                                                         </div>
                                                     </div>
 
                                                     {/* Subtotal Panel */}
-                                                    <div className="min-w-[100px] text-right space-y-1">
-                                                        <p className="text-xs font-medium text-slate-400">Subtotal</p>
-                                                        <p className="text-lg font-bold text-[#174D49]">
+                                                    <div className="min-w-[100px] text-right space-y-0.5 sm:space-y-1">
+                                                        <p className="text-xs pb-0.5 font-semibold tracking-wide text-slate-400 uppercase">Subtotal</p>
+                                                        <p className="text-xl font-bold tracking-tight text-[#174D49]">
                                                             {formatPrice(lineTotal)}
                                                         </p>
                                                     </div>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRemoveItem(item)}
+                                                        className="ml-3 rounded-lg border border-slate-200 p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                                                    >
+                                                        <MdDelete size={18} />
+                                                    </button>
                                                 </div>
+
                                             </div>
                                         </article>
 
@@ -444,15 +375,15 @@ const DraftPharmacyOrder = ({
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
                             <div>
-                                <p className="text-sm text-slate-500">
+                                <p className="text-[16px] text-slate-600">
                                     {totalUnits}{' '}
                                     {totalUnits === 1 ? 'unit' : 'units'} in
-                                    your cart
+                                    your cart.
                                 </p>
 
                                 <div className="mt-1 flex flex-wrap items-baseline gap-2">
-                                    <span className="text-sm font-medium text-slate-600">
-                                        Estimated total
+                                    <span className="text-md font-medium text-slate-700">
+                                        Estimated total:
                                     </span>
 
                                     <span className="text-2xl font-extrabold tracking-tight text-[#174D49]">
@@ -460,7 +391,7 @@ const DraftPharmacyOrder = ({
                                     </span>
                                 </div>
 
-                                <p className="mt-1text-sm text-slate-400">
+                                <p className="mt-1 text-sm text-slate-500">
                                     Final prices and availability are subject
                                     to pharmacy confirmation.
                                 </p>
@@ -471,7 +402,7 @@ const DraftPharmacyOrder = ({
                                     type="button"
                                     onClick={onClose}
                                     disabled={isBusy}
-                                    className="rounded-xl border border-[#DCE9E6] bg-white px-5 py-3 text-sm font-semibold text-[#174D49] transition hover:bg-[#F7FAF9] disabled:opacity-50"
+                                    className="rounded-xl border border-[#DCE9E6] bg-white px-5 py-2 text-md font-semibold text-[#174D49] transition hover:bg-[#F7FAF9] disabled:opacity-50"
                                 >
                                     Continue browsing
                                 </button>
@@ -483,7 +414,7 @@ const DraftPharmacyOrder = ({
                                         allItems.length === 0 ||
                                         totalUnits === 0
                                     }
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174D49] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1A6A56] focus:outline-none focus:ring-4 focus:ring-[#DCE9E6] disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174D49] px-5 py-2 text-md font-semibold text-white shadow-sm transition hover:bg-[#1A6A56] focus:outline-none focus:ring-4 focus:ring-[#DCE9E6] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {isBusy ? (
                                         <>

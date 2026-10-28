@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderDto;
 import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderItemDto;
 import com.healthcare.backend.pharmacyorder.dto.CreatePrescriptionOrderDto;
+import com.healthcare.backend.pharmacyorder.dto.EditPharmacyOrderDto;
 import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderItemResponseDto;
 import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderResponseDto;
 import com.healthcare.backend.pharmacyorder.service.PharmacyOrderService;
@@ -58,7 +59,7 @@ public class PharmacyOrderController {
     @GetMapping("/view-all")
     // Pharmacy Manager and Pharmacy staff can view all pharmacy orders
     @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_ALL_PHARMACY_ORDER')")
-    public ResponseEntity<List<PharmacyOrderResponseDto>> viewAllOrders(@RequestBody UUID pharmacyId) {
+    public ResponseEntity<List<PharmacyOrderResponseDto>> viewAllOrders(@RequestParam  UUID pharmacyId) {
 
         List<PharmacyOrderResponseDto> response = pharmacyOrderService.viewAllOrders(pharmacyId);
 
@@ -92,9 +93,8 @@ public class PharmacyOrderController {
     }
 
     @DeleteMapping("/remove-item")
-    // Pharmacy Manager and Pharmacy staff can remove a pharmacy order item for
-    // their pharmacy orders
-    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#itemId, 'REMOVE_PHARMACY_ORDER_ITEM')")
+    // user can remove item from their created pharmacy order
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#itemId, 'REMOVE_PHARMACY_ORDER_ITEM')")
     public ResponseEntity<Map<String, String>> removeOrderItem(
             @RequestParam UUID itemId) {
 
@@ -119,14 +119,24 @@ public class PharmacyOrderController {
 
         return ResponseEntity.ok(result);
     }
+    @PatchMapping("/edit-order")
+    // Pharmacy Manager and Pharmacy staff can edit a pharmacy order
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#request.orderId, 'COMPLETE_PHARMACY_ORDER')")
+    public ResponseEntity<Map<String, String>> editOrder(
+            @RequestBody EditPharmacyOrderDto request) {
+
+        pharmacyOrderService.editOrder(request);
+
+        return ResponseEntity.ok().build();
+    }
 
     @PatchMapping("/complete-order")
-    // Pharmacy Manager and Pharmacy staff can complete a pharmacy order item
-    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'COMPLETE_PHARMACY_ORDER')")
+    // Pharmacy Manager and Pharmacy staff can complete a pharmacy order
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#request.orderId, 'COMPLETE_PHARMACY_ORDER')")
     public ResponseEntity<Map<String, String>> completeOrder(
-            @RequestParam UUID orderId) {
+            @RequestBody EditPharmacyOrderDto request) {
 
-        String response = pharmacyOrderService.completeOrder(orderId);
+        String response = pharmacyOrderService.completeOrder(request);
 
         Map<String, String> result = new HashMap<>();
         result.put("message", response);
@@ -161,10 +171,10 @@ public class PharmacyOrderController {
 
     @PatchMapping("/place")
     // user can place their created pharmacy order
-    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#orderId, 'PLACE_ORDER')")
-    public ResponseEntity<String> placeOrder(@RequestParam UUID orderId) {
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrders(#orderIds, 'PLACE_ORDER')")
+    public ResponseEntity<String> placeAllOrders(@RequestBody List<UUID> orderIds) {
 
-        pharmacyOrderService.placeOrder(orderId);
+        pharmacyOrderService.placeAllOrders(orderIds);
 
         return ResponseEntity.ok().build();
     }
@@ -181,7 +191,7 @@ public class PharmacyOrderController {
 
     @PatchMapping("/patient/edit-quantity")
     // user can edit item of their created pharmacy order
-    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#itemId, 'EDIT_PHARMACY_ORDER_QUANTITY_ITEM')")
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#orderItemId, 'EDIT_PHARMACY_ORDER_QUANTITY_ITEM')")
     public ResponseEntity<String> editRequestedQuantity(@RequestParam UUID orderItemId, @RequestParam Long quantity) {
 
         pharmacyOrderService.editRequestedQuantity(orderItemId, quantity);

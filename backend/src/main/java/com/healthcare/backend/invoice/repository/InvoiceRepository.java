@@ -19,4 +19,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     List<Invoice> findByHospital(Hospital hospital);
 
     Optional<Invoice> findByAppointment(Appointment appointment);
+
+    Optional<Invoice> findByAppointmentAndPatient(Appointment appointment, HospitalUsersIdentity patient);
 }

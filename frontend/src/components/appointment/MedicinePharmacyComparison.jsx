@@ -1,8 +1,8 @@
 import React from 'react';
 import { AiFillMedicineBox } from "react-icons/ai";
+import { FiCheckCircle, FiX } from 'react-icons/fi';
 
-const MedicinePharmacyComparison = ({ onClose, optionData = [], onSelectPharmacy }) => {
-    // Initialize state to track quantities for each pharmacy uniquely
+const MedicinePharmacyComparison = ({ onClose, optionData = [], onSelectPharmacy, message = "", setMessage }) => {
     const [quantities, setQuantities] = React.useState({});
 
     const handleQuantityChange = (pharmacyId, value) => {
@@ -430,18 +430,32 @@ const MedicinePharmacyComparison = ({ onClose, optionData = [], onSelectPharmacy
                 </div>
 
                 {/* Footer */}
-                <div className="flex flex-col-reverse gap-3 border-t border-[#DCE9E6] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-                    <p className="text-sm leading-5 text-slate-500">
-                        Verify availability and final pricing before requesting medicine.
-                    </p>
+                <div className="flex flex-col-reverse justify-between gap-3 border-t border-[#DCE9E6] bg-white px-5 py-4 sm:flex-row sm:items-center sm:px-7">
+                    {message ? (
+                        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 sm:max-w-md">
+                            <FiCheckCircle className="mt-0.5 shrink-0" size={17} />
+                            <span>{message}</span>
+                            <button
+                                type="button"
+                                onClick={() => setMessage("")}
+                                className="ml-auto pl-2"
+                            >
+                                <FiX size={16} />
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="hidden sm:block" />
+                    )}
+
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-xl border border-[#C9DDD6] bg-white px-5 py-2.5 text-sm font-semibold text-[#174D49] transition hover:bg-[#F1F7F5] focus:outline-none focus:ring-2 focus:ring-[#1A6A56]"
+                        className="ml-auto rounded-xl border border-[#C9DDD6] bg-white px-5 py-2.5 text-sm font-semibold text-[#174D49] transition hover:bg-[#F1F7F5] focus:outline-none focus:ring-2 focus:ring-[#1A6A56] sm:ml-0"
                     >
                         Close
                     </button>
                 </div>
+
             </div>
         </div>
 

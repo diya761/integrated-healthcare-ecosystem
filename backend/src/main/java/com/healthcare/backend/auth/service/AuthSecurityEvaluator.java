@@ -563,7 +563,7 @@ public class AuthSecurityEvaluator {
             if (item == null)
                 return false;
 
-            // return item.getPharmacyOrder().getCreatedBy().equals(currentUser);
+            return item.getPharmacyOrder().getCreatedBy().equals(currentUser);
         }
 
         if (targetPermission.equals("VIEW_DRAFT_ORDER")) {
@@ -577,7 +577,20 @@ public class AuthSecurityEvaluator {
         if (order == null)
             return false;
 
-        // return order.getCreatedBy().equals(currentUser);
+        return order.getCreatedBy().equals(currentUser);
+    }
+
+    public boolean viewMyPharmacyOrders(List<UUID> ids, String targetPermission) {
+        Users currentUser = userService.fetchCurrentUser();
+        for (UUID id : ids) {
+            PharmacyOrder order = pharmacyOrderRepository.findById(id).orElse(null);
+            if (order == null)
+                return false;
+
+            if(!order.getCreatedBy().equals(currentUser)){
+                return false;
+            }
+        }
         return true;
     }
 
@@ -819,7 +832,7 @@ public class AuthSecurityEvaluator {
 
     }
 
-   public boolean handleOwnPharmacyOrders(UUID id, String targetPermission) {
+    public boolean handleOwnPharmacyOrders(UUID id, String targetPermission) {
 
         Users currentUser = userService.fetchCurrentUser();
 

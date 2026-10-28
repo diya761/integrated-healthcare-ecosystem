@@ -52,6 +52,48 @@ const labOrderApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
         }),
+
+        getLabTestRequests: builder.query({
+            query: (labIds) => ({
+                url: `/lab-order/get-test-requests?labIds=${labIds}`,
+                method: "GET",
+            }),
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
+        }),
+
+        scheduleLabTest: builder.mutation({
+            query: (data) => ({
+                url: `/lab-order/schedule-test`,
+                method: "PUT",
+                body: data
+            }),
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
+        }),
+
+        markInProgressLabTest: builder.mutation({
+            query: (itemId) => ({
+                url: `/lab-order/item/mark-in-progress?itemId=${itemId}`,
+                method: "PATCH",
+            }),
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
+        }),
+
+        markNoShowLabTest: builder.mutation({
+            query: (itemId) => ({
+                url: `/lab-order/item/mark-no-show?itemId=${itemId}`,
+                method: "PATCH",
+            }),
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
+        }),
+
+        addResultReportLabTest: builder.mutation({
+            query: ({itemId, resultUrl}) => ({
+                url: `/lab-order/item/add-results?itemId=${itemId}`,
+                method: "PATCH",
+                body: resultUrl
+            }),
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
+        }),
     })
 })
 
@@ -61,5 +103,10 @@ export const {
     useCancelLabOrderItemMutation,
     useViewLabOrderQuery,
     useRemoveLabOrderItemMutation,
-    useConfirmLabOrderMutation
+    useConfirmLabOrderMutation,
+    useGetLabTestRequestsQuery,
+    useScheduleLabTestMutation,
+    useAddResultReportLabTestMutation,
+    useMarkInProgressLabTestMutation,
+    useMarkNoShowLabTestMutation
 } = labOrderApi;

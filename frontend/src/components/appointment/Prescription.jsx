@@ -58,6 +58,7 @@ function Prescription({
     const [selectedMedicine, setSelectedMedicine] = useState(null);
     const [showOrderModal, setShowOrderModal] = useState(false);
     const [viewDraftOrder, setViewDraftOrder] = useState(false);
+    const [message, setMessage] = useState("");
 
     const { user } = useSelector(state => state.auth);
     const {
@@ -73,7 +74,7 @@ function Prescription({
 
 
     const {
-        data: order,
+        data: orders,
         isLoading: orderLoading,
         isError: isOrderError,
         error: orderError,
@@ -254,6 +255,7 @@ function Prescription({
     const handleOrder = async (prescriptionItemId, medicineId) => {
         try {
             setShowOrderModal(true);
+            setViewDraftOrder(false);
             const result = await getOptions({ prescriptionItemId, medicineId }).unwrap();
         } catch (err) {
             console.error("Failed to fetch options:", err);
@@ -263,6 +265,7 @@ function Prescription({
     const onClose = () => {
         setShowOrderModal(false);
         setViewDraftOrder(false);
+        setMessage("");
     }
 
     const onSelectPharmacy = async (data) => {
@@ -284,6 +287,8 @@ function Prescription({
 
         try {
             await createPrescriptionOrder(payload).unwrap();
+
+            setMessage(`Medicine added to cart from ${data.pharmacyName}.`)
         } catch (error) {
             console.error(error?.data?.message);
 
@@ -318,13 +323,20 @@ function Prescription({
                             <h2 className="text-xl font-bold text-[#174D49] sm:text-2xl">
                                 {patientMode ? "Prescribed Medicines" : "Add Prescription Medicines"}
                             </h2>
-                            {(patientMode && order)&& (
+                            {(patientMode && orders) && (
                                 <button
                                     type="button"
                                     onClick={() => setViewDraftOrder(true)}
-                                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase shadow-md tracking-wider transition-all duration-200 cursor-pointer active:scale-95 transform bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-200 hover:shadow-lg"
+                                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold uppercase shadow-md tracking-wider transition-all duration-200 cursor-pointer active:scale-95 transform bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 hover:shadow-md"
                                 >
-                                    <PiNotePencilBold size={20} />Order Draft
+                                    <PiNotePencilBold size={20} className="text-green-900" />
+                                    <span>View Cart</span>
+
+                                    {orders?.length > 0 && (
+                                        <span className="ml-1 inline-flex items-center justify-center rounded-full bg-green-900 px-1.5 py-1 text-[12px] font-bold leading-none text-white">
+                                            {orders.reduce((total, order) => total + (order?.items?.length || 0), 0)}
+                                        </span>
+                                    )}
                                 </button>
                             )}
                         </div>
@@ -742,10 +754,12 @@ function Prescription({
                     onClose={onClose}
                     optionData={optionsData}
                     onSelectPharmacy={onSelectPharmacy}
+                    message={message}
+                    setMessage={setMessage}
                 />}
 
             {viewDraftOrder &&
-                <DraftPharmacyOrder orders={order} onClose={onClose}/>}
+                <DraftPharmacyOrder orders={orders} onClose={onClose} />}
 
         </section>
     );

@@ -70,7 +70,8 @@ public class InvoiceService {
                                 .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
 
                 Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
-                                .orElseThrow(() -> new ResourceNotFoundException("No such role exists in this hospital"));
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "No such role exists in this hospital"));
 
                 HospitalUsersIdentity patient = hospitalJoinRepository
                                 .findByUserAndHospitalAndRole(user, hospital, role)
@@ -116,11 +117,7 @@ public class InvoiceService {
                                 invoice.getStatus())).toList();
         }
 
-        @Auditable(
-                action = "INVOICE_GENERATED", 
-                entityType = "HOSPITAL",
-                entityId = "#request.hospitalId"
-        )
+        @Auditable(action = "INVOICE_GENERATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
         public InvoiceResponseDto createInvoice(CreateInvoiceDto request) {
 
                 Invoice invoice = new Invoice();
@@ -131,13 +128,15 @@ public class InvoiceService {
 
                 if (request.getPatientId() != null) {
                         HospitalUsersIdentity patient = hospitalJoinRepository.findById(request.getPatientId())
-                                        .orElseThrow(() -> new ResourceNotFoundException("No patient exists with this id"));
+                                        .orElseThrow(() -> new ResourceNotFoundException(
+                                                        "No patient exists with this id"));
                         invoice.setPatient(patient);
                 }
 
                 if (request.getAppointmentId() != null) {
                         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
-                                        .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
+                                        .orElseThrow(() -> new ResourceNotFoundException(
+                                                        "No such appointment exists."));
                         invoice.setAppointment(appointment);
                 }
 
@@ -165,12 +164,12 @@ public class InvoiceService {
 
                 Invoice saved = invoiceRepository.save(invoice);
 
-                if(saved.getPatient() != null){
+                if (saved.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                saved.getPatient().getUser().getId(),
-                                "INVOICE_GENERATED",
-                                "Your latest hospital invoice is now ready. Please review and process your payment.");
-                notificationService.createNotification(notifcation);
+                                        saved.getPatient().getUser().getId(),
+                                        "INVOICE_GENERATED",
+                                        "Your latest hospital invoice is now ready. Please review and process your payment.");
+                        notificationService.createNotification(notifcation);
                 }
 
                 return new InvoiceResponseDto(
@@ -189,14 +188,9 @@ public class InvoiceService {
                                 saved.getStatus());
         }
 
-        @Auditable(
-                action = "INVOICE_ITEM_ADDED", 
-                entityType = "APPOINTMENT", 
-                entityId = "#appointmentId"
-        )
+        @Auditable(action = "INVOICE_ITEM_ADDED", entityType = "APPOINTMENT", entityId = "#appointmentId")
         // create invoice-item and add to an existing invoice for appointments
         public InvoiceResponseDto createInvoiceItem(UUID appointmentId, CreateInvoiceItemDto request) {
-
                 Appointment appointment = appointmentRepository.findById(appointmentId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
 
@@ -212,7 +206,9 @@ public class InvoiceService {
                         newInvoice.setAppointment(invoice.getAppointment());
                         newInvoice.setAdditionalWalkInDetails(invoice.getAdditionalWalkInDetails());
 
-                        invoiceRepository.save(newInvoice);
+                        newInvoice.setInvoiceTotal(BigDecimal.ZERO);
+
+                        newInvoice = invoiceRepository.save(newInvoice);
 
                         InvoiceItem item = new InvoiceItem();
                         item.setInvoice(newInvoice);
@@ -221,12 +217,10 @@ public class InvoiceService {
                         item.setItemTotal(request.getItemTotal());
                         item.setReferenceId(request.getReferenceId());
 
-                        newInvoice.getInvoiceTotal().add(request.getItemTotal());
-
+                        newInvoice.setInvoiceTotal(newInvoice.getInvoiceTotal().add(request.getItemTotal()));
                         newInvoice.getItems().add(invoiceItemRepository.save(item));
 
-                        saved = invoiceRepository.save(invoice);
-
+                        saved = invoiceRepository.save(newInvoice);
                 } else {
                         InvoiceItem item = new InvoiceItem();
                         item.setInvoice(invoice);
@@ -235,18 +229,17 @@ public class InvoiceService {
                         item.setItemTotal(request.getItemTotal());
                         item.setReferenceId(request.getReferenceId());
 
-                        invoice.getInvoiceTotal().add(request.getItemTotal());
-
+                        invoice.setInvoiceTotal(invoice.getInvoiceTotal().add(request.getItemTotal()));
                         invoice.getItems().add(invoiceItemRepository.save(item));
 
                         saved = invoiceRepository.save(invoice);
                 }
 
-                CreateNotificationDto notifcation = new CreateNotificationDto(
-                                invoice.getPatient().getId(),
+                CreateNotificationDto notification = new CreateNotificationDto(
+                                saved.getPatient().getUser().getId(),
                                 "NEW_INVOICE_ITEM_ADDED",
                                 "New invoice item is added to your latest hospital invoice. Please review and process your payment.");
-                notificationService.createNotification(notifcation);
+                notificationService.createNotification(notification);
 
                 return new InvoiceResponseDto(
                                 saved.getId(),
@@ -264,11 +257,7 @@ public class InvoiceService {
                                 saved.getStatus());
         }
 
-        @Auditable(
-                action = "INVOICE_PAYMENT_PAID", 
-                entityType = "INVOICE", 
-                entityId = "#invoiceId"
-        )
+        @Auditable(action = "INVOICE_PAYMENT_PAID", entityType = "INVOICE", entityId = "#invoiceId")
         // clear-invoice-payment
         public String clearInvoicePayment(UUID invoiceId) {
                 Invoice invoice = invoiceRepository.findById(invoiceId)

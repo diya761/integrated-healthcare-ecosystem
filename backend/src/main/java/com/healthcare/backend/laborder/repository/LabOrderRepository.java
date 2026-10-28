@@ -17,12 +17,12 @@ import com.healthcare.backend.appointment.entity.Appointment;
 public interface LabOrderRepository extends JpaRepository<LabOrder, UUID> {
 
     List<LabOrder> findByHospital(Hospital hospital);
-
+    
     Optional<LabOrder> findByAppointment(Appointment appointment);
 
     @Query("""
             SELECT o FROM LabOrder o
-            WHERE o.id = :itemId
+            WHERE o.id = :orderId
             AND o.status NOT IN ('CANCELLED', 'COMPLETED')
             """)
     Optional<LabOrder> findByIdAndNotCancelledOrCompleted(@Param("orderId") UUID orderId);

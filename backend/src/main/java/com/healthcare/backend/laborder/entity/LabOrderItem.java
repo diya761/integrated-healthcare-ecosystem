@@ -1,10 +1,14 @@
 package com.healthcare.backend.laborder.entity;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.laboratory.entity.LabTest;
-import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
+import com.healthcare.backend.laborder.enums.LabOrderItemStatusEnum;
+import com.healthcare.backend.user.entity.Users;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -24,14 +28,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@Entity 
-@Table( uniqueConstraints = {@UniqueConstraint(columnNames = { "lab_order_id", "test_id" })})
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(uniqueConstraints = { @UniqueConstraint(columnNames = { "lab_order_id", "test_id" }) })
 public class LabOrderItem {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
@@ -47,10 +51,25 @@ public class LabOrderItem {
     @JoinColumn(name = "lab_staff_id", nullable = true)
     private HospitalUsersIdentity labStaff;
 
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "conducted_by_id", nullable = true)
+    private Users conductedBy;
+
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "requested_by_id", nullable = true)
+    private Users requestedBy;
+
     @Enumerated(EnumType.STRING)
-    private LabOrderStatusEnum status = LabOrderStatusEnum.PENDING;
+    private LabOrderItemStatusEnum status = LabOrderItemStatusEnum.DRAFT;
 
     @Column(nullable = true)
     private String resultReportUrl;
 
+    private LocalDate scheduledDate;
+
+    private LocalTime scheduledTime;
+
+    private String labInstructions;
+
+    private LocalDateTime requestedAt;
 }
