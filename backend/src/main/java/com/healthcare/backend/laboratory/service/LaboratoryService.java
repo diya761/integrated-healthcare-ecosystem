@@ -12,8 +12,6 @@ import com.healthcare.backend.laboratory.entity.LabTest;
 import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
-import com.healthcare.backend.laborder.dto.LabTestRequestDetailsDto;
-import com.healthcare.backend.laborder.entity.LabOrderItem;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 
 import com.healthcare.backend.notification.service.NotificationService;

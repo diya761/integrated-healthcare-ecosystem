@@ -5,7 +5,6 @@ import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
 import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
 import com.healthcare.backend.invoice.enums.InvoiceType;
-import com.healthcare.backend.invoice.repository.InvoiceRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
 import com.healthcare.backend.notification.service.NotificationService;
@@ -61,7 +60,6 @@ import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderRepository;
 public class PharmacyOrderService {
 
         private final UserService userService;
-        private final InvoiceRepository invoiceRepository;
         private final NotificationService notificationService;
         private final InvoiceService invoiceService;
         private final PharmacyInventoryItemRepository pharmacyInventoryItemRepository;
@@ -85,7 +83,7 @@ public class PharmacyOrderService {
                         PrescriptionItemRepository prescriptionItemRepository,
                         PharmacyInventoryItemRepository pharmacyInventoryItemRepository,
                         InvoiceService invoiceService, NotificationService notificationService,
-                        InvoiceRepository invoiceRepository, UserService userService) {
+                        UserService userService) {
                 this.pharmacyOrderRepository = pharmacyOrderRepository;
                 this.pharmacyOrderItemRepository = pharmacyOrderItemRepository;
                 this.prescriptionRepository = prescriptionRepository;
@@ -98,7 +96,6 @@ public class PharmacyOrderService {
                 this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
                 this.invoiceService = invoiceService;
                 this.notificationService = notificationService;
-                this.invoiceRepository = invoiceRepository;
                 this.userService = userService;
         }
 

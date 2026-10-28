@@ -23,7 +23,6 @@ import com.healthcare.backend.laboratory.dto.LabStaffDto;
 import com.healthcare.backend.laboratory.dto.LabTestResponseDto;
 import com.healthcare.backend.laboratory.dto.UpdateLabDto;
 import com.healthcare.backend.laboratory.service.LaboratoryService;
-import com.healthcare.backend.laborder.dto.LabTestRequestDetailsDto;
 
 @RestController
 @RequestMapping("/laboratory")

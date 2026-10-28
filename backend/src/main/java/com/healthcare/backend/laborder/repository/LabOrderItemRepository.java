@@ -19,7 +19,7 @@ public interface LabOrderItemRepository extends JpaRepository<LabOrderItem, UUID
             """)
     Optional<LabOrderItem> findByIdAndNotCancelledOrCompleted(@Param("itemId") UUID itemId);
 
-    @Query("SELECT i FROM LabOrderItem i LEFT JOIN FETCH i.labTest t LEFT JOIN FETCH t.lab l WHERE l.id = :labId")
-    List<LabOrderItem> findByLab(@Param("labId") UUID labId);
+    @Query("SELECT i FROM LabOrderItem i LEFT JOIN FETCH i.labTest t LEFT JOIN FETCH t.lab l WHERE l.id = :labId AND i.status != 'CANCELLED'")
+    List<LabOrderItem> findByLabAndNotCancelled(@Param("labId") UUID labId);
 
 }

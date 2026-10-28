@@ -95,6 +95,7 @@ public class LabOrderService {
                 this.userService = userService;
         }
 
+        @Transactional
         @Auditable(action = "LAB_ORDER_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
         public LabOrderResponseDto createLabOrder(CreateLabOrderDto request) {
 
@@ -527,7 +528,7 @@ public class LabOrderService {
                 List<LabOrderItem> requests = new ArrayList<>();
 
                 for (UUID labId : labIds) {
-                        List<LabOrderItem> list = labOrderItemRepository.findByLab(labId);
+                        List<LabOrderItem> list = labOrderItemRepository.findByLabAndNotCancelled(labId);
                         requests.addAll(list);
                 }
 
@@ -537,11 +538,11 @@ public class LabOrderService {
 
         public LabTestRequestDetailsDto mapOrderItemToTestRequestDto(LabOrderItem item) {
 
-                var profile = userService.viewProfile(item.getRequestedBy().getId());
+                var profile = item.getRequestedBy() != null ? userService.viewProfile(item.getRequestedBy().getId()) : null;
 
-                Integer age = Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears();
+                Integer age = profile != null ? Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears() : null;
 
-                String fullname = profile.getFirstName() + " " + profile.getLastName();
+                String fullname = profile != null ? profile.getFirstName() + " " + profile.getLastName() : null;
 
                 return new LabTestRequestDetailsDto(
                                 item.getId(),
@@ -558,7 +559,7 @@ public class LabOrderService {
                                 item.getRequestedAt(),
                                 fullname,
                                 age,
-                                item.getRequestedBy().getEmail(),
+                                (item.getRequestedBy() != null ? item.getRequestedBy().getEmail() : null),
                                 item.getScheduledDate(),
                                 item.getScheduledTime(),
                                 item.getLabInstructions(),
