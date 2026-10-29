@@ -50,7 +50,7 @@ const labOrderApi = baseApi.injectEndpoints({
                 url: `/lab-order/confirm?labOrderId=${labOrderId}`,
                 method: "PUT",
             }),
-            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment", "Invoice"]
         }),
 
         getLabTestRequests: builder.query({

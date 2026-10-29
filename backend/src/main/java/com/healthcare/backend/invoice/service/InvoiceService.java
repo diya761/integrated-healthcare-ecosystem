@@ -95,6 +95,30 @@ public class InvoiceService {
                                 invoice.getStatus())).toList();
         }
 
+        public InvoiceResponseDto viewAppointmentInvoice(UUID appointmentId) {
+
+                Appointment appointment = appointmentRepository.findById(appointmentId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such active appointment found."));
+
+                Invoice invoice = invoiceRepository.findByAppointment(appointment).orElse(null);
+                if(invoice == null) return null;
+
+                return new InvoiceResponseDto(
+                                invoice.getId(),
+                                invoice.getHospital().getName(),
+                                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
+                                (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
+                                invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
+                                                item.getInvoice().getId(),
+                                                item.getInvoiceType(),
+                                                item.getInvoiceDetails(),
+                                                item.getItemTotal())).toList(),
+                                invoice.getGeneratedAt(),
+                                invoice.getAdditionalWalkInDetails(),
+                                invoice.getInvoiceTotal(),
+                                invoice.getStatus());
+        }
+
         public List<InvoiceResponseDto> viewAllHospitalInvoices(UUID hospitalId) {
                 Hospital hospital = hospitalRepository.findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));

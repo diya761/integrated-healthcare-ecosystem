@@ -1,11 +1,13 @@
 package com.healthcare.backend.laborder.entity;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -68,4 +70,9 @@ public class LabOrder {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", nullable = true)
     private Users createdBy;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+
+    private LocalDateTime submittedAt;
 }

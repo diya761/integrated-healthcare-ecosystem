@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useGetAppointmentDetailsQuery, useViewEhrQuery } from '../../services/appointmentApi';
 import { FiCalendar, FiFileText, FiHeart, FiUser } from 'react-icons/fi';
 import { FaBriefcaseMedical } from 'react-icons/fa';
@@ -96,6 +96,7 @@ function HealthRecordView() {
     const [actionError, setActionError] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
     const [cancellingItemId, setCancellingItemId] = useState(null);
+    const navigate = useNavigate();
 
     const {
         data: appointment,
@@ -231,7 +232,7 @@ function HealthRecordView() {
                                     Health Record View
                                 </h1>
                                 <button
-                                    onClick={() => { /* Handle click here */ }}
+                                    onClick={() => navigate(`/invoice/appointment/${appointment.id}`)}
                                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase shadow-md tracking-wider transition-all duration-200 cursor-pointer active:scale-95 transform 
                                         ${appointment?.status === 'COMPLETED'
                                             ? 'bg-white text-green-900 border border-green-700 hover:bg-green-50 hover:shadow-lg'

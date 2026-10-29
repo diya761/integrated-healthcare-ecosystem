@@ -52,6 +52,7 @@ import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderItemResponseDto;
 import com.healthcare.backend.pharmacyorder.dto.PharmacyOrderResponseDto;
 import com.healthcare.backend.pharmacyorder.entity.PharmacyOrder;
 import com.healthcare.backend.pharmacyorder.entity.PharmacyOrderItem;
+import com.healthcare.backend.pharmacyorder.enums.ItemStatusEnum;
 import com.healthcare.backend.pharmacyorder.enums.OrderStatusEnum;
 import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderItemRepository;
 import com.healthcare.backend.pharmacyorder.repository.PharmacyOrderRepository;
@@ -542,6 +543,7 @@ public class PharmacyOrderService {
                 pharmacyOrderRepository.save(order);
         }
 
+        @Transactional
         @Auditable(action = "PHARMACY_ORDER_COMPLETED", entityType = "PHARMACY_ORDER", entityId = "#request.orderId")
         public String completeOrder(EditPharmacyOrderDto request) {
 
@@ -550,20 +552,74 @@ public class PharmacyOrderService {
                 PharmacyOrder order = pharmacyOrderRepository.findById(request.getOrderId())
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
 
-                order.setOrderStatus(OrderStatusEnum.COMPLETED);
+                boolean allNotAvailable = true;
+                for (PharmacyOrderItem item : order.getItems()) {
+                        if (!item.getStatus().equals(ItemStatusEnum.NOT_AVAILABLE)) {
+                                allNotAvailable = false;
+                        }
+                }
+                if (allNotAvailable) {
+                        order.setOrderStatus(OrderStatusEnum.CANCELLED);
+                } else {
+                        order.setOrderStatus(OrderStatusEnum.COMPLETED);
+                }
 
                 if (order.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
                                         order.getPatient().getId(),
-                                        "PHARMACY_ORDER_COMPLETED",
-                                        "Your pharmacy order is completed.");
+                                        "PHARMACY_ORDER_" + order.getOrderStatus(),
+                                        "Your pharmacy order is processed.");
 
                         notificationService.createNotification(notifcation);
                 }
 
+                if (allNotAvailable) {
+                        return "Pharmacy Order was not completed due to unavailability of medicines.";
+
+                }
+
+                Map<String, String> items = new HashMap<>();
+
+                BigDecimal total = BigDecimal.valueOf(0);
+                for (PharmacyOrderItem item : order.getItems()) {
+                        if (!item.getStatus().equals(ItemStatusEnum.NOT_AVAILABLE)) {
+                                items.put(item.getDispensedMedicine().getMedicine()
+                                                .getGenericName() + " "
+                                                + item.getDispensedMedicine()
+                                                                .getMedicine()
+                                                                .getStrength()
+                                                + " "
+                                                + item.getDispensedMedicine()
+                                                                .getMedicine()
+                                                                .getDosageForm()
+                                                + " ("
+                                                + item.getDispensedMedicine()
+                                                                .getMedicine()
+                                                                .getBrandName()
+                                                + ")",
+                                                item.getDispensedQuantity() + "*"
+                                                                + item.getDispensedMedicine().getUnitPrice());
+                                total = total.add(item.getDispensedMedicine().getUnitPrice()
+                                                .multiply(BigDecimal.valueOf(item.getDispensedQuantity())));
+                        } else {
+                                continue;
+                        }
+                }
+
+                CreateInvoiceItemDto invoiceItem = new CreateInvoiceItemDto();
+                invoiceItem.setInvoiceType(InvoiceType.PHARMACY_ORDER_FEE);
+                invoiceItem.setItemTotal(total);
+                invoiceItem.setReferenceId(request.getOrderId());
+                invoiceItem.getInvoiceDetails().put("Pharmacy OrderId", request.getOrderId());
+                invoiceItem.getInvoiceDetails().put("Order Items", items);
+                invoiceItem.getInvoiceDetails().put("Order Date", order.getCreatedAt());
+
+                invoiceService.createInvoiceItem(order.getPrescription().getAppointment().getId(), invoiceItem);
+
                 return "Pharmacy Order completed successfully.";
         }
 
+        @Transactional
         @Auditable(action = "PHARMACY_ORDER_INVOICE_GENERATED", entityType = "PHARMACY_ORDER", entityId = "#orderId")
         public String generateInvoice(UUID orderId) {
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
@@ -573,11 +629,28 @@ public class PharmacyOrderService {
 
                 BigDecimal total = BigDecimal.valueOf(0);
                 for (PharmacyOrderItem item : order.getItems()) {
-
-                        items.put(item.getDispensedMedicine().getMedicine().getGenericName(),
-                                        item.getDispensedQuantity() + "*" + item.getDispensedMedicine().getUnitPrice());
-                        total = total.add(item.getDispensedMedicine().getUnitPrice()
-                                        .multiply(BigDecimal.valueOf(item.getDispensedQuantity())));
+                        if (!item.getStatus().equals(ItemStatusEnum.NOT_AVAILABLE)) {
+                                items.put(item.getDispensedMedicine().getMedicine()
+                                                .getGenericName() + " "
+                                                + item.getDispensedMedicine()
+                                                                .getMedicine()
+                                                                .getStrength()
+                                                + " "
+                                                + item.getDispensedMedicine()
+                                                                .getMedicine()
+                                                                .getDosageForm()
+                                                + " ("
+                                                + item.getDispensedMedicine()
+                                                                .getMedicine()
+                                                                .getBrandName()
+                                                + ")",
+                                                item.getDispensedQuantity() + "*"
+                                                                + item.getDispensedMedicine().getUnitPrice());
+                                total = total.add(item.getDispensedMedicine().getUnitPrice()
+                                                .multiply(BigDecimal.valueOf(item.getDispensedQuantity())));
+                        } else {
+                                continue;
+                        }
                 }
 
                 // generate Invoice Item
@@ -605,8 +678,8 @@ public class PharmacyOrderService {
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
                                 (order.getPatient() != null ? order.getPatient().getId() : null),
-                                "LAB_ORDER_INVOICE_GENERATED",
-                                "You latest lab order's invoice has been generated. Please review and clear payment.");
+                                "PHARMACY_ORDER_INVOICE_GENERATED",
+                                "You latest pharmacy order's invoice has been generated. Please review and clear payment.");
                 notificationService.createNotification(notifcation);
 
                 return "Order Invoice generated and send to patient successfully.";
@@ -659,7 +732,6 @@ public class PharmacyOrderService {
                         }
 
                         BigDecimal additionalTotal = BigDecimal.ZERO;
-                        System.out.println(order.getTotalAmount());
 
                         for (CreatePharmacyOrderItemDto itemDto : items) {
                                 PharmacyInventoryItem inventoryItem = pharmacyInventoryItemRepository
@@ -669,7 +741,18 @@ public class PharmacyOrderService {
 
                                 if (inventoryItem.getStockQuantity() < itemDto.getRequestedQuantity()) {
                                         throw new InsufficientStockException("Insufficient stock for medicine: "
-                                                        + inventoryItem.getMedicine().getGenericName());
+                                                        + inventoryItem.getMedicine()
+                                                                        .getGenericName()
+                                                        + " "
+                                                        + inventoryItem.getMedicine()
+                                                                        .getStrength()
+                                                        + " "
+                                                        + inventoryItem.getMedicine()
+                                                                        .getDosageForm()
+                                                        + " ("
+                                                        + inventoryItem.getMedicine()
+                                                                        .getBrandName()
+                                                        + ")");
                                 }
 
                                 PrescriptionItem prescriptionItem = prescriptionItemRepository
@@ -694,8 +777,7 @@ public class PharmacyOrderService {
                                 BigDecimal lineTotal = itemDto.getUnitPrice()
                                                 .multiply(BigDecimal.valueOf(itemDto.getRequestedQuantity()));
                                 additionalTotal = additionalTotal.add(lineTotal);
-                                System.out.println(lineTotal);
-                                System.out.println(additionalTotal);
+
                                 // Trigger low-stock notification if threshold is reached
                                 if (remainingStock <= inventoryItem.getRestockIndicatorLevel()) {
                                         notifyLowStock(pharmacy, inventoryItem);
@@ -703,7 +785,6 @@ public class PharmacyOrderService {
                         }
 
                         order.setTotalAmount(order.getTotalAmount().add(additionalTotal));
-                        System.out.println(order.getTotalAmount());
                         PharmacyOrder savedOrder = pharmacyOrderRepository.save(order);
 
                         // Notify patient once pharmacy order is created
@@ -727,7 +808,18 @@ public class PharmacyOrderService {
                                         manager.getUser().getId(),
                                         "INVENTORY_ITEM_NEEDS_TO_BE_RESTOCKED",
                                         "Pharmacy: " + pharmacy.getName() + " needs item: "
-                                                        + inventoryItem.getMedicine().getGenericName()
+                                                        + inventoryItem.getMedicine()
+                                                                        .getGenericName()
+                                                        + " "
+                                                        + inventoryItem.getMedicine()
+                                                                        .getStrength()
+                                                        + " "
+                                                        + inventoryItem.getMedicine()
+                                                                        .getDosageForm()
+                                                        + " ("
+                                                        + inventoryItem.getMedicine()
+                                                                        .getBrandName()
+                                                        + ")"
                                                         + " to be restocked.");
                         notificationService.createNotification(notification);
                 }
@@ -743,7 +835,7 @@ public class PharmacyOrderService {
                 }
         }
 
-        @Transactional 
+        @Transactional
         @Auditable(action = "PHARMACY_ORDER_PLACED", entityType = "PHARMACY_ORDER", entityId = "#orderId")
         public void placeOrder(UUID orderId) {
                 PharmacyOrder order = pharmacyOrderRepository.findById(orderId)
@@ -760,8 +852,6 @@ public class PharmacyOrderService {
 
                         notificationService.createNotification(notifcation);
                 }
-                // generateInvoice(orderId);
-
         }
 
         @Transactional
@@ -825,11 +915,24 @@ public class PharmacyOrderService {
                                                 order.getOrderStatus())).toList();
         }
 
+        @Transactional
         public void editRequestedQuantity(UUID itemId, Long quantity) {
                 PharmacyOrderItem item = pharmacyOrderItemRepository.findById(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order item exists"));
+
                 item.setRequestedQuantity(quantity);
 
-                pharmacyOrderItemRepository.save(item);
+                PharmacyOrder order = item.getPharmacyOrder();
+                if (order != null && order.getItems() != null) {
+                        BigDecimal additionalTotal = BigDecimal.ZERO;
+                        for (PharmacyOrderItem orderItem : order.getItems()) {
+                                BigDecimal lineTotal = orderItem.getUnitPrice()
+                                                .multiply(BigDecimal.valueOf(orderItem.getRequestedQuantity()));
+                                additionalTotal = additionalTotal.add(lineTotal);
+                        }
+                        order.setTotalAmount(additionalTotal);
+                }
+
         }
+
 }

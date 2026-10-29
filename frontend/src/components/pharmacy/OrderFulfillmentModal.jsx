@@ -35,7 +35,7 @@ function OrderFulfillmentModal({
                     ? Number(item.dispensedQuantity)
                     : Number(item.requestedQuantity) || 1,
             unitPrice: Number(item.unitPrice) || 0,
-            isCompleted: true, // Default to true (checked = COMPLETED, unchecked = CANCELLED)
+            isCompleted: true, // Default to true (checked = COMPLETED, unchecked = NOT_AVAILABLE)
         }));
     });
 
@@ -116,7 +116,7 @@ function OrderFulfillmentModal({
                 requestedQuantity: item.requestedQuantity,
                 dispensedQuantity: item.isCompleted ? Number(item.dispensedQuantity) : 0,
                 unitPrice: Number(item.unitPrice),
-                itemStatus: item.isCompleted ? "COMPLETED" : "CANCELLED",
+                itemStatus: item.isCompleted ? "COMPLETED" : "NOT_AVAILABLE",
                 lineTotal: item.isCompleted
                     ? Number(item.dispensedQuantity) * Number(item.unitPrice)
                     : 0,
@@ -124,6 +124,7 @@ function OrderFulfillmentModal({
             totalAmount,
             totalUnits,
         };
+console.log(payload.items);
 
         onSubmit(payload);
     };

@@ -70,7 +70,7 @@ export const pharmacyOrderApi = baseApi.injectEndpoints({
                 method: 'PATCH',
                 body: data
             }),
-            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder", "Invoice"],
         }),
 
     })

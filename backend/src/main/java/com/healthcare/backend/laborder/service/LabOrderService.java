@@ -6,7 +6,6 @@ import com.healthcare.backend.invoice.service.InvoiceService;
 import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 
 import com.healthcare.backend.notification.service.NotificationService;
-
 import com.healthcare.backend.user.service.UserService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -424,7 +423,9 @@ public class LabOrderService {
                 Map<String, BigDecimal> tests = new HashMap<>();
                 BigDecimal total = BigDecimal.valueOf(0);
                 for (LabOrderItem item : order.getOrderItems()) {
-
+                        if (item.getStatus().equals(LabOrderItemStatusEnum.CANCELLED)) {
+                                continue;
+                        }
                         tests.put(item.getLabTest().getName(), item.getLabTest().getPrice());
                         total = total.add(item.getLabTest().getPrice());
                 }
@@ -447,6 +448,8 @@ public class LabOrderService {
                 invoiceItem.setReferenceId(orderId);
                 invoiceItem.getInvoiceDetails().put("LabOrderId", orderId);
                 invoiceItem.getInvoiceDetails().put("Lab Tests", tests);
+                invoiceItem.getInvoiceDetails().put("Order Date", order.getSubmittedAt());
+
 
                 invoice.getItems().add(invoiceItem);
 
@@ -467,6 +470,7 @@ public class LabOrderService {
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order exists"));
 
                 order.setStatus(LabOrderStatusEnum.IN_PROGRESS);
+                order.setSubmittedAt(LocalDateTime.now());
                 labOrderRepository.save(order);
 
                 for (LabOrderItem item : order.getOrderItems()) {
@@ -483,7 +487,9 @@ public class LabOrderService {
                 Map<String, BigDecimal> tests = new HashMap<>();
                 BigDecimal total = BigDecimal.valueOf(0);
                 for (LabOrderItem item : order.getOrderItems()) {
-
+                        if (item.getStatus().equals(LabOrderItemStatusEnum.CANCELLED)) {
+                                continue;
+                        }
                         tests.put(item.getLabTest().getName(), item.getLabTest().getPrice());
                         total = total.add(item.getLabTest().getPrice());
                 }
@@ -496,6 +502,7 @@ public class LabOrderService {
                 invoiceItem.getInvoiceDetails().put("Lab Tests", tests);
 
                 invoiceService.createInvoiceItem(order.getAppointment().getId(), invoiceItem);
+
         }
 
         public void scheduleLabTest(ScheduleLabTestDto request) {

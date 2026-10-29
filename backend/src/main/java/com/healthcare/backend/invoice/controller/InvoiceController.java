@@ -36,6 +36,15 @@ public class InvoiceController {
 
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/appointment")
+    public ResponseEntity<InvoiceResponseDto> viewAppointmentInvoice(
+       @RequestParam UUID appointmentId
+    ) {
+        InvoiceResponseDto response = invoiceService.viewAppointmentInvoice(appointmentId);
+
+        return ResponseEntity.ok(response);
+    }
     
     @GetMapping("/hospital/view-all")
     // Only Hospital Admin can view all the invoices of a hospital

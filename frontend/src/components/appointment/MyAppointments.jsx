@@ -197,6 +197,8 @@ function AppointmentSkeleton() {
 function MyAppointments() {
     const { user } = useSelector((state) => state.auth);
     const { pathname } = useLocation();
+    const [selectedDate, setSelectedDate] = useState('');
+    const [selectedDepartment, setSelectedDepartment] = useState('ALL');
 
     const {
         data: appointments,
@@ -210,7 +212,6 @@ function MyAppointments() {
     const [search, setSearch] = useState("");
     const [activeFilter, setActiveFilter] = useState("ALL");
 
-    // Supports APIs returning either an array or an object containing data.
     const appointmentList = useMemo(() => {
         if (Array.isArray(appointments)) return appointments;
         if (Array.isArray(appointments?.data)) return appointments.data;
@@ -220,16 +221,21 @@ function MyAppointments() {
         return [];
     }, [appointments]);
 
+    const departments = useMemo(() => {
+        const deptSet = new Set(appointmentList.map((item) => item.departmentName).filter(Boolean));
+        return ['ALL', ...Array.from(deptSet)];
+    }, [appointmentList]);
+
+
     const filters = ["ALL", "SCHEDULED", "COMPLETED", "CANCELLED", "RESCHEDULED", "NO SHOW"];
 
     const filteredAppointments = useMemo(() => {
         const query = search.trim().toLowerCase();
-
         return appointmentList
             .filter((appointment) => {
-                const matchesStatus =
-                    activeFilter === "ALL" ||
-                    appointment.status?.toUpperCase() === activeFilter;
+                const matchesStatus = activeFilter === 'ALL' || appointment.status?.toUpperCase() === activeFilter;
+                const matchesDepartment = selectedDepartment === 'ALL' || appointment.departmentName === selectedDepartment;
+                const matchesDate = !selectedDate || appointment.appointmentDate === selectedDate;
 
                 const searchableText = [
                     appointment.hospitalName,
@@ -241,15 +247,13 @@ function MyAppointments() {
                     appointment.timeSlot,
                 ]
                     .filter(Boolean)
-                    .join(" ")
+                    .join(' ')
                     .toLowerCase();
 
-                return matchesStatus && searchableText.includes(query);
+                return matchesStatus && matchesDepartment && matchesDate && searchableText.includes(query);
             })
-            .sort((a, b) =>
-                (b.appointmentDate || "").localeCompare(a.appointmentDate || "")
-            );
-    }, [appointmentList, search, activeFilter]);
+            .sort((a, b) => (b.appointmentDate || '').localeCompare(a.appointmentDate || ''));
+    }, [appointmentList, search, activeFilter, selectedDepartment, selectedDate]);
 
     const scheduledCount = appointmentList.filter((item) =>
         ["SCHEDULED", "CONFIRMED"].includes(item.status?.toUpperCase())
@@ -263,27 +267,51 @@ function MyAppointments() {
         <main className="min-h-screen bg-[#ffffff] px-4 py-6 sm:px-6 md:px-8 m-4 rounded-2xl">
             <div className="mx-auto max-w-7xl">
                 {/* Header */}
-                <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div>
-
                         <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
                             My Appointments
                         </h1>
-
                         <p className="mt-2 text-md text-gray-500">
                             View and keep track of your hospital visits.
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 rounded-xl border border-[#DCE9E6] bg-white px-4 py-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF3F1] text-[#174D49]">
-                            <FaRegCalendarCheck size={20} />
+                    <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap">
+                        {/* Date and Department Filters */}
+                        <div className="flex w-full items-center gap-3 sm:w-auto">
+                            <input
+                                type="date"
+                                value={selectedDate}
+                                onChange={(e) => setSelectedDate(e.target.value)}
+                                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none transition focus:border-[#287D70] focus:bg-white sm:w-auto"
+                            />
+
+                            <select
+                                value={selectedDepartment}
+                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none transition focus:border-[#287D70] focus:bg-white sm:w-auto"
+                            >
+                                {departments.map((dept) => (
+                                    <option key={dept} value={dept}>
+                                        {dept === 'ALL' ? 'All Departments' : dept}
+                                    </option>
+                                ))}
+                            </select>
+
                         </div>
-                        <div>
-                            <p className="text-xl font-bold text-gray-900">
-                                {scheduledCount}
-                            </p>
-                            <p className="text-md text-gray-600">Scheduled visits</p>
+
+                        {/* Scheduled Visits Stat Card */}
+                        <div className="flex h-full min-w-[160px] shrink-0 items-center gap-3 rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF3F1] text-[#174D49]">
+                                <FaRegCalendarCheck size={20} />
+                            </div>
+                            <div>
+                                <p className="text-xl font-bold text-gray-900">
+                                    {scheduledCount}
+                                </p>
+                                <p className="text-sm text-gray-600">Scheduled visits</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -405,18 +433,33 @@ function MyAppointments() {
                     !appointmentError &&
                     filteredAppointments.length > 0 && (
                         <section className="space-y-5">
-                            <div className="flex items-center justify-start gap-x-4">
+                            <div className="flex items-center justify-start gap-x-4 w-full">
                                 <h2 className="text-xl font-semibold text-gray-800">
                                     Your Visits
                                 </h2>
+
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-2.5 py-1.5 text-sm font-semibold text-gray-800">
                                     {filteredAppointments.length}{" "}
-                                    {filteredAppointments.length === 1
-                                        ? "appointment"
-                                        : "appointments"}
+                                    {filteredAppointments.length === 1 ? "appointment" : "appointments"}
                                 </span>
 
+                                {/* Only show the button if any filter or search query is active */}
+                                {(search !== '' || activeFilter !== 'ALL' || selectedDate !== '' || selectedDepartment !== 'ALL') && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearch('');
+                                            setActiveFilter('ALL');
+                                            setSelectedDate('');
+                                            setSelectedDepartment('ALL');
+                                        }}
+                                        className="ml-auto text-sm font-semibold text-[#08493f] bg-[#f6fefd] px-2.5 py-1.5 rounded-full hover:underline cursor-pointer"
+                                    >
+                                        Clear filters
+                                    </button>
+                                )}
                             </div>
+
 
                             {filteredAppointments.map((appointment) => (
                                 <AppointmentCard
