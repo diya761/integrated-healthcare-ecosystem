@@ -13,6 +13,7 @@ import { GoAlertFill } from "react-icons/go";
 import OrderFulfillmentModal from "./OrderFulfillmentModal";
 import { useParams } from "react-router-dom";
 import { RiProgress5Line } from "react-icons/ri";
+import { FiArrowLeft } from "react-icons/fi";
 
 function ManagePharmacyOrders() {
     const { pharmacyId } = useParams();
@@ -97,6 +98,10 @@ function ManagePharmacyOrders() {
         }
     };
 
+    const handleBack = () => {
+        window.history.back();
+    };
+
     const getStatusBadge = (status) => {
         switch (status?.toUpperCase()) {
             case "COMPLETED":
@@ -166,9 +171,20 @@ function ManagePharmacyOrders() {
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="flex flex-col gap-4 p-5 sm:p-7 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                                Pharmacy Orders
-                            </h1>
+                            <div className="flex items-start gap-3">
+
+                                <button
+                                    type="button"
+                                    onClick={handleBack}
+                                    aria-label="Go back"
+                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#DCE9E6] bg-white text-[#174D49] transition hover:bg-[#E8F3EF]"
+                                >
+                                    <FiArrowLeft className="h-5 w-5" />
+                                </button>
+                                <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                                    Pharmacy Orders
+                                </h1>
+                            </div>
                             <p className="mt-2 text-md text-slate-500">
                                 Review incoming prescription orders, adjust quantities & prices, and dispense medicines.
                             </p>
@@ -318,8 +334,8 @@ function ManagePharmacyOrders() {
                                                     type="button"
                                                     onClick={() => handleOpenModal(order)}
                                                     className={`rounded-lg px-4 py-2 text-sm font-medium tracking-wide shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 active:scale-[0.98] ${order.status === 'PENDING'
-                                                            ? 'bg-[#174d49] hover:bg-[#0f3431] focus:ring-[#174d49] text-white'
-                                                            : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 hover:text-slate-900 focus:ring-slate-300'
+                                                        ? 'bg-[#174d49] hover:bg-[#0f3431] focus:ring-[#174d49] text-white'
+                                                        : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 hover:text-slate-900 focus:ring-slate-300'
                                                         }`}
                                                 >
                                                     {order.status === 'PENDING' ? "Manage Order" : "View Details"}

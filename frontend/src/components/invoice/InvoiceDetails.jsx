@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { useParams } from 'react-router-dom';
-import { useViewAppointmentInvoiceQuery } from '../../services/invoiceApi';
+import { useLocation, useParams } from 'react-router-dom';
+import { useViewAppointmentInvoiceQuery, useViewInvoiceQuery } from '../../services/invoiceApi';
 import {
     FiArrowLeft,
     FiDownload,
@@ -17,18 +17,37 @@ import {
     FiArrowUpRight
 } from 'react-icons/fi';
 
-function AppointmentInvoice() {
-    const { appointmentId } = useParams();
+function InvoiceDetails() {
+    const { appointmentId, invoiceId } = useParams();
+    const location = useLocation();
 
+    const isAppointmentPath = location.pathname.includes("appointment");
+
+    // 1. Fetching logic with exclusive skips
     const {
-        data: invoice,
-        isLoading: invoiceLoading,
-        isError: invoiceError
+        data: appointmentInvoice,
+        isLoading: appointmentLoading,
+        isError: appointmentError
     } = useViewAppointmentInvoiceQuery(appointmentId, {
-        skip: !appointmentId
+        skip: !appointmentId || !isAppointmentPath
     });
 
-    const items = invoice?.items || [];
+    const {
+        data: standardInvoice,
+        isLoading: standardLoading,
+        isError: standardError,
+        refetch
+    } = useViewInvoiceQuery(invoiceId, {
+        skip: !invoiceId || isAppointmentPath
+    });
+
+    // 2. Unify the payload reference so calculations work identically for both hooks
+    const invoiceData = isAppointmentPath ? appointmentInvoice : standardInvoice;
+    const items = invoiceData?.items || [];
+
+    // 3. Combined status indicators
+    const currentLoading = isAppointmentPath ? appointmentLoading : standardLoading;
+    const currentError = isAppointmentPath ? appointmentError : standardError;
 
     const formatCurrency = (amount) =>
         new Intl.NumberFormat('en-IN', {
@@ -53,6 +72,7 @@ function AppointmentInvoice() {
 
         return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
     };
+
 
     const formatDate = (date) => {
         const parsedDate = parseDate(date);
@@ -81,7 +101,7 @@ function AppointmentInvoice() {
     };
 
     const isItemPaid = (item) => {
-        if (invoice?.status === 'PAID') return true;
+        if (invoiceData?.status === 'PAID') return true;
 
         return (
             item.paymentStatus === 'PAID' ||
@@ -90,14 +110,15 @@ function AppointmentInvoice() {
         );
     };
 
+    // 4. Fixed dynamic dependency trackers targeting the unified source
     const paidItems = useMemo(
         () => items.filter(isItemPaid),
-        [items, invoice?.status]
+        [items, invoiceData?.status]
     );
 
     const unpaidItems = useMemo(
         () => items.filter((item) => !isItemPaid(item)),
-        [items, invoice?.status]
+        [items, invoiceData?.status]
     );
 
     const paidAmount = paidItems.reduce(
@@ -116,8 +137,8 @@ function AppointmentInvoice() {
     );
 
     const invoiceTotal =
-        invoice?.invoiceTotal != null
-            ? Number(invoice.invoiceTotal)
+        invoiceData?.invoiceTotal != null
+            ? Number(invoiceData.invoiceTotal)
             : calculatedTotal;
 
     const paymentProgress =
@@ -126,7 +147,7 @@ function AppointmentInvoice() {
             : 0;
 
     const isFullyPaid =
-        invoice?.status === 'PAID' ||
+        invoiceData?.status === 'PAID' ||
         (items.length > 0 && unpaidItems.length === 0);
 
     const getItemInfo = (item) => {
@@ -150,7 +171,6 @@ function AppointmentInvoice() {
                 const labTests = details['Lab Tests'] || {};
                 const testEntries = Object.entries(labTests);
 
-                // Return an array of strings
                 const description = testEntries.length > 0
                     ? testEntries.map(([testName, price]) => `${testName}: ${formatCurrency(price)}`)
                     : ['Laboratory services'];
@@ -167,9 +187,12 @@ function AppointmentInvoice() {
                 const orderItems = details['Order Items'] || {};
                 const medicineEntries = Object.entries(orderItems);
 
-                // Return an array of strings
                 const description = medicineEntries.length > 0
                     ? medicineEntries.map(([medicineName, medicineDetails]) => {
+                        console.log(medicineName);
+                        console.log(medicineDetails);
+
+
                         let quantity = 0;
                         let price = 0;
                         if (typeof medicineDetails === 'string') {
@@ -203,16 +226,14 @@ function AppointmentInvoice() {
     };
 
     const handlePayItem = (item) => {
-        // Connect your payment API here.
         console.log('Initiate payment for invoice item:', item);
     };
 
     const handlePayAllRemaining = () => {
         if (unpaidItems.length === 0) return;
 
-        // Connect your payment API here.
         console.log('Initiate payment for remaining invoice items:', {
-            invoiceId: invoice?.invoiceId,
+            invoiceId: invoiceData?.invoiceId,
             items: unpaidItems,
             amount: remainingAmount
         });
@@ -226,7 +247,8 @@ function AppointmentInvoice() {
         window.history.back();
     };
 
-    if (invoiceLoading) {
+    // 5. Fixed layout checks using merged states
+    if (currentLoading) {
         return (
             <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 bg-[#F5F8F7] px-4">
                 <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#DCE9E6] border-t-[#1A6A56]" />
@@ -237,32 +259,15 @@ function AppointmentInvoice() {
         );
     }
 
-    if (invoiceError || !invoice) {
+    if (currentError || !invoiceData) {
         return (
-            <div className="flex min-h-[60vh] items-center justify-center bg-[#F5F8F7] px-4 py-10">
-                <div className="w-full max-w-md rounded-2xl border border-[#DCE9E6] bg-white p-8 text-center shadow-sm">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F3EF] text-[#174D49]">
-                        <FiFileText className="h-7 w-7" />
-                    </div>
-
-                    <h2 className="mt-5 text-xl font-bold text-[#174D49]">
-                        Unable to load invoice
-                    </h2>
-
-                    <p className="mt-2 text-sm leading-6 text-gray-800">
-                        We couldn't retrieve your appointment invoice. Please
-                        try again.
-                    </p>
-
-                    <button
-                        type="button"
-                        onClick={handleBack}
-                        className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#174D49] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1A6A56]"
-                    >
-                        <FiArrowLeft />
-                        Go Back
-                    </button>
-                </div>
+            <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 bg-[#F5F8F7] px-4 py-12">
+                <p className="text-sm font-medium text-red-600">
+                    Failed to load invoice layout or file records.
+                </p>
+                <button onClick={handleBack} className="flex items-center gap-2 text-sm text-[#1A6A56] hover:underline">
+                    <FiArrowLeft /> Go Back
+                </button>
             </div>
         );
     }
@@ -397,7 +402,7 @@ function AppointmentInvoice() {
 
                                     {isFullyPaid
                                         ? 'Fully Paid'
-                                        : (invoice.status
+                                        : (invoiceData.status
                                             ?.replace(/_/g, ' ')
                                             .replace(/\b\w/g, (char) =>
                                                 char.toUpperCase()
@@ -413,7 +418,7 @@ function AppointmentInvoice() {
 
                                     <p className="mt-1 text-sm text-gray-900">
                                         Generated on{' '}
-                                        {formatDateTime(invoice.generatedAt)}
+                                        {formatDateTime(invoiceData.generatedAt)}
                                     </p>
                                 </div>
 
@@ -422,8 +427,8 @@ function AppointmentInvoice() {
                                         Invoice Number
                                     </span>
                                     <p className="mt-1 break-all text-sm font-bold text-[#174D49]">
-                                        {invoice.invoiceId
-                                            ? invoice.invoiceId
+                                        {invoiceData.invoiceId
+                                            ? invoiceData.invoiceId
                                                 .slice(0, 8)
                                                 .toUpperCase()
                                             : '—'}
@@ -435,23 +440,23 @@ function AppointmentInvoice() {
                                 {[
                                     {
                                         label: 'Healthcare Provider',
-                                        value: invoice.hospitalName || 'Hospital',
+                                        value: invoiceData.hospitalName || 'Hospital',
                                         icon: <FiMapPin />
                                     },
                                     {
                                         label: 'Patient',
-                                        value: invoice.patientEmail || '—',
+                                        value: invoiceData.patientEmail || '—',
                                         icon: <FiUser />
                                     },
                                     {
                                         label: 'Invoice Date',
-                                        value: formatDate(invoice.generatedAt),
+                                        value: formatDate(invoiceData.generatedAt),
                                         icon: <FiCalendar />
                                     },
                                     {
                                         label: 'Appointment Reference',
-                                        value: invoice.appointmentId
-                                            ? "#" + invoice.appointmentId
+                                        value: invoiceData.appointmentId
+                                            ? "#" + invoiceData.appointmentId
                                                 .slice(0, 8)
                                                 .toUpperCase()
                                             : '—',
@@ -555,13 +560,23 @@ function AppointmentInvoice() {
                                                                                 item.invoiceType === 'PHARMACY_ORDER_FEE';
 
                                                                             if (hasPriceDetails && isFeeType) {
-                                                                                const parts = descLine.split(/[:(]/);
-                                                                                const name = parts[0]?.trim();
+                                                                                let name = descLine;
+                                                                                let mathOrPrice = '';
 
-                                                                                const mathOrPrice = descLine
-                                                                                    .substring(descLine.indexOf(descLine.includes(':') ? ':' : '('))
-                                                                                    .replace(/^[:\s(]+|[\s)]+$/g, '')
-                                                                                    .trim();
+                                                                                if (descLine.includes('=')) {
+                                                                                    const parts = descLine.split(/\s*(?=\([^)]*×[^)]*\))/);
+
+                                                                                    if (parts.length > 1) {
+                                                                                        name = parts[0].trim();
+
+                                                                                        mathOrPrice = parts[1].replace(/^\(|\)$/g, '').trim();
+                                                                                    }
+                                                                                } else if (descLine.includes(':')) {
+                                                                                    const parts = descLine.split(/[:(]/);
+                                                                                    name = parts[0]?.trim();
+                                                                                    mathOrPrice = descLine.substring(descLine.indexOf(':') + 1).replace(/^[:\s(]+|[\s)]+$/g, '').trim();
+                                                                                }
+
 
                                                                                 return (
                                                                                     <tr key={i} className="transition-colors mr-5 hover:bg-[#F4F8F7]/80">
@@ -751,7 +766,7 @@ function AppointmentInvoice() {
                                 </h4>
 
                                 <p className="mt-2 text-sm leading-6 text-gray-800">
-                                    Contact {invoice.hospitalName || 'your hospital'}{' '}
+                                    Contact {invoiceData.hospitalName || 'your hospital'}{' '}
                                     if you have questions about these charges.
                                 </p>
                             </div>
@@ -772,4 +787,4 @@ function AppointmentInvoice() {
     );
 }
 
-export default AppointmentInvoice;
+export default InvoiceDetails;

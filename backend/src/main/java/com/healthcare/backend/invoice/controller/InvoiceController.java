@@ -28,11 +28,11 @@ public class InvoiceController {
 
     @GetMapping("/patient/view-all")
     // patient itself, hospital admin can view a particular patient's invoices
-    @PreAuthorize("@hospitalSecurity.canViewPatientInvoice(#patientEmail, #hospitalId, 'VIEW_PATIENT_INVOICES')")
+    // @PreAuthorize("@hospitalSecurity.canViewPatientInvoice(#patientEmail, 'VIEW_PATIENT_INVOICES')")
     public ResponseEntity<List<InvoiceResponseDto>> viewPatientInvoices(
-        @RequestParam String patientEmail, @RequestParam UUID hospitalId
+        @RequestParam UUID patientId
     ) {
-        List<InvoiceResponseDto> response = invoiceService.viewPatientInvoices(patientEmail, hospitalId);
+        List<InvoiceResponseDto> response = invoiceService.viewPatientInvoices(patientId);
 
         return ResponseEntity.ok(response);
     }
@@ -42,6 +42,15 @@ public class InvoiceController {
        @RequestParam UUID appointmentId
     ) {
         InvoiceResponseDto response = invoiceService.viewAppointmentInvoice(appointmentId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/view")
+    public ResponseEntity<InvoiceResponseDto> viewInvoice(
+       @RequestParam UUID invoiceId
+    ) {
+        InvoiceResponseDto response = invoiceService.viewInvoice(invoiceId);
 
         return ResponseEntity.ok(response);
     }

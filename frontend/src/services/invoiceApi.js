@@ -20,18 +20,26 @@ const invoiceApi = baseApi.injectEndpoints({
         }),
 
         viewPatientInvoice: builder.query({
-            query: ({ patientEmail, hospitalId }) => ({
-                url: `/invoice/hospital/view-all?patientEmail=${patientEmail}&hospitalId=${hospitalId}`,
+            query: (patientId) => ({
+                url: `/invoice/patient/view-all?patientId=${patientId}`,
                 method: "GET"
             }),
             providesTags: ["Appointment", "Patient", "Hospital", "Invoice"]
         }),
 
+        viewInvoice: builder.query({
+            query: (invoiceId) => ({
+                url: `/invoice/view?invoiceId=${invoiceId}`,
+                method: "GET"
+            }),
+            providesTags: ["Appointment", "Patient", "Hospital", "Invoice"]
+        }),
     })
 })
 
 export const {
     useViewAppointmentInvoiceQuery,
     useViewHospitalInvoiceQuery,
-    useViewPatientInvoiceQuery
+    useViewPatientInvoiceQuery,
+    useViewInvoiceQuery
 } = invoiceApi;

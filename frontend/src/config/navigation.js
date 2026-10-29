@@ -8,6 +8,7 @@ import { AiOutlineMedicineBox } from "react-icons/ai";
 import { AiFillMedicineBox } from "react-icons/ai";
 import { TbStethoscope } from "react-icons/tb";
 import { GrTest } from "react-icons/gr";
+import { FaFileInvoiceDollar } from "react-icons/fa6";
 
 export const SidebarItems = [
     {
@@ -103,6 +104,13 @@ export const SidebarItems = [
         icon: GrTest,
         iconActive: GrTest,
         path: "/manage-lab",
+        permission: null
+    },
+        {
+        label: "My Invoices",
+        icon: FaFileInvoiceDollar,
+        iconActive: FaFileInvoiceDollar,
+        path: "/invoice",
         permission: null
     },
 
