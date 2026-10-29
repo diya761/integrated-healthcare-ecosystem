@@ -19,13 +19,16 @@ public class CreatePrescriptionItemDto {
     private UUID medicineId;
     
     @NotNull 
-    private String consumptionDosage;
+    private Integer consumptionDosage;
     
     @NotNull 
-    private String frequency;
+    private Integer frequency;
     
     @NotNull 
-    private String consumptionDuration;
+    private Integer consumptionDuration;
+
+    @NotNull 
+    private String durationUnit;
     
     private String additionalDetails;
 }

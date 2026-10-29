@@ -59,6 +59,7 @@ function Prescription({
     const [showOrderModal, setShowOrderModal] = useState(false);
     const [viewDraftOrder, setViewDraftOrder] = useState(false);
     const [message, setMessage] = useState("");
+    const [selectedPrescriptionItem, setSelectedPrescriptionItem] = useState(null);
 
     const { user } = useSelector(state => state.auth);
     const {
@@ -114,9 +115,10 @@ function Prescription({
         resolver: zodResolver(createPrescriptionItemSchema),
         defaultValues: {
             medicineId: "",
-            consumptionDosage: "",
-            frequency: "",
-            consumptionDuration: "",
+            consumptionDosage: 1,
+            frequency: 0,
+            consumptionDuration: 0,
+            durationUnit: "days",
             additionalDetails: ""
         },
     });
@@ -166,9 +168,10 @@ function Prescription({
         if (!showAddForm) {
             reset({
                 medicineId: "",
-                consumptionDosage: "",
-                frequency: "",
-                consumptionDuration: "",
+                consumptionDosage: 1,
+                frequency: 0,
+                consumptionDuration: 0,
+                durationUnit: "days",
                 additionalDetails: ""
             });
         }
@@ -185,9 +188,10 @@ function Prescription({
         setActionError("");
         reset({
             medicineId: "",
-            consumptionDosage: "",
-            frequency: "",
-            consumptionDuration: "",
+            consumptionDosage: 1,
+            frequency: 0,
+            consumptionDuration: 0,
+            durationUnit: "days",
             additionalDetails: ""
         });
     };
@@ -204,7 +208,7 @@ function Prescription({
         try {
             const payload = {
                 ...formData,
-                consumptionDosage: formData.consumptionDosage + " " + selectedMedicine.dosageForm,
+                consumptionDosage: formData.consumptionDosage,
                 prescriptionId: prescriptionId,
             };
 
@@ -252,11 +256,12 @@ function Prescription({
         }
     };
 
-    const handleOrder = async (prescriptionItemId, medicineId) => {
+    const handleOrder = async (item, medicineId) => {
         try {
             setShowOrderModal(true);
             setViewDraftOrder(false);
-            const result = await getOptions({ prescriptionItemId, medicineId }).unwrap();
+            setSelectedPrescriptionItem(item);
+            const result = await getOptions({ prescriptionItemId: item.itemId, medicineId }).unwrap();
         } catch (err) {
             console.error("Failed to fetch options:", err);
         }
@@ -438,9 +443,11 @@ function Prescription({
 
                             <div className="min-w-0">
                                 <InputBox
-                                    label={selectedMedicine ? `Consumption Dosage (In ${selectedMedicine.dosageForm})` : "Consumption Dosage"}
+                                    label={selectedMedicine ? `Amount per Dose (${selectedMedicine.dosageForm}s)` : "Dosage Amount"}
+                                    type="number"
+                                    min={0}
                                     className={`w-full rounded-xl border
-                                    bg-white px-4 py-2
+                                    bg-white px-4 py-2.5
                                     text-md 
                                     outline-none
                                     transition-all duration-200
@@ -450,7 +457,7 @@ function Prescription({
                                             : "border-[#dce9e6] focus:border-[#1a6a56] focus:ring-4 focus:ring-[#e5f6f1]"
                                         }
                                     `}
-                                    placeholder="e.g. 1 tablet"
+                                    placeholder="e.g. 1"
                                     required={true}
                                     error={errors.consumptionDosage?.message}
                                     {...register('consumptionDosage')}
@@ -458,47 +465,69 @@ function Prescription({
                             </div>
                         </div>
                         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                            {/* Frequency Input Field */}
                             <div className="min-w-0">
                                 <InputBox
-                                    label="Frequency"
-                                    className={`w-full rounded-xl border
-                                    bg-white px-4 py-2
-                                    text-md 
-                                    outline-none
-                                    transition-all duration-200
-                                    placeholder:text-[#a2b7b5]
-                                    ${errors.frequency?.message
-                                            ? "border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-50"
-                                            : "border-[#dce9e6] focus:border-[#1a6a56] focus:ring-4 focus:ring-[#e5f6f1]"
-                                        }
-                                    `}
-                                    placeholder="e.g. 2 times a day"
+                                    label="Frequency (Per Day)"
+                                    type="number"
+                                    min={0}
+                                    className={`w-full rounded-xl border bg-white px-4 py-2.5 text-md outline-none transition-all duration-200 placeholder:text-[#a2b7b5] ${errors.frequency?.message
+                                        ? "border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                                        : "border-[#dce9e6] focus:border-[#1a6a56] focus:ring-4 focus:ring-[#e5f6f1]"
+                                        } `}
+                                    placeholder="e.g. 2"
                                     required={true}
                                     error={errors.frequency?.message}
                                     {...register('frequency')}
                                 />
                             </div>
 
-                            <div className="min-w-0">
-                                <InputBox
-                                    label="Consumption Duration"
-                                    className={`w-full rounded-xl border
-                                    bg-white px-4 py-2
+
+
+
+                            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+
+                                <div className="min-w-0">
+                                    <InputBox
+                                        label="Consumption Duration"
+                                        type="number"
+                                        min={0}
+                                        className={`w-full rounded-xl border
+                                    bg-white px-4 py-2.5
                                     text-md 
                                     outline-none
                                     transition-all duration-200
                                     placeholder:text-[#a2b7b5]
                                     ${errors.consumptionDuration?.message
-                                            ? "border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-50"
-                                            : "border-[#dce9e6] focus:border-[#1a6a56] focus:ring-4 focus:ring-[#e5f6f1]"
-                                        }
+                                                ? "border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                                                : "border-[#dce9e6] focus:border-[#1a6a56] focus:ring-4 focus:ring-[#e5f6f1]"
+                                            }
                                     `}
-                                    placeholder="e.g. 3 weeks"
-                                    required={true}
-                                    error={errors.consumptionDuration?.message}
-                                    {...register('consumptionDuration')}
-                                />
+                                        placeholder="e.g. 3"
+                                        required={true}
+                                        error={errors.consumptionDuration?.message}
+                                        {...register('consumptionDuration')}
+                                    />
+                                </div>
+
+
+                                <div className="min-w-0">
+                                    <Select
+                                        label="Duration Unit"
+                                        placeholder="Select duration"
+                                        options={[
+                                            { value: "days", label: "Days" },
+                                            { value: "weeks", label: "Weeks" },
+                                            { value: "months", label: "Months" },
+                                            { value: "years", label: "Years" }
+                                        ]}
+                                        error={errors.durationUnit?.message}
+                                        required={true}
+                                        {...register("durationUnit")}
+                                    />
+                                </div>
                             </div>
+
                         </div>
 
                         <div className="grid grid-cols-1 gap-5 md:grid-cols-1">
@@ -506,7 +535,7 @@ function Prescription({
                                 <InputBox
                                     label="Additional Details"
                                     className={`w-full rounded-xl border
-                                    bg-white px-4 py-2
+                                    bg-white px-4 py-2.5
                                     text-md 
                                     outline-none
                                     transition-all duration-200
@@ -703,7 +732,7 @@ function Prescription({
                                                             {patientMode ?
                                                                 <button
                                                                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-1.5 text-md font-semibold text-[#174D49] shadow-sm border border-neutral-100 transition-all duration-200 hover:bg-[#174D49] hover:text-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-                                                                    onClick={() => handleOrder(item.itemId, item.medicineId)}
+                                                                    onClick={() => handleOrder(item, item.medicineId)}
                                                                 >
                                                                     Order
                                                                 </button>
@@ -752,6 +781,7 @@ function Prescription({
             {((patientMode && optionsData) && showOrderModal) &&
                 <MedicinePharmacyComparison
                     onClose={onClose}
+                    recommendedQuantity={selectedPrescriptionItem.recommendedQuantity}
                     optionData={optionsData}
                     onSelectPharmacy={onSelectPharmacy}
                     message={message}

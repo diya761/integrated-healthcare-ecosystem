@@ -88,9 +88,11 @@ public class PrescriptionService {
                                                 item.getId(),
                                                 item.getMedicine().getId(),
                                                 item.getMedicine().getGenericName(),
-                                                item.getConsumptionDosage(),
-                                                item.getFrequency(),
-                                                item.getConsumptionDuration(),
+                                                item.getConsumptionDosage() + " " + item.getMedicine().getDosageForm(),
+                                                item.getFrequency() + " times per day",
+                                                item.getConsumptionDuration() + " " + item.getDurationUnit(),
+                                                item.getConsumptionDuration() * getDays(item.getDurationUnit())
+                                                                * item.getFrequency() * item.getConsumptionDosage(),
                                                 item.getAdditionalDetails())).toList());
         }
 
@@ -110,6 +112,7 @@ public class PrescriptionService {
                 item.setFrequency(request.getFrequency());
                 item.setConsumptionDuration(request.getConsumptionDuration());
                 item.setAdditionalDetails(request.getAdditionalDetails());
+                item.setDurationUnit(request.getDurationUnit());
 
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
 
@@ -125,9 +128,11 @@ public class PrescriptionService {
                                 saved.getId(),
                                 item.getMedicine().getId(),
                                 saved.getMedicine().getGenericName(),
-                                saved.getConsumptionDosage(),
-                                saved.getFrequency(),
-                                saved.getConsumptionDuration(),
+                                saved.getConsumptionDosage() + " " + medicine.getDosageForm(),
+                                saved.getFrequency() + " times per day",
+                                saved.getConsumptionDuration() + " " + saved.getDurationUnit(),
+                                saved.getConsumptionDuration() * getDays(saved.getDurationUnit()) * saved.getFrequency()
+                                                * saved.getConsumptionDosage(),
                                 saved.getAdditionalDetails());
 
         }
@@ -146,6 +151,7 @@ public class PrescriptionService {
                 item.setFrequency(request.getFrequency());
                 item.setConsumptionDuration(request.getConsumptionDuration());
                 item.setAdditionalDetails(request.getAdditionalDetails());
+                item.setDurationUnit(request.getDurationUnit());
 
                 PrescriptionItem saved = prescriptionItemRepository.save(item);
 
@@ -161,9 +167,11 @@ public class PrescriptionService {
                                 saved.getId(),
                                 item.getMedicine().getId(),
                                 saved.getMedicine().getGenericName(),
-                                saved.getConsumptionDosage(),
-                                saved.getFrequency(),
-                                saved.getConsumptionDuration(),
+                                saved.getConsumptionDosage() + " " + medicine.getDosageForm(),
+                                saved.getFrequency() + " times per day",
+                                saved.getConsumptionDuration() + " " + saved.getDurationUnit(),
+                                saved.getConsumptionDuration() * getDays(saved.getDurationUnit()) * saved.getFrequency()
+                                                * saved.getConsumptionDosage(),
                                 saved.getAdditionalDetails());
         }
 
@@ -209,9 +217,11 @@ public class PrescriptionService {
                                                 item.getId(),
                                                 item.getMedicine().getId(),
                                                 item.getMedicine().getGenericName(),
-                                                item.getConsumptionDosage(),
-                                                item.getFrequency(),
-                                                item.getConsumptionDuration(),
+                                                item.getConsumptionDosage() + " " + item.getMedicine().getDosageForm(),
+                                                item.getFrequency() + " times per day",
+                                                item.getConsumptionDuration() + " " + item.getDurationUnit(),
+                                                item.getConsumptionDuration() * getDays(item.getDurationUnit())
+                                                                * item.getFrequency() * item.getConsumptionDosage(),
                                                 item.getAdditionalDetails())).toList());
         }
 
@@ -225,9 +235,11 @@ public class PrescriptionService {
                                 item.getId(),
                                 item.getMedicine().getId(),
                                 item.getMedicine().getGenericName(),
-                                item.getConsumptionDosage(),
-                                item.getFrequency(),
-                                item.getConsumptionDuration(),
+                                item.getConsumptionDosage() + " " + item.getMedicine().getDosageForm(),
+                                item.getFrequency() + " times per day",
+                                item.getConsumptionDuration() + " " + item.getDurationUnit(),
+                                item.getConsumptionDuration() * getDays(item.getDurationUnit())
+                                                * item.getFrequency() * item.getConsumptionDosage(),
                                 item.getAdditionalDetails());
         }
 
@@ -238,12 +250,11 @@ public class PrescriptionService {
                 Medicine medicine = medicineRepository.findById(medicineId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such medicine exists."));
 
-
                 List<PharmacyMedicineDetails> list = new ArrayList<>();
 
                 for (Pharmacy pharmacy : pharmacies) {
                         MedicineOption details = medicineService.isMedicineInStock(medicineId, pharmacy.getId());
-                        if(details == null){
+                        if (details == null) {
                                 continue;
                         }
                         PharmacyMedicineDetails dto = new PharmacyMedicineDetails(
@@ -253,7 +264,9 @@ public class PrescriptionService {
                                         details.getUnitPrice(),
                                         pharmacy.getId(),
                                         pharmacy.getName(),
-                                        medicine.getGenericName() + " " + medicine.getStrength() + " " + medicine.getDosageForm() + " (" + medicine.getBrandName() + ")",
+                                        medicine.getGenericName() + " " + medicine.getStrength() + " "
+                                                        + medicine.getDosageForm() + " (" + medicine.getBrandName()
+                                                        + ")",
                                         pharmacy.getHospital().getId(),
                                         pharmacy.getHospital().getName(),
                                         pharmacy.getLicenceNumber(),
@@ -268,4 +281,20 @@ public class PrescriptionService {
                 return list;
 
         }
+
+        public Integer getDays(String duration) {
+                switch (duration) {
+                        case "days":
+                                return 1;
+                        case "weeks":
+                                return 7;
+                        case "months":
+                                return 30;
+                        case "years":
+                                return 365;
+                        default:
+                                return 1;
+                }
+        }
+
 }

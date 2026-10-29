@@ -116,9 +116,7 @@ function ManageLabOrders() {
             };
         }
 
-        if (
-            order.status == 'IN_PROGRESS'
-        ) {
+        if (order.status == 'IN_PROGRESS') {
             return {
                 key: 'inProgress',
                 label: 'In Progress',
@@ -127,9 +125,7 @@ function ManageLabOrders() {
             };
         }
 
-        if (
-            order.status == 'NO_SHOW'
-        ) {
+        if (order.status == 'NO_SHOW') {
             return {
                 key: 'no_show',
                 label: 'No Show',
@@ -138,14 +134,12 @@ function ManageLabOrders() {
             };
         }
 
-        if (
-            order.status == 'RESCHEDULED'
-        ) {
+        if (order.status == 'RESCHEDULED') {
             return {
                 key: 'rescheduled',
                 label: 'Rescheduled',
-                style: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-                dot: 'bg-yellow-500'
+                style: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                dot: 'bg-indigo-500'
             };
         }
 
@@ -165,6 +159,7 @@ function ManageLabOrders() {
             dot: 'bg-amber-500'
         };
     };
+
 
 
     const formatDate = date => {
@@ -500,7 +495,7 @@ function ManageLabOrders() {
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                     {/* Title & Info */}
                     <div className="shrink-0">
-                        <h1 className="text-xl font-bold tracking-tight text-[#174D49] sm:text-2xl">
+                        <h1 className="text-2xl font-bold tracking-tight text-[#174D49] md:text-[28px]">
                             Manage Lab Test Requests
                         </h1>
                         <p className="mt-1 text-md text-gray-500">
@@ -558,8 +553,8 @@ function ManageLabOrders() {
                                     type="button"
                                     onClick={() => setSelectedLabId('all')}
                                     className={`min-w-fit rounded-lg border px-4.5 py-2 text-left transition ${selectedLabId === 'all'
-                                            ? 'border-[#174D49] bg-[#174D49] text-white'
-                                            : 'border-[#DCE9E6] bg-white text-gray-900 hover:bg-[#F5FAF8]'
+                                        ? 'border-[#174D49] bg-[#174D49] text-white'
+                                        : 'border-[#DCE9E6] bg-white text-gray-900 hover:bg-[#F5FAF8]'
                                         }`}
                                 >
                                     <span className="block text-md font-semibold"> All Laboratories </span>
@@ -578,8 +573,8 @@ function ManageLabOrders() {
                                             type="button"
                                             onClick={() => setSelectedLabId(lab.id)}
                                             className={`min-w-fit rounded-lg border px-4.5 py-2 text-left transition ${isSelected
-                                                    ? 'border-[#174D49] bg-[#174D49] text-white'
-                                                    : 'border-[#DCE9E6] bg-white text-gray-900 hover:bg-[#F5FAF8]'
+                                                ? 'border-[#174D49] bg-[#174D49] text-white'
+                                                : 'border-[#DCE9E6] bg-white text-gray-900 hover:bg-[#F5FAF8]'
                                                 }`}
                                         >
                                             <span className="block max-w-48 truncate text-md font-semibold"> {lab.name} </span>
@@ -608,7 +603,7 @@ function ManageLabOrders() {
 
                 <section className="overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-3 sm:p-4 mb-2">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        {/* Left Side: Horizontal Status Filters */}
+                        {/* Horizontal Status Filters */}
                         <div className="flex flex-1 flex-col gap-5">
                             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
                                 {statusOptions.map(option => {
@@ -621,7 +616,7 @@ function ManageLabOrders() {
                                             key={option.key}
                                             type="button"
                                             onClick={() => setSelectedStatus(option.key)}
-                                            className={`inline-flex min-w-fit items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-all ${isSelected
+                                            className={`inline-flex min-w-fit items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all ${isSelected
                                                 ? 'border-[#174D49] bg-[#174D49] text-white shadow-sm shadow-[#174D49]/10'
                                                 : 'border-[#DCE9E6] bg-white text-gray-600 hover:border-[#B5D4CB] hover:bg-[#F5FAF8]'
                                                 }`}

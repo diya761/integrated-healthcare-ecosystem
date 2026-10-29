@@ -7,22 +7,25 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
+@Getter
+@Setter
+@NoArgsConstructor
 public class EditPrescriptionItemDto {
 
-    @NotNull 
+    @NotNull
     private UUID medicineId;
-    
-    @NotNull 
-    private String consumptionDosage;
-    
-    @NotNull 
-    private String frequency;
-    
-    @NotNull 
-    private String consumptionDuration;
-    
+
+    @NotNull
+    private Integer consumptionDosage;
+
+    @NotNull
+    private Integer frequency;
+
+    @NotNull
+    private Integer consumptionDuration;
+
+    @NotNull
+    private String durationUnit;
+
     private String additionalDetails;
 }

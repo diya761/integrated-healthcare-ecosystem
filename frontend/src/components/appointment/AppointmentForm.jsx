@@ -306,7 +306,7 @@ function AppointmentForm({ details, onClose }) {
             console.log(response)
             setTimeout(() => {
                 navigate("/my-appointments");
-            }, 1000)
+            }, 500)
 
         } catch (error) {
             console.log(error);

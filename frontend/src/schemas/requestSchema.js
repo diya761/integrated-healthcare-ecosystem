@@ -174,8 +174,9 @@ export const createEhrSchema = z.object({
 
 export const createPrescriptionItemSchema = z.object({
   medicineId: z.string().min(1, 'Medicine Name is required'),
-  consumptionDosage: z.string().min(1, 'Consumption Dosage is required'),
-  frequency: z.string().min(1, 'Frequency is required'),
-  consumptionDuration: z.string().min(1, 'Consumption Duration is required'),
+  consumptionDosage: z.coerce.number().min(1, 'Consumption Dosage is required'),
+  frequency: z.coerce.number().min(0, 'Frequency is required'),
+  consumptionDuration: z.coerce.number().min(0, 'Consumption Duration is required'),
+  durationUnit: z.string().min(1, 'Duration unit is required'),
   additionalDetails: z.string().optional(),
 })

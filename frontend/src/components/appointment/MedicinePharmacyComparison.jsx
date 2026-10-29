@@ -2,7 +2,7 @@ import React from 'react';
 import { AiFillMedicineBox } from "react-icons/ai";
 import { FiCheckCircle, FiX } from 'react-icons/fi';
 
-const MedicinePharmacyComparison = ({ onClose, optionData = [], onSelectPharmacy, message = "", setMessage }) => {
+const MedicinePharmacyComparison = ({ onClose, recommendedQuantity, optionData = [], onSelectPharmacy, message = "", setMessage }) => {
     const [quantities, setQuantities] = React.useState({});
 
     const handleQuantityChange = (pharmacyId, value) => {
@@ -300,7 +300,7 @@ const MedicinePharmacyComparison = ({ onClose, optionData = [], onSelectPharmacy
                                                     indicatorStyles = 'bg-orange-500';
                                                 }
 
-                                                const currentQuantity = quantities[item.pharmacyId] || 1;
+                                                const currentQuantity = quantities[item.pharmacyId] || recommendedQuantity;
 
                                                 return (
                                                     <>

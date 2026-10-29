@@ -40,13 +40,16 @@ public class PrescriptionItem {
     private Medicine medicine;
 
     @Column(nullable = false)
-    private String consumptionDosage;
+    private Integer consumptionDosage;
     
     @Column(nullable = false)
-    private String frequency;
+    private Integer frequency;
     
     @Column(nullable = false)
-    private String consumptionDuration;
+    private Integer consumptionDuration;
+
+    @Column(nullable = false)
+    private String durationUnit;
 
     private String additionalDetails;
 }

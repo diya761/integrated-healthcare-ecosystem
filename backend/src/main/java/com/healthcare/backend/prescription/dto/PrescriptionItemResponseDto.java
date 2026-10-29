@@ -23,11 +23,13 @@ public class PrescriptionItemResponseDto {
     private String frequency;
     
     private String consumptionDuration;
+
+    private Integer recommendedQuantity;
     
     private String additionalDetails;
 
     public PrescriptionItemResponseDto(UUID prescriptionId, UUID itemId, UUID medicineId, String medicineName, String consumptionDosage, 
-                                       String frequency, String consumptionDuration, String additionalDetails) {
+                                       String frequency, String consumptionDuration, Integer recommendedQuantity, String additionalDetails) {
         this.prescriptionId = prescriptionId;
         this.itemId = itemId;
         this.medicineId = medicineId;
@@ -35,6 +37,7 @@ public class PrescriptionItemResponseDto {
         this.consumptionDosage = consumptionDosage;
         this.frequency = frequency;
         this.consumptionDuration = consumptionDuration;
+        this.recommendedQuantity = recommendedQuantity;
         this.additionalDetails = additionalDetails;
     }
 }
