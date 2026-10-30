@@ -14,8 +14,8 @@ import org.hibernate.type.SqlTypes;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.hospital.entity.Hospital;
-import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.invoice.enums.InvoiceStatus;
+import com.healthcare.backend.user.entity.Users;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -45,12 +45,12 @@ public class Invoice {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "hospital_id", nullable = false)
+    @JoinColumn(name = "hospital_id", nullable = true)
     private Hospital hospital;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_id", nullable = true)
-    private HospitalUsersIdentity patient;
+    private Users patient;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "appointment_id", nullable = true)

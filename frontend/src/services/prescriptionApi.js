@@ -45,21 +45,32 @@ const prescriptionApi = baseApi.injectEndpoints({
             providesTags: ["Prescription", "Patient", "Doctor", "Appointment"]
         }),
 
+        getMedicineOptionsPrescription: builder.query({
+            query: ({ prescriptionItemId, medicineId }) => ({
+                url: `/prescription/get-medicine-options?prescriptionItemId=${prescriptionItemId}&medicineId=${medicineId}`,
+                method: "GET",
+            }),
+            providesTags: ["Prescription", "Patient", "Medicine", "Pharmacy", "PharmacyInventory"]
+        }),
+
+
         getMedicineOptions: builder.query({
-                query: ({ prescriptionItemId, medicineId }) => ({
-                    url: `/prescription/get-medicine-options?prescriptionItemId=${prescriptionItemId}&medicineId=${medicineId}`,
-                    method: "GET",
-                }),
-                providesTags: ["Prescription", "Patient", "Medicine", "Pharmacy", "PharmacyInventory"]
-            })
+            query: (medicineId) => ({
+                url: `/prescription/get-medicine-options?medicineId=${medicineId}`,
+                method: "GET",
+            }),
+            providesTags: ["Patient", "Medicine", "Pharmacy", "PharmacyInventory"]
         })
-    })
+    }),
+
+})
 
 export const {
-        useCreatePrescriptionMutation,
-        useAddPrescriptionItemMutation,
-        useEditPrescriptionItemMutation,
-        useRemovePrescriptionItemMutation,
-        useViewPrescriptionQuery,
-        useLazyGetMedicineOptionsQuery
-    } = prescriptionApi;
+    useCreatePrescriptionMutation,
+    useAddPrescriptionItemMutation,
+    useEditPrescriptionItemMutation,
+    useRemovePrescriptionItemMutation,
+    useViewPrescriptionQuery,
+    useLazyGetMedicineOptionsQuery,
+    useLazyGetMedicineOptionsPrescriptionQuery
+} = prescriptionApi;

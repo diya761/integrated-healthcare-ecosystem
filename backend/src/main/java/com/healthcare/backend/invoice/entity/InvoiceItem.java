@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import com.healthcare.backend.invoice.enums.InvoiceItemStatus;
 import com.healthcare.backend.invoice.enums.InvoiceType;
 
 import jakarta.persistence.CascadeType;
@@ -25,13 +26,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter 
-@Setter 
-@NoArgsConstructor 
-@Entity 
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
 public class InvoiceItem {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
@@ -50,4 +51,7 @@ public class InvoiceItem {
     private Map<String, Object> invoiceDetails = new HashMap<>();
 
     private BigDecimal itemTotal;
+
+    @Enumerated(EnumType.STRING)
+    private InvoiceItemStatus status = InvoiceItemStatus.PAYMENT_PENDING;
 }

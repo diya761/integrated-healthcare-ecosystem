@@ -1,5 +1,6 @@
 package com.healthcare.backend.laborder.dto;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +24,8 @@ public class LabOrderResponseDto {
 
     private UUID appointmentId;
 
+    private BigDecimal totalAmount;
+
     private String patientEmail;
 
     private Map<String, Object> additionalDetails = new HashMap<>();
@@ -31,12 +34,13 @@ public class LabOrderResponseDto {
 
     private LabOrderStatusEnum status;
 
-    public LabOrderResponseDto(UUID labOrderId, String hospitalName, UUID appointmentId, String patientEmail,
+    public LabOrderResponseDto(UUID labOrderId, String hospitalName, UUID appointmentId, BigDecimal totalAmount, String patientEmail,
             Map<String, Object> additionalDetails, List<LabOrderItemResponseDto> orderItems,
             LabOrderStatusEnum status) {
         this.labOrderId = labOrderId;
         this.hospitalName = hospitalName;
         this.appointmentId = appointmentId;
+        this.totalAmount = totalAmount;
         this.patientEmail = patientEmail;
         this.additionalDetails = additionalDetails;
         this.orderItems = orderItems;

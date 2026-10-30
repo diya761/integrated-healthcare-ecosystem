@@ -91,7 +91,7 @@ function BookAppointment() {
 
     return (
         <div className="min-h-screen bg-white rounded-lg m-2 py-7 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
+            <div className="max-w-full mx-auto">
                 {/* Header */}
                 <div className="mb-4 border-b border-slate-200 pb-3">
                     <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Book an Appointment</h1>
@@ -264,7 +264,7 @@ function BookAppointment() {
                                                             type="button"
                                                             onClick={() => handleDeptChange(doctor.detailId, dept)}
                                                             className={`px-2.5 py-1 rounded-lg text-[12px] font-semibold border transition-all ${activeDept === dept
-                                                                ? 'bg-green-900 border-green-900 text-white shadow-sm'
+                                                                ? 'bg-[#1d4c4a] border-[#1b4e4b] text-white shadow-sm'
                                                                 : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
                                                                 }`}
                                                         >
@@ -292,7 +292,7 @@ function BookAppointment() {
                                                         departmentId: activeDept?.deptId,
                                                         patientEmail: user.userEmail
                                                     })}
-                                                    className="cursor-pointer bg-green-900 hover:bg-green-800 text-white text-sm font-bold px-5 py-2.5 lg:w-full text-center rounded-xl transition-all transform active:scale-95 shadow-sm shadow-green-200"
+                                                    className="cursor-pointer bg-[#103533] hover:bg-[#1f504c] text-white text-sm font-bold px-5 py-2.5 lg:w-full text-center rounded-xl transition-all transform active:scale-95 shadow-sm shadow-green-200"
                                                 >
                                                     Confirm Appointment
                                                 </button>

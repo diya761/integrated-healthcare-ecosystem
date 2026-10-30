@@ -297,7 +297,7 @@ public class AuthSecurityEvaluator {
                     return false;
                 }
                 UUID doctorId = appointment.getDoctor().getUser().getId();
-                UUID patientId = appointment.getPatient().getUser().getId();
+                UUID patientId = appointment.getPatient().getId();
 
                 String appointmentHospitalId = appointment.getHospital().getId().toString();
 
@@ -430,7 +430,7 @@ public class AuthSecurityEvaluator {
 
             return identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
-                            permission -> (((user.getId().equals(labOrder.getPatient().getUser().getId()) &&
+                            permission -> (((user.getId().equals(labOrder.getPatient().getId()) &&
                                     permission.getRole().getName().equals("ROLE_PATIENT")) ||
                                     (permission.getRole().getName().equals("ROLE_LAB_STAFF")) ||
                                     (labOrder.getAppointment() != null &&
@@ -480,7 +480,7 @@ public class AuthSecurityEvaluator {
 
             return identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
-                            permission -> (((user.getId().equals(item.getLabOrder().getPatient().getUser().getId()) &&
+                            permission -> (((user.getId().equals(item.getLabOrder().getPatient().getId()) &&
                                     permission.getRole().getName().equals("ROLE_PATIENT")) ||
                                     (permission.getRole().getName().equals("ROLE_LAB_STAFF")) ||
                                     (item.getLabOrder().getAppointment() != null &&
@@ -764,7 +764,7 @@ public class AuthSecurityEvaluator {
                 return false;
 
             UUID doctorId = prescription.getAppointment().getDoctor().getUser().getId();
-            UUID patientId = prescription.getAppointment().getPatient().getUser().getId();
+            UUID patientId = prescription.getAppointment().getPatient().getId();
 
             try {
                 return identities.stream().anyMatch(identity -> ((identity.getRole().getName().equals("ROLE_DOCTOR") &&
@@ -788,7 +788,7 @@ public class AuthSecurityEvaluator {
                 return false;
 
             UUID doctorId = item.getPrescription().getAppointment().getDoctor().getUser().getId();
-            UUID patientId = item.getPrescription().getAppointment().getPatient().getUser().getId();
+            UUID patientId = item.getPrescription().getAppointment().getPatient().getId();
 
             try {
                 return identities.stream().anyMatch(identity -> ((identity.getRole().getName().equals("ROLE_DOCTOR") &&

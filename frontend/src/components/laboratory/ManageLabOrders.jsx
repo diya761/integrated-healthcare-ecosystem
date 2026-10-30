@@ -28,6 +28,8 @@ import { HiMiniAdjustmentsHorizontal } from "react-icons/hi2";
 import { MdOutlineCancel, MdOutlineEditCalendar, MdPersonOff } from "react-icons/md";
 import { useAddResultReportLabTestMutation, useGetLabTestRequestsQuery, useMarkInProgressLabTestMutation, useMarkNoShowLabTestMutation, useScheduleLabTestMutation } from '../../services/labOrderApi';
 import ProcessLabTestRequest from './ProcessLabTestRequest';
+import { IoMdAddCircle } from 'react-icons/io';
+import LabStaffCreateLabOrder from './LabStaffCreateLabOrder';
 
 
 function ManageLabOrders() {
@@ -39,6 +41,7 @@ function ManageLabOrders() {
     const [testName, setTestName] = useState('');
     const [selectedDate, setSelectedDate] = useState('');
     const [selectedRequest, setSelectedRequest] = useState(null);
+    const [createOrder, setCreateOrder] = useState(false);
 
     const [showScheduleForm, setShowScheduleForm] = useState(false);
     const [scheduleData, setScheduleData] = useState({
@@ -489,7 +492,7 @@ function ManageLabOrders() {
 
     return (
         <div className="min-h-screen bg-[#F5F8F7] p-3 sm:p-5">
-            <div className="mx-auto max-w-7xl space-y-4">
+            <div className="mx-auto max-w-full space-y-4">
 
                 {/* Header Filter Bar */}
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -505,7 +508,7 @@ function ManageLabOrders() {
 
                     {/* Controls Sub-Group */}
                     <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end sm:justify-end w-full">
-                        <div className="w-full sm:max-w-md lg:max-w-lg sm:flex-1">
+                        <div className="w-full sm:max-w-md ml-10 lg:max-w-lg sm:flex-1">
                             <div className="relative group">
                                 <FiSearch
                                     className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-700 transition-colors group-focus-within:text-[#1A6A56]"
@@ -538,6 +541,10 @@ function ManageLabOrders() {
                                 />
                             </div>
                         </div>
+
+                        <button type="button" onClick={() => setCreateOrder(true)} className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#174D49] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#1A6A56]">
+                            <IoMdAddCircle size={18} /> Create Order
+                        </button>
                     </div>
                 </div>
 
@@ -860,6 +867,11 @@ function ManageLabOrders() {
                     formatScheduledTime={formatScheduledTime}
                 />
             )
+            }
+
+
+            {
+                createOrder && <LabStaffCreateLabOrder labId={(selectedLabId === "all" ? null : selectedLabId)} onClose={() => setCreateOrder(false)}/>
             }
         </div >
     );

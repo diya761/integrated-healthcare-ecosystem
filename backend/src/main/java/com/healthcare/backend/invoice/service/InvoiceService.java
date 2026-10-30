@@ -5,13 +5,9 @@ import com.healthcare.backend.appointment.repository.AppointmentRepository;
 import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
-import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
-import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
 import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.notification.service.NotificationService;
-import com.healthcare.backend.role.entity.Role;
-import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.repository.UserRepository;
 
 import java.math.BigDecimal;
@@ -27,6 +23,7 @@ import com.healthcare.backend.invoice.dto.InvoiceItemResponseDto;
 import com.healthcare.backend.invoice.dto.InvoiceResponseDto;
 import com.healthcare.backend.invoice.entity.Invoice;
 import com.healthcare.backend.invoice.entity.InvoiceItem;
+import com.healthcare.backend.invoice.enums.InvoiceItemStatus;
 import com.healthcare.backend.invoice.enums.InvoiceStatus;
 import com.healthcare.backend.invoice.repository.InvoiceItemRepository;
 import com.healthcare.backend.invoice.repository.InvoiceRepository;
@@ -39,8 +36,6 @@ public class InvoiceService {
         private final NotificationService notificationService;
         private final AppointmentRepository appointmentRepository;
         private final HospitalRepository hospitalRepository;
-        private final RoleRepository roleRepository;
-        private final HospitalJoinRepository hospitalJoinRepository;
         private final UserRepository userRepository;
         private InvoiceRepository invoiceRepository;
         private InvoiceItemRepository invoiceItemRepository;
@@ -48,14 +43,11 @@ public class InvoiceService {
         public InvoiceService(
                         InvoiceRepository invoiceRepository,
                         InvoiceItemRepository invoiceItemRepository, UserRepository userRepository,
-                        HospitalJoinRepository hospitalJoinRepository, RoleRepository roleRepository,
                         HospitalRepository hospitalRepository, AppointmentRepository appointmentRepository,
                         NotificationService notificationService) {
                 this.invoiceRepository = invoiceRepository;
                 this.invoiceItemRepository = invoiceItemRepository;
                 this.userRepository = userRepository;
-                this.hospitalJoinRepository = hospitalJoinRepository;
-                this.roleRepository = roleRepository;
                 this.hospitalRepository = hospitalRepository;
                 this.appointmentRepository = appointmentRepository;
                 this.notificationService = notificationService;
@@ -64,26 +56,21 @@ public class InvoiceService {
         public List<InvoiceResponseDto> viewPatientInvoices(UUID patientId) {
 
                 Users user = userRepository.findByIdAndEnabledTrue(patientId)
-                                .orElseThrow(() -> new ResourceNotFoundException("No user exists with this email"));
+                                .orElseThrow(() -> new ResourceNotFoundException("No user exists with this id"));
 
-                List<HospitalUsersIdentity> patientIdentities = hospitalJoinRepository
-                                .findByUser(user);
-
-                List<Invoice> invoices = new ArrayList<>();
-                for (HospitalUsersIdentity identity : patientIdentities) {
-                        invoices.addAll(invoiceRepository.findByPatient(identity));
-                }
+                List<Invoice> invoices = invoiceRepository.findByPatient(user);
 
                 return invoices.stream().map(invoice -> new InvoiceResponseDto(
                                 invoice.getId(),
-                                invoice.getHospital().getName(),
-                                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
+                                (invoice.getHospital() != null ? invoice.getHospital().getName() : null),
+                                (invoice.getPatient() != null ? invoice.getPatient().getEmail() : null),
                                 (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
                                 invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
                                                 item.getInvoice().getId(),
                                                 item.getInvoiceType(),
                                                 item.getInvoiceDetails(),
-                                                item.getItemTotal())).toList(),
+                                                item.getItemTotal(),
+                                                item.getStatus())).toList(),
                                 invoice.getGeneratedAt(),
                                 invoice.getAdditionalWalkInDetails(),
                                 invoice.getInvoiceTotal(),
@@ -101,14 +88,15 @@ public class InvoiceService {
 
                 return new InvoiceResponseDto(
                                 invoice.getId(),
-                                invoice.getHospital().getName(),
-                                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
+                                (invoice.getHospital() != null ? invoice.getHospital().getName() : null),
+                                (invoice.getPatient() != null ? invoice.getPatient().getEmail() : null),
                                 (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
                                 invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
                                                 item.getInvoice().getId(),
                                                 item.getInvoiceType(),
                                                 item.getInvoiceDetails(),
-                                                item.getItemTotal())).toList(),
+                                                item.getItemTotal(),
+                                                item.getStatus())).toList(),
                                 invoice.getGeneratedAt(),
                                 invoice.getAdditionalWalkInDetails(),
                                 invoice.getInvoiceTotal(),
@@ -123,14 +111,15 @@ public class InvoiceService {
 
                 return new InvoiceResponseDto(
                                 invoice.getId(),
-                                invoice.getHospital().getName(),
-                                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
+                                (invoice.getHospital() != null ? invoice.getHospital().getName() : null),
+                                (invoice.getPatient() != null ? invoice.getPatient().getEmail() : null),
                                 (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
                                 invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
                                                 item.getInvoice().getId(),
                                                 item.getInvoiceType(),
                                                 item.getInvoiceDetails(),
-                                                item.getItemTotal())).toList(),
+                                                item.getItemTotal(),
+                                                item.getStatus())).toList(),
                                 invoice.getGeneratedAt(),
                                 invoice.getAdditionalWalkInDetails(),
                                 invoice.getInvoiceTotal(),
@@ -145,14 +134,15 @@ public class InvoiceService {
 
                 return invoices.stream().map(invoice -> new InvoiceResponseDto(
                                 invoice.getId(),
-                                invoice.getHospital().getName(),
-                                (invoice.getPatient() != null ? invoice.getPatient().getUser().getEmail() : null),
+                                (invoice.getHospital() != null ? invoice.getHospital().getName() : null),
+                                (invoice.getPatient() != null ? invoice.getPatient().getEmail() : null),
                                 (invoice.getAppointment() != null ? invoice.getAppointment().getId() : null),
                                 invoice.getItems().stream().map(item -> new InvoiceItemResponseDto(
                                                 item.getInvoice().getId(),
                                                 item.getInvoiceType(),
                                                 item.getInvoiceDetails(),
-                                                item.getItemTotal())).toList(),
+                                                item.getItemTotal(),
+                                                item.getStatus())).toList(),
                                 invoice.getGeneratedAt(),
                                 invoice.getAdditionalWalkInDetails(),
                                 invoice.getInvoiceTotal(),
@@ -164,14 +154,16 @@ public class InvoiceService {
 
                 Invoice invoice = new Invoice();
 
-                Hospital hospital = hospitalRepository.findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
-                                .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
-                invoice.setHospital(hospital);
-
+                if (request.getHospitalId() != null) {
+                        Hospital hospital = hospitalRepository
+                                        .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
+                                        .orElseThrow(() -> new ResourceNotFoundException("No such hospital exists."));
+                        invoice.setHospital(hospital);
+                }
                 if (request.getPatientId() != null) {
-                        HospitalUsersIdentity patient = hospitalJoinRepository.findById(request.getPatientId())
+                        Users patient = userRepository.findById(request.getPatientId())
                                         .orElseThrow(() -> new ResourceNotFoundException(
-                                                        "No patient exists with this id"));
+                                                        "No patient exists with this user id"));
                         invoice.setPatient(patient);
                 }
 
@@ -195,6 +187,7 @@ public class InvoiceService {
                         newItem.setInvoiceType(item.getInvoiceType());
                         newItem.setItemTotal(item.getItemTotal());
                         newItem.setReferenceId(item.getReferenceId());
+                        newItem.setStatus(InvoiceItemStatus.PAYMENT_PENDING);
 
                         total = total.add(item.getItemTotal());
 
@@ -208,7 +201,7 @@ public class InvoiceService {
 
                 if (saved.getPatient() != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
-                                        saved.getPatient().getUser().getId(),
+                                        saved.getPatient().getId(),
                                         "INVOICE_GENERATED",
                                         "Your latest hospital invoice is now ready. Please review and process your payment.");
                         notificationService.createNotification(notifcation);
@@ -216,14 +209,15 @@ public class InvoiceService {
 
                 return new InvoiceResponseDto(
                                 saved.getId(),
-                                saved.getHospital().getName(),
-                                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
+                                (saved.getHospital() != null ? saved.getHospital().getName() : null),
+                                (saved.getPatient() != null ? saved.getPatient().getEmail() : null),
                                 (saved.getAppointment() != null ? saved.getAppointment().getId() : null),
                                 saved.getItems().stream().map(item -> new InvoiceItemResponseDto(
                                                 item.getInvoice().getId(),
                                                 item.getInvoiceType(),
                                                 item.getInvoiceDetails(),
-                                                item.getItemTotal())).toList(),
+                                                item.getItemTotal(),
+                                                item.getStatus())).toList(),
                                 saved.getGeneratedAt(),
                                 saved.getAdditionalWalkInDetails(),
                                 saved.getInvoiceTotal(),
@@ -258,6 +252,7 @@ public class InvoiceService {
                         item.setInvoiceType(request.getInvoiceType());
                         item.setItemTotal(request.getItemTotal());
                         item.setReferenceId(request.getReferenceId());
+                        item.setStatus(InvoiceItemStatus.PAYMENT_PENDING);
 
                         newInvoice.setInvoiceTotal(newInvoice.getInvoiceTotal().add(request.getItemTotal()));
                         newInvoice.getItems().add(invoiceItemRepository.save(item));
@@ -278,21 +273,22 @@ public class InvoiceService {
                 }
 
                 CreateNotificationDto notification = new CreateNotificationDto(
-                                saved.getPatient().getUser().getId(),
+                                saved.getPatient().getId(),
                                 "NEW_INVOICE_ITEM_ADDED",
                                 "New invoice item is added to your latest hospital invoice. Please review and process your payment.");
                 notificationService.createNotification(notification);
 
                 return new InvoiceResponseDto(
                                 saved.getId(),
-                                saved.getHospital().getName(),
-                                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
+                                (saved.getHospital() != null ? saved.getHospital().getName() : null),
+                                (saved.getPatient() != null ? saved.getPatient().getEmail() : null),
                                 (saved.getAppointment() != null ? saved.getAppointment().getId() : null),
                                 saved.getItems().stream().map(i -> new InvoiceItemResponseDto(
                                                 i.getInvoice().getId(),
                                                 i.getInvoiceType(),
                                                 i.getInvoiceDetails(),
-                                                i.getItemTotal())).toList(),
+                                                i.getItemTotal(),
+                                                i.getStatus())).toList(),
                                 saved.getGeneratedAt(),
                                 saved.getAdditionalWalkInDetails(),
                                 saved.getInvoiceTotal(),
@@ -303,10 +299,37 @@ public class InvoiceService {
         // clear-invoice-payment
         public String clearInvoicePayment(UUID invoiceId) {
                 Invoice invoice = invoiceRepository.findById(invoiceId)
-                                .orElseThrow(() -> new ResourceNotFoundException("No such appointment exists."));
+                                .orElseThrow(() -> new ResourceNotFoundException("No such invoice exists."));
 
+                for (InvoiceItem item : invoice.getItems()) {
+                        item.setStatus(InvoiceItemStatus.PAID);
+                }
                 invoice.setStatus(InvoiceStatus.PAID);
+                invoiceRepository.save(invoice);
 
                 return "Payment Successfully. Invoice marked paid.";
         }
+
+        @Auditable(action = "INVOICE_ITEM_PAYMENT_PAID", entityType = "INVOICE_ITEM", entityId = "#invoiceItemId")
+        // clear-invoice-payment
+        public String clearInvoiceItemPayment(UUID invoiceItemId) {
+                InvoiceItem item = invoiceItemRepository.findById(invoiceItemId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such invoice item exists."));
+
+                item.setStatus(InvoiceItemStatus.PAID);
+                invoiceItemRepository.save(item);
+
+                boolean allPaid = true;
+                for (InvoiceItem i : item.getInvoice().getItems()) {
+                        if (!i.getStatus().equals(InvoiceItemStatus.PAID)) {
+                                allPaid = false;
+                        }
+                }
+                if (allPaid) {
+                        item.getInvoice().setStatus(InvoiceStatus.PAID);
+                        invoiceRepository.save(item.getInvoice());
+                }
+                return "Payment Successfully. Invoice Item marked paid.";
+        }
+
 }

@@ -17,7 +17,7 @@ import {
 } from "react-icons/fi";
 import { GiMedicines } from "react-icons/gi";
 import { PiNotePencilBold } from "react-icons/pi";
-import { useAddPrescriptionItemMutation, useLazyGetMedicineOptionsQuery, useRemovePrescriptionItemMutation, useViewPrescriptionQuery } from "../../services/prescriptionApi";
+import { useAddPrescriptionItemMutation, useLazyGetMedicineOptionsPrescriptionQuery, useRemovePrescriptionItemMutation, useViewPrescriptionQuery } from "../../services/prescriptionApi";
 import { createPrescriptionItemSchema } from "../../schemas/requestSchema";
 import { useViewAllMedicinesQuery } from "../../services/medicineApi";
 import InputBox from "../ui/InputBox";
@@ -100,7 +100,7 @@ function Prescription({
 
     const [cancelItem, { isLoading: isCancelling, isSuccess: isCancelled }] = useRemovePrescriptionItemMutation();
 
-    const [getOptions, { data: optionsData, isLoading: gettingOptions, isSuccess: optionsFetched }] = useLazyGetMedicineOptionsQuery();
+    const [getOptions, { data: optionsData, isLoading: gettingOptions, isSuccess: optionsFetched }] = useLazyGetMedicineOptionsPrescriptionQuery();
 
     const [createPrescriptionOrder] = useCreatePrescriptionOrderMutation();
 

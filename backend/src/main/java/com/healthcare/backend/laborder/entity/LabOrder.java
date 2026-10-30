@@ -1,5 +1,6 @@
 package com.healthcare.backend.laborder.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,7 +14,6 @@ import org.hibernate.type.SqlTypes;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.hospital.entity.Hospital;
-import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
 import com.healthcare.backend.user.entity.Users;
 
@@ -54,7 +54,7 @@ public class LabOrder {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_id", nullable = true)
-    private HospitalUsersIdentity patient;
+    private Users patient;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "additionalDetails", columnDefinition = "jsonb")
@@ -66,6 +66,9 @@ public class LabOrder {
 
     @Enumerated(EnumType.STRING)
     private LabOrderStatusEnum status = LabOrderStatusEnum.PENDING;
+
+    @JoinColumn(nullable = true)
+    private BigDecimal totalAmount;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", nullable = true)

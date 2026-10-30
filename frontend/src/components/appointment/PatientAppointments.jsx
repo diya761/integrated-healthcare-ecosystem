@@ -12,7 +12,7 @@ import {
     LuClipboardList,
     LuUser,
 } from 'react-icons/lu';
-import { RiProgress5Line } from "react-icons/ri";
+import { RiProgress5Line, RiResetLeftFill } from "react-icons/ri";
 import { IoMdAlert } from "react-icons/io";
 import { FaRegCheckCircle } from 'react-icons/fa';
 import { useViewPatientProfileQuery, useViewProfileQuery } from '../../services/userApi';
@@ -22,7 +22,15 @@ import { useNavigate } from 'react-router-dom';
 
 function PatientAppointments() {
     const { user } = useSelector((state) => state.auth);
-    const [appointmentDateFiter, setAppointmentDateFilter] = useState("");
+    const getToday = () => {
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+
+        return new Date(now.getTime() - offset * 60000)
+            .toISOString()
+            .slice(0, 10);
+    };
+    const [appointmentDateFiter, setAppointmentDateFilter] = useState(getToday);
     const [shiftFilter, setShiftFilter] = useState("ALL");
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [selectedPatientId, setSelectedPatientId] = useState(null);
@@ -65,15 +73,18 @@ function PatientAppointments() {
         skip: !selectedPatientId,
     });
 
-    const [ startAppointment, {isLoading: startingAppointment} ] = useStartAppointmentMutation();
+    const [startAppointment, { isLoading: startingAppointment }] = useStartAppointmentMutation();
 
     const filteredAppointments = useMemo(() => {
         return appointments.filter((appointment) => {
             const matchesDate = appointmentDateFiter === "" || appointment.appointmentDate === appointmentDateFiter;
             const matchesShift = shiftFilter === "ALL" || appointment.timeSlot === shiftFilter;
-            return matchesDate && matchesShift;
+            const matchesStatus = statusFilter === "ALL" || appointment.status === statusFilter;
+
+            return matchesDate && matchesShift && matchesStatus;
         });
-    }, [appointments, appointmentDateFiter, shiftFilter]);
+    }, [appointments, appointmentDateFiter, shiftFilter, statusFilter]);
+
 
     const formatDate = (date) => {
         if (!date) return 'Not specified';
@@ -183,13 +194,25 @@ function PatientAppointments() {
                             ))}
                         </select>
                         <button
+                            onClick={() => {
+                                setAppointmentDateFilter("");
+                                setShiftFilter("ALL");
+                                setStatusFilter("ALL");
+                            }}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 active:bg-gray-100 disabled:opacity-60 w-full sm:w-auto"
+                        >
+                            <span>Clear Filters</span>
+                        </button>
+
+                        <button
                             onClick={() => refetch()}
                             disabled={isFetching}
+                            title={isFetching ? "Refreshing..." : "Refresh data"}
                             className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 active:bg-gray-100 disabled:opacity-60 w-full sm:w-auto"
                         >
                             <LuRefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
-                            <span>Refresh</span>
                         </button>
+
                     </div>
                 </div>
 
@@ -359,13 +382,13 @@ function PatientAppointments() {
                 </div>
 
                 {/* Patient Details Modal */}
-                {selectedPatientId && 
-                <PatientDetails
-                    closeModal={closeModal}
-                    patientLoading={patientLoading}
-                    selectedPatient = {selectedPatient}
-                    patientError={patientError}
-                />}
+                {selectedPatientId &&
+                    <PatientDetails
+                        closeModal={closeModal}
+                        patientLoading={patientLoading}
+                        selectedPatient={selectedPatient}
+                        patientError={patientError}
+                    />}
 
             </div>
         </div>

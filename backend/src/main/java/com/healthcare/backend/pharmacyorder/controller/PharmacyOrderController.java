@@ -59,9 +59,20 @@ public class PharmacyOrderController {
     @GetMapping("/view-all")
     // Pharmacy Manager and Pharmacy staff can view all pharmacy orders
     @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_ALL_PHARMACY_ORDER')")
-    public ResponseEntity<List<PharmacyOrderResponseDto>> viewAllOrders(@RequestParam  UUID pharmacyId) {
+    public ResponseEntity<List<PharmacyOrderResponseDto>> viewAllOrders(@RequestParam UUID pharmacyId) {
 
         List<PharmacyOrderResponseDto> response = pharmacyOrderService.viewAllOrders(pharmacyId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/patient/view-all")
+    // Pharmacy Manager and Pharmacy staff can view all pharmacy orders
+    // @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId,
+    // 'VIEW_ALL_PHARMACY_ORDER')")
+    public ResponseEntity<List<PharmacyOrderResponseDto>> viewPatientOrders(@RequestParam UUID userId) {
+
+        List<PharmacyOrderResponseDto> response = pharmacyOrderService.viewPatientOrders(userId);
 
         return ResponseEntity.ok(response);
     }
@@ -119,6 +130,7 @@ public class PharmacyOrderController {
 
         return ResponseEntity.ok(result);
     }
+
     @PatchMapping("/edit-order")
     // Pharmacy Manager and Pharmacy staff can edit a pharmacy order
     @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#request.orderId, 'COMPLETE_PHARMACY_ORDER')")
@@ -165,6 +177,16 @@ public class PharmacyOrderController {
     public ResponseEntity<String> createPrescriptionOrder(@RequestBody CreatePrescriptionOrderDto request) {
 
         pharmacyOrderService.createPrescriptionOrder(request);
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/patient/create")
+    // Anyone can create a pharmacy order
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<String> createPatientPharmacyOrder(@RequestBody CreatePrescriptionOrderDto request) {
+
+        pharmacyOrderService.createPatientPharmacyOrder(request);
 
         return ResponseEntity.ok().build();
     }

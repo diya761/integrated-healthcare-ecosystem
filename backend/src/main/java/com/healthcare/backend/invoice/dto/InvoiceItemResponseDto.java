@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import com.healthcare.backend.invoice.enums.InvoiceItemStatus;
 import com.healthcare.backend.invoice.enums.InvoiceType;
 
 import lombok.Getter;
@@ -24,10 +25,13 @@ public class InvoiceItemResponseDto {
 
     private BigDecimal itemTotal;
 
-     public InvoiceItemResponseDto(UUID invoiceId, InvoiceType invoiceType, Map<String, Object> invoiceDetails, BigDecimal itemTotal) {
+    private InvoiceItemStatus status;
+
+     public InvoiceItemResponseDto(UUID invoiceId, InvoiceType invoiceType, Map<String, Object> invoiceDetails, BigDecimal itemTotal, InvoiceItemStatus status) {
         this.invoiceId = invoiceId;
         this.invoiceType = invoiceType;
         this.invoiceDetails = invoiceDetails;
         this.itemTotal = itemTotal;
+        this.status = status;
     }
 }

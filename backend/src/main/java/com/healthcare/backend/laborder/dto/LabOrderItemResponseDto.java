@@ -1,9 +1,14 @@
 package com.healthcare.backend.laborder.dto;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.UUID;
 
+import com.healthcare.backend.common.entity.Address;
 import com.healthcare.backend.laborder.enums.LabOrderItemStatusEnum;
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -11,6 +16,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 public class LabOrderItemResponseDto {
 
     private UUID itemId;
@@ -19,19 +25,24 @@ public class LabOrderItemResponseDto {
 
     private String labTestName;
 
+    private BigDecimal price;
+
+    private String labName;
+    private String hospitalName;
+    private String hospitalContact;
+    private String hospitalEmail;
+    private Address hospitalAddress;
+
     private String labStaffEmail;
 
     private LabOrderItemStatusEnum status;
 
     private String resultReportUrl;
 
-    public LabOrderItemResponseDto(UUID itemId, UUID labOrderId, String labTestName, String labStaffEmail,
-            LabOrderItemStatusEnum status, String resultReportUrl) {
-        this.itemId = itemId;
-        this.labOrderId = labOrderId;
-        this.labTestName = labTestName;
-        this.labStaffEmail = labStaffEmail;
-        this.status = status;
-        this.resultReportUrl = resultReportUrl;
-    }
+    private LocalDate scheduledDate;
+
+    private LocalTime scheduledTime;
+
+    private String instructions;
+
 }

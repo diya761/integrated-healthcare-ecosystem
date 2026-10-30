@@ -2,13 +2,14 @@ import { IoDocumentsOutline, IoDocuments, IoHomeOutline, IoHomeSharp, IoPeople }
 import { HiOutlineDocumentText, HiDocumentText, HiOutlineClipboardDocumentList, HiClipboardDocumentList } from "react-icons/hi2";
 import { FaHospital, FaRegHospital, FaRegAddressBook, FaAddressBook } from "react-icons/fa";
 import { MdLibraryAdd, MdMedicalInformation, MdOutlineMedicalInformation } from "react-icons/md";
-import { BiAddToQueue } from "react-icons/bi";
+import { BiAddToQueue, BiInjection, BiSolidInjection } from "react-icons/bi";
 import { GiMedicines } from "react-icons/gi";
 import { AiOutlineMedicineBox } from "react-icons/ai";
 import { AiFillMedicineBox } from "react-icons/ai";
 import { TbStethoscope } from "react-icons/tb";
 import { GrTest } from "react-icons/gr";
 import { FaFileInvoiceDollar } from "react-icons/fa6";
+import { BsCapsulePill } from "react-icons/bs";
 
 export const SidebarItems = [
     {
@@ -23,6 +24,20 @@ export const SidebarItems = [
         icon: BiAddToQueue,
         iconActive: MdLibraryAdd,
         path: "/book-appointment",
+        permission: null
+    },
+        {
+        label: "Order Medicines",
+        icon: GiMedicines,
+        iconActive: GiMedicines,
+        path: "/order-medicine",
+        permission: null
+    },
+            {
+        label: "Book Lab Test",
+        icon: BiInjection,
+        iconActive: BiSolidInjection,
+        path: "/book-lab-test",
         permission: null
     },
     {
@@ -80,8 +95,8 @@ export const SidebarItems = [
     },
     {
         label: "Manage Medicines",
-        icon: GiMedicines,
-        iconActive: GiMedicines,
+        icon: BsCapsulePill,
+        iconActive: BsCapsulePill,
         path: "/manage-medicine",
         permission: "MANAGE_MEDICINES"
     },

@@ -3,6 +3,8 @@ package com.healthcare.backend.pharmacyorder.dto;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import com.healthcare.backend.pharmacyorder.enums.ItemStatusEnum;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -32,12 +34,14 @@ public class PharmacyOrderItemResponseDto {
 
     private Long requestedQuantity;
 
+    private ItemStatusEnum status;
+
     private boolean hasPrescription;
 
     public PharmacyOrderItemResponseDto(UUID orderItemId, UUID prescriptionItemId, UUID pharmacyId,
             String pharmacyName, String pharmacyContact,
             String pharmacyEmail, String dispensedMedicineName, BigDecimal unitPrice,
-            Long dispensedQuantity, Long requestedQuantity, boolean hasPrescription) {
+            Long dispensedQuantity, Long requestedQuantity, ItemStatusEnum status, boolean hasPrescription) {
         this.orderItemId = orderItemId;
         this.prescriptionItemId = prescriptionItemId;
         this.pharmacyId = pharmacyId;
@@ -48,6 +52,7 @@ public class PharmacyOrderItemResponseDto {
         this.unitPrice = unitPrice;
         this.dispensedQuantity = dispensedQuantity;
         this.requestedQuantity = requestedQuantity;
+        this.status = status;
         this.hasPrescription = hasPrescription;
     }
 }

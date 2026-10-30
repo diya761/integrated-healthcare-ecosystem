@@ -12,7 +12,6 @@ import lombok.Setter;
 @NoArgsConstructor 
 public class CreateLabOrderItemDto {
 
-    @NotNull 
     private UUID labOrderId;
 
     @NotNull 

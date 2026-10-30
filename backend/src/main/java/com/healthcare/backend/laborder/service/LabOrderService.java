@@ -3,6 +3,7 @@ package com.healthcare.backend.laborder.service;
 import com.healthcare.backend.ehr.entity.Ehr;
 import com.healthcare.backend.ehr.repository.EhrRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
+import com.healthcare.backend.laboratory.repository.LaboratoryRepository;
 import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 
 import com.healthcare.backend.notification.service.NotificationService;
@@ -19,8 +20,6 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-import com.healthcare.backend.appointment.entity.Appointment;
-import com.healthcare.backend.appointment.repository.AppointmentRepository;
 import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
@@ -32,6 +31,7 @@ import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
 import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
 import com.healthcare.backend.invoice.enums.InvoiceType;
 import com.healthcare.backend.laboratory.entity.LabTest;
+import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laboratory.repository.LabTestRepository;
 import com.healthcare.backend.laborder.dto.CreateLabOrderDto;
 import com.healthcare.backend.laborder.dto.CreateLabOrderItemDto;
@@ -45,8 +45,6 @@ import com.healthcare.backend.laborder.enums.LabOrderItemStatusEnum;
 import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
 import com.healthcare.backend.laborder.repository.LabOrderRepository;
 import com.healthcare.backend.notification.dto.CreateNotificationDto;
-import com.healthcare.backend.role.entity.Role;
-import com.healthcare.backend.role.repository.RoleRepository;
 import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 
@@ -55,103 +53,90 @@ import jakarta.transaction.Transactional;
 @Service
 public class LabOrderService {
 
+        private final LaboratoryRepository laboratoryRepository;
         private final UserService userService;
         private final NotificationService notificationService;
         private final InvoiceService invoiceService;
         private final EhrRepository ehrRepository;
         private final LabOrderItemRepository labOrderItemRepository;
         private LabOrderRepository labOrderRepository;
-        private AppointmentRepository appointmentRepository;
         private HospitalJoinRepository hospitalJoinRepository;
         private LabTestRepository labTestRepository;
         private UserRepository userRepository;
         private HospitalRepository hospitalRepository;
-        private RoleRepository roleRepository;
 
         public LabOrderService(
                         LabOrderRepository labOrderRepository,
-                        AppointmentRepository appointmentRepository,
                         HospitalJoinRepository hospitalJoinRepository,
                         LabTestRepository labTestRepository,
                         UserRepository userRepository,
                         HospitalRepository hospitalRepository,
-                        RoleRepository roleRepository,
                         LabOrderItemRepository labOrderItemRepository,
                         EhrRepository ehrRepository, InvoiceService invoiceService,
                         NotificationService notificationService,
-                        UserService userService) {
+                        UserService userService, LaboratoryRepository laboratoryRepository) {
                 this.labOrderRepository = labOrderRepository;
-                this.appointmentRepository = appointmentRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
                 this.labTestRepository = labTestRepository;
                 this.userRepository = userRepository;
-                this.roleRepository = roleRepository;
                 this.hospitalRepository = hospitalRepository;
                 this.labOrderItemRepository = labOrderItemRepository;
                 this.ehrRepository = ehrRepository;
                 this.invoiceService = invoiceService;
                 this.notificationService = notificationService;
                 this.userService = userService;
+                this.laboratoryRepository = laboratoryRepository;
         }
 
         @Transactional
         @Auditable(action = "LAB_ORDER_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
         public LabOrderResponseDto createLabOrder(CreateLabOrderDto request) {
 
-                LabOrder order = new LabOrder();
+                Users patient = null;
+                List<LabOrderItem> items = new ArrayList<>();
 
-                Hospital hospital = hospitalRepository
-                                .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
-                                .orElseThrow(() -> new ResourceNotFoundException("No such active hospital exists."));
+                if (request.getPatientEmail() != null) {
 
-                order.setHospital(hospital);
+                        patient = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
+                                        .orElse(null);
+
+                }
+                boolean orderExists = true;
+
+                LabOrder order = labOrderRepository.findByPatientAndStatus(patient, LabOrderStatusEnum.PENDING)
+                                .orElse(null);
+
+                if (order == null) {
+                        order = new LabOrder();
+                        orderExists = false;
+                } else {
+                        items = order.getOrderItems();
+                }
 
                 boolean autoCreateEhr = false;
 
-                // case 1: patient has appointment
-                if (request.getAppointmentId() != null) {
-                        Appointment appointment = appointmentRepository
-                                        .findByIdAndInProgress(request.getAppointmentId())
-                                        .orElseThrow(() -> new ResourceNotFoundException(
-                                                        "No such appointment exists."));
-
-                        order.setAppointment(appointment);
-
-                        order.setPatient(appointment.getPatient());
-                }
-                // case 2: patient is registered on platform but doesnt have appointment
-                else if (request.getPatientEmail() != null) {
-
-                        Users user = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
-                                        .orElseThrow(() -> new ResourceNotFoundException(
-                                                        "No such user exists in system."));
-
-                        Role role = roleRepository.findByNameAndHospitalAndActiveTrue("ROLE_PATIENT", hospital)
-                                        .orElseThrow(() -> new ResourceNotFoundException("Role not found."));
-
-                        HospitalUsersIdentity patient = hospitalJoinRepository
-                                        .findByUserAndHospitalAndRole(user, hospital, role).orElse(null);
-
-                        if (patient == null) {
-                                patient = new HospitalUsersIdentity();
-                                patient.setHospital(hospital);
-                                patient.setRole(role);
-                                patient.setUser(user);
-
-                                HospitalUsersIdentity saved = hospitalJoinRepository.save(patient);
-                                order.setPatient(saved);
-                        } else {
-                                order.setPatient(patient);
-                        }
+                // case 1: patient is registered on platform but doesnt have appointment
+                if (patient != null) {
+                        order.setPatient(patient);
                         autoCreateEhr = true;
                 }
 
-                // case 3: patient is not registered on platform
+                // case 2: patient is not registered on platform
                 if (request.getAdditionalDetails() != null) {
                         order.setAdditionalDetails(request.getAdditionalDetails());
                 }
 
-                List<LabOrderItem> items = new ArrayList<>();
+                if (order.getTotalAmount() == null) {
+                        order.setTotalAmount(BigDecimal.ZERO);
+                }
+
+                if (request.getLabId() != null) {
+                        Laboratory lab = laboratoryRepository.findById(request.getLabId()).orElseThrow(
+                                        () -> new ResourceNotFoundException("No such laboratory exists."));
+                        order.setHospital(lab.getHospital());
+                }
+
+                BigDecimal additionalTotal = BigDecimal.ZERO;
 
                 if (!request.getOrderItemsRequest().isEmpty()) {
                         for (CreateLabOrderItemDto dto : request.getOrderItemsRequest()) {
@@ -163,6 +148,7 @@ public class LabOrderService {
                                 item.setLabOrder(order);
                                 item.setLabTest(test);
                                 item.setStatus(LabOrderItemStatusEnum.DRAFT);
+                                additionalTotal = additionalTotal.add(item.getLabTest().getPrice());
 
                                 if (dto.getLabStaffId() != null) {
                                         HospitalUsersIdentity staff = hospitalJoinRepository
@@ -180,20 +166,14 @@ public class LabOrderService {
                 order.setOrderItems(items);
                 order.setCreatedBy(userService.fetchCurrentUser());
 
+                order.setTotalAmount(order.getTotalAmount().add(additionalTotal));
+
                 LabOrder saved = labOrderRepository.save(order);
 
-                if (saved.getPatient() != null) {
-                        CreateNotificationDto notifcation = new CreateNotificationDto(
-                                        saved.getPatient().getUser().getId(),
-                                        "PHARMACY_ORDER_CREATED",
-                                        "A pharmacy order has been created for you.");
-
-                        notificationService.createNotification(notifcation);
-                }
-
                 // auto-create ehr for case 2
-                if (autoCreateEhr) {
+                if (autoCreateEhr && !orderExists) {
                         Ehr ehr = new Ehr();
+                        ehr.setDiagnosis("Lab Order Create By Patient");
                         ehr.setLabOrder(saved);
                         ehr.setClinicalNotes("Auto-generated EHR for lab-order"
                                         + (saved.getCreatedBy() != null
@@ -205,18 +185,29 @@ public class LabOrderService {
 
                 LabOrderResponseDto response = new LabOrderResponseDto(
                                 saved.getId(),
-                                saved.getHospital().getName(),
+                                (saved.getHospital() != null ? saved.getHospital().getName() : null),
                                 (saved.getAppointment() != null ? saved.getAppointment().getId() : null),
-                                (saved.getPatient() != null ? saved.getPatient().getUser().getEmail() : null),
+                                saved.getTotalAmount(),
+                                (saved.getPatient() != null ? saved.getPatient().getEmail()
+                                                : request.getPatientEmail()),
                                 saved.getAdditionalDetails(),
                                 saved.getOrderItems().stream().map(item -> new LabOrderItemResponseDto(
                                                 item.getId(),
                                                 item.getLabOrder().getId(),
                                                 item.getLabTest().getName(),
+                                                item.getLabTest().getPrice(),
+                                                item.getLabTest().getLab().getName(),
+                                                item.getLabTest().getLab().getHospital().getName(),
+                                                item.getLabTest().getLab().getHospital().getPhone(),
+                                                item.getLabTest().getLab().getHospital().getEmail(),
+                                                item.getLabTest().getLab().getHospital().getAddress(),
                                                 (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail()
                                                                 : null),
                                                 LabOrderItemStatusEnum.DRAFT,
-                                                null)).toList(),
+                                                null,
+                                                item.getScheduledDate(),
+                                                item.getScheduledTime(),
+                                                item.getLabInstructions())).toList(),
                                 LabOrderStatusEnum.PENDING);
 
                 return response;
@@ -229,18 +220,67 @@ public class LabOrderService {
 
                 return new LabOrderResponseDto(
                                 order.getId(),
-                                order.getHospital().getName(),
+                                (order.getHospital() != null ? order.getHospital().getName() : null),
                                 (order.getAppointment() != null ? order.getAppointment().getId() : null),
-                                (order.getPatient() != null ? order.getPatient().getUser().getEmail() : null),
+                                order.getTotalAmount(),
+                                (order.getPatient() != null ? order.getPatient().getEmail() : null),
                                 order.getAdditionalDetails(),
                                 order.getOrderItems().stream().map(item -> new LabOrderItemResponseDto(
                                                 item.getId(),
                                                 item.getLabOrder().getId(),
                                                 item.getLabTest().getName(),
+                                                item.getLabTest().getPrice(),
+                                                item.getLabTest().getLab().getName(),
+                                                item.getLabTest().getLab().getHospital().getName(),
+                                                item.getLabTest().getLab().getHospital().getPhone(),
+                                                item.getLabTest().getLab().getHospital().getEmail(),
+                                                item.getLabTest().getLab().getHospital().getAddress(),
                                                 (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail()
                                                                 : null),
                                                 item.getStatus(),
-                                                item.getResultReportUrl())).toList(),
+                                                item.getResultReportUrl(),
+                                                item.getScheduledDate(),
+                                                item.getScheduledTime(),
+                                                item.getLabInstructions())).toList(),
+                                order.getStatus());
+
+        }
+
+        public LabOrderResponseDto viewPendingLabOrder(UUID createdById) {
+
+                Users createdBy = userRepository.findByIdAndEnabledTrue(createdById)
+                                .orElseThrow(() -> new ResourceNotFoundException("User not found or inactive."));
+
+                LabOrder order = labOrderRepository.findByCreatedByAndStatus(createdBy, LabOrderStatusEnum.PENDING)
+                                .orElse(null);
+
+                if (order == null)
+                        return null;
+
+                return new LabOrderResponseDto(
+                                order.getId(),
+                                (order.getHospital() != null ? order.getHospital().getName() : null),
+                                (order.getAppointment() != null ? order.getAppointment().getId() : null),
+                                order.getTotalAmount(),
+                                (order.getPatient() != null ? order.getPatient().getEmail() : null),
+                                order.getAdditionalDetails(),
+                                order.getOrderItems().stream().map(item -> new LabOrderItemResponseDto(
+                                                item.getId(),
+                                                item.getLabOrder().getId(),
+                                                item.getLabTest().getName(),
+                                                item.getLabTest().getPrice(),
+                                                item.getLabTest().getLab().getName(),
+                                                item.getLabTest().getLab().getHospital().getName(),
+                                                item.getLabTest().getLab().getHospital().getPhone(),
+                                                item.getLabTest().getLab().getHospital().getEmail(),
+                                                item.getLabTest().getLab().getHospital().getAddress(),
+                                                (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail()
+                                                                : null),
+                                                item.getStatus(),
+                                                item.getResultReportUrl(),
+                                                item.getScheduledDate(),
+                                                item.getScheduledTime(),
+                                                item.getLabInstructions())).toList(),
                                 order.getStatus());
 
         }
@@ -255,18 +295,63 @@ public class LabOrderService {
 
                 return orders.stream().map(order -> new LabOrderResponseDto(
                                 order.getId(),
-                                order.getHospital().getName(),
+                                (order.getHospital() != null ? order.getHospital().getName() : null),
                                 (order.getAppointment() != null ? order.getAppointment().getId() : null),
-                                (order.getPatient() != null ? order.getPatient().getUser().getEmail() : null),
+                                order.getTotalAmount(),
+                                (order.getPatient() != null ? order.getPatient().getEmail() : null),
                                 order.getAdditionalDetails(),
                                 order.getOrderItems().stream().map(item -> new LabOrderItemResponseDto(
                                                 item.getId(),
                                                 item.getLabOrder().getId(),
                                                 item.getLabTest().getName(),
+                                                item.getLabTest().getPrice(),
+                                                item.getLabTest().getLab().getName(),
+                                                item.getLabTest().getLab().getHospital().getName(),
+                                                item.getLabTest().getLab().getHospital().getPhone(),
+                                                item.getLabTest().getLab().getHospital().getEmail(),
+                                                item.getLabTest().getLab().getHospital().getAddress(),
                                                 (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail()
                                                                 : null),
                                                 item.getStatus(),
-                                                item.getResultReportUrl())).toList(),
+                                                item.getResultReportUrl(),
+                                                item.getScheduledDate(),
+                                                item.getScheduledTime(),
+                                                item.getLabInstructions())).toList(),
+                                order.getStatus()))
+                                .toList();
+        }
+
+        public List<LabOrderResponseDto> viewPatientAllLabOrder(UUID patientId) {
+
+                Users patient = userRepository.findByIdAndEnabledTrue(patientId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Patient not found or inactive."));
+
+                List<LabOrder> orders = labOrderRepository.findByPatient(patient);
+
+                return orders.stream().map(order -> new LabOrderResponseDto(
+                                order.getId(),
+                                (order.getHospital() != null ? order.getHospital().getName() : null),
+                                (order.getAppointment() != null ? order.getAppointment().getId() : null),
+                                order.getTotalAmount(),
+                                (order.getPatient() != null ? order.getPatient().getEmail() : null),
+                                order.getAdditionalDetails(),
+                                order.getOrderItems().stream().map(item -> new LabOrderItemResponseDto(
+                                                item.getId(),
+                                                item.getLabOrder().getId(),
+                                                item.getLabTest().getName(),
+                                                item.getLabTest().getPrice(),
+                                                item.getLabTest().getLab().getName(),
+                                                item.getLabTest().getLab().getHospital().getName(),
+                                                item.getLabTest().getLab().getHospital().getPhone(),
+                                                item.getLabTest().getLab().getHospital().getEmail(),
+                                                item.getLabTest().getLab().getHospital().getAddress(),
+                                                (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail()
+                                                                : null),
+                                                item.getStatus(),
+                                                item.getResultReportUrl(),
+                                                item.getScheduledDate(),
+                                                item.getScheduledTime(),
+                                                item.getLabInstructions())).toList(),
                                 order.getStatus()))
                                 .toList();
         }
@@ -280,9 +365,18 @@ public class LabOrderService {
                                 item.getId(),
                                 item.getLabOrder().getId(),
                                 item.getLabTest().getName(),
+                                item.getLabTest().getPrice(),
+                                item.getLabTest().getLab().getName(),
+                                item.getLabTest().getLab().getHospital().getName(),
+                                item.getLabTest().getLab().getHospital().getPhone(),
+                                item.getLabTest().getLab().getHospital().getEmail(),
+                                item.getLabTest().getLab().getHospital().getAddress(),
                                 (item.getLabStaff() != null ? item.getLabStaff().getUser().getEmail() : null),
                                 item.getStatus(),
-                                item.getResultReportUrl());
+                                item.getResultReportUrl(),
+                                item.getScheduledDate(),
+                                item.getScheduledTime(),
+                                item.getLabInstructions());
         }
 
         @Auditable(action = "LAB_ORDER_ITEM_MARKED_IN_PROGRESS", entityType = "LAB_ORDER_ITEM", entityId = "#itemId")
@@ -295,8 +389,8 @@ public class LabOrderService {
                 labOrderItemRepository.save(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient().getUser() != null
-                                                ? item.getLabOrder().getPatient().getUser().getId()
+                                (item.getLabOrder().getPatient() != null
+                                                ? item.getLabOrder().getPatient().getId()
                                                 : null),
                                 "LAB TEST IN PROGRESS",
                                 "Your lab test is in progress.");
@@ -315,8 +409,8 @@ public class LabOrderService {
                 labOrderItemRepository.save(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient().getUser() != null
-                                                ? item.getLabOrder().getPatient().getUser().getId()
+                                (item.getLabOrder().getPatient() != null
+                                                ? item.getLabOrder().getPatient().getId()
                                                 : null),
                                 "NO SHOW FOR LAB TEST",
                                 "You were not present for your lab test. Kindly request reschedule.");
@@ -328,6 +422,14 @@ public class LabOrderService {
         @Auditable(action = "LAB_ORDER_ITEM_REMOVED", entityType = "LAB_ORDER_ITEM", entityId = "#itemId")
         public String removeOrderItem(UUID itemId) {
 
+                LabOrderItem item = labOrderItemRepository.findByIdAndNotCancelledOrCompleted(itemId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
+
+                LabOrder order = item.getLabOrder();
+
+                order.setTotalAmount(order.getTotalAmount().subtract(item.getLabTest().getPrice()));
+
+                labOrderRepository.save(order);
                 labOrderItemRepository.deleteById(itemId);
 
                 return "Status changed to removed successfully.";
@@ -343,8 +445,8 @@ public class LabOrderService {
                 labOrderItemRepository.save(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient().getUser() != null
-                                                ? item.getLabOrder().getPatient().getUser().getId()
+                                (item.getLabOrder().getPatient() != null
+                                                ? item.getLabOrder().getPatient().getId()
                                                 : null),
                                 "LAB_ORDER_ITEM_CANCELLED",
                                 "Your lab order item is cancelled.");
@@ -377,8 +479,8 @@ public class LabOrderService {
                 labOrderRepository.save(order);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient().getUser() != null
-                                                ? item.getLabOrder().getPatient().getUser().getId()
+                                (item.getLabOrder().getPatient() != null
+                                                ? item.getLabOrder().getPatient().getId()
                                                 : null),
                                 "LAB_TEST_RESULT_UPLOADED",
                                 "Result Report has been uploaded for your lab test: " + item.getLabTest().getName());
@@ -436,7 +538,7 @@ public class LabOrderService {
                 if (order.getAppointment() != null) {
                         invoice.setAppointmentId(order.getAppointment().getId());
                 }
-                invoice.setHospitalId(order.getHospital().getId());
+                invoice.setHospitalId((order.getHospital() != null ? order.getHospital().getId() : null));
                 invoice.setPatientId(order.getPatient().getId());
                 BigDecimal currentTotal = invoice.getInvoiceTotal() != null ? invoice.getInvoiceTotal()
                                 : BigDecimal.ZERO;
@@ -450,13 +552,12 @@ public class LabOrderService {
                 invoiceItem.getInvoiceDetails().put("Lab Tests", tests);
                 invoiceItem.getInvoiceDetails().put("Order Date", order.getSubmittedAt());
 
-
                 invoice.getItems().add(invoiceItem);
 
                 invoiceService.createInvoice(invoice);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (order.getPatient() != null ? order.getPatient().getUser().getId() : null),
+                                (order.getPatient() != null ? order.getPatient().getId() : null),
                                 "LAB_ORDER_INVOICE_GENERATED",
                                 "You latest lab order's invoice has been generated. Please review and clear payment.");
                 notificationService.createNotification(notifcation);
@@ -494,14 +595,27 @@ public class LabOrderService {
                         total = total.add(item.getLabTest().getPrice());
                 }
 
-                CreateInvoiceItemDto invoiceItem = new CreateInvoiceItemDto();
-                invoiceItem.setInvoiceType(InvoiceType.LAB_TESTS_FEE);
-                invoiceItem.setItemTotal(total);
-                invoiceItem.setReferenceId(orderId);
-                invoiceItem.getInvoiceDetails().put("LabOrderId", orderId);
-                invoiceItem.getInvoiceDetails().put("Lab Tests", tests);
+                if (order.getAppointment() != null) {
 
-                invoiceService.createInvoiceItem(order.getAppointment().getId(), invoiceItem);
+                        CreateInvoiceItemDto invoiceItem = new CreateInvoiceItemDto();
+                        invoiceItem.setInvoiceType(InvoiceType.LAB_TESTS_FEE);
+                        invoiceItem.setItemTotal(total);
+                        invoiceItem.setReferenceId(orderId);
+                        invoiceItem.getInvoiceDetails().put("LabOrderId", orderId);
+                        invoiceItem.getInvoiceDetails().put("Lab Tests", tests);
+
+                        invoiceService.createInvoiceItem(order.getAppointment().getId(), invoiceItem);
+                } else {
+                        generateInvoice(orderId);
+                }
+                if (order.getPatient() != null) {
+                        CreateNotificationDto notifcation = new CreateNotificationDto(
+                                        order.getPatient().getId(),
+                                        "PHARMACY_ORDER_CREATED",
+                                        "A pharmacy order has been created for you.");
+
+                        notificationService.createNotification(notifcation);
+                }
 
         }
 
@@ -521,8 +635,8 @@ public class LabOrderService {
                 labOrderItemRepository.save(item);
 
                 CreateNotificationDto notifcation = new CreateNotificationDto(
-                                (item.getLabOrder().getPatient().getUser() != null
-                                                ? item.getLabOrder().getPatient().getUser().getId()
+                                (item.getLabOrder().getPatient() != null
+                                                ? item.getLabOrder().getPatient().getId()
                                                 : null),
                                 "LAB TEST " + item.getStatus(),
                                 "Your requested lab test is scheduled. Please check schedule details.");
@@ -545,9 +659,11 @@ public class LabOrderService {
 
         public LabTestRequestDetailsDto mapOrderItemToTestRequestDto(LabOrderItem item) {
 
-                var profile = item.getRequestedBy() != null ? userService.viewProfile(item.getRequestedBy().getId()) : null;
+                var profile = item.getRequestedBy() != null ? userService.viewProfile(item.getRequestedBy().getId())
+                                : null;
 
-                Integer age = profile != null ? Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears() : null;
+                Integer age = profile != null ? Period.between(profile.getDateOfBirth(), LocalDate.now()).getYears()
+                                : null;
 
                 String fullname = profile != null ? profile.getFirstName() + " " + profile.getLastName() : null;
 

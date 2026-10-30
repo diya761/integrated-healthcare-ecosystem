@@ -1,0 +1,134 @@
+import React, { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { FiArrowRight, FiCheckCircle, FiXCircle } from 'react-icons/fi';
+import { FaRegBuilding } from 'react-icons/fa6';
+import { useGetHospitalDepartmentsQuery } from '../../services/hospitalApi';
+
+function DashboardDepartments() {
+  const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
+
+  // Memoized auth parsing for better performance
+  const hospitalId = useMemo(() => {
+    if (!user?.hospitalRoles) return null;
+    return Object.keys(user.hospitalRoles).find((key) =>
+      user.hospitalRoles[key].includes('ROLE_HOSPITAL_ADMIN')
+    );
+  }, [user]);
+
+  const {
+    data: departments,
+    isLoading,
+    isError,
+  } = useGetHospitalDepartmentsQuery(hospitalId, {
+    skip: !hospitalId,
+  });
+
+  const departmentList = useMemo(() => (departments || []).slice(0, 4), [departments]);
+
+  return (
+    <div className="mt-6 rounded-2xl border border-[#DCE9E6] bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-md">
+      {/* Header Section */}
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3EF] text-[#174D49]">
+            <FaRegBuilding size={20} />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-[#174D49]">
+              Departments
+            </h2>
+            <p className="text-sm font-medium text-gray-500">
+              Overview of active clinical departments
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/manage-hospital')}
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5 text-sm font-semibold text-[#174D49] shadow-sm transition-all hover:bg-[#F5F8F7] hover:text-[#133F3C] active:scale-[0.98]"
+        >
+          Manage departments
+          <FiArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+        </button>
+      </div>
+
+      {/* Content States */}
+      {isLoading ? (
+        <div className="space-y-3 py-2">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="flex items-center justify-between py-1 animate-pulse">
+              <div className="flex items-center gap-3 w-2/3">
+                <div className="h-9 w-9 rounded-xl bg-gray-100 shrink-0" />
+                <div className="h-4 bg-gray-100 rounded w-full" />
+              </div>
+              <div className="h-6 bg-gray-100 rounded-full w-16" />
+            </div>
+          ))}
+        </div>
+      ) : isError ? (
+        <div className="rounded-xl bg-rose-50/60 border border-rose-100 p-4 text-center">
+          <p className="text-sm font-medium text-rose-600">
+            Unable to load dashboard department matrix. Please refresh.
+          </p>
+        </div>
+      ) : departmentList.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-gray-200 bg-[#F8FAFA] px-4 py-8 text-center">
+          <FaRegBuilding className="mx-auto mb-3 text-3xl text-gray-300" />
+          <p className="text-sm font-semibold text-gray-700">No departments setup</p>
+          <p className="mt-1 text-sm text-gray-400 max-w-[220px] mx-auto">
+            Get started by initializing clinical modules in settings.
+          </p>
+        </div>
+      ) : (
+        /* List Matrix */
+        <div className="space-y-1">
+          {departmentList.map((department) => {
+            const isActive = department.active !== false;
+            return (
+              <div
+                key={department.deptId}
+                className="group flex items-center justify-between gap-4 rounded-xl p-2.5 transition-all duration-200 hover:bg-[#F6FAF9]"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5F8F7] text-[#174D49] transition-colors group-hover:bg-[#E8F3EF]">
+                    <FaRegBuilding size={16} />
+                  </div>
+                  <p className="truncate text-md font-semibold text-gray-700 transition-colors group-hover:text-gray-900">
+                    {department.deptName || 'Unnamed Module'}
+                  </p>
+                </div>
+
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-l-2 px-2.5 py-1 text-[12px] font-bold tracking-wide transition-all ${
+                    isActive
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-500'
+                      : 'bg-rose-50 text-rose-600 border-rose-400'
+                  }`}
+                >
+                  {isActive ? <FiCheckCircle size={12} /> : <FiXCircle size={12} />}
+                  {isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Footer Footer Trigger */}
+      {!isLoading && !isError && (departments?.length || 0) > 4 && (
+        <button
+          type="button"
+          onClick={() => navigate('/manage-hospital')}
+          className="group mt-4 flex w-full items-center justify-center gap-2 border-t border-[#E8F0ED] pt-4 text-sm font-bold text-[#174D49] transition-colors hover:text-[#133F3C]"
+        >
+          View all {departments.length} departments
+          <FiArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default DashboardDepartments;

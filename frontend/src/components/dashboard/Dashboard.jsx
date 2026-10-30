@@ -4,10 +4,31 @@ import PermissionGuard from '../auth/PermissionGuard';
 import PendingHospitalRequests from '../hospital/PendingHospitalRequests';
 import WelcomeSection from './WelcomeSection';
 import ViewAllHospitals from '../hospital/ViewAllHospitals';
+import { useSelector } from 'react-redux';
+import { useViewStaffRequestsQuery } from '../../services/hospitalStaffApi';
+import DashboardRecentStaffRequests from './DashboardRecentStaffRequests';
+import DashboardDepartments from './DashboardDepartments';
+import DashboardLabs from './DashboardLabs';
+import DashboardPharmacies from './DashboardPharmacies';
+import TodayAppointments from './TodayAppointments';
 
 function Dashboard() {
   const [tab, setTab] = useState(3);
   const contentRef = useRef(null);
+
+  const { user } = useSelector(state => state.auth);
+  const ifHospitalAdmin = user?.hospitalRoles
+    ? Object.values(user.hospitalRoles).flat().includes("ROLE_HOSPITAL_ADMIN")
+    : false;
+
+  const hospitalId = ifHospitalAdmin && Object.keys(user.hospitalRoles).find(
+    key => user.hospitalRoles[key].includes("ROLE_HOSPITAL_ADMIN")
+  );
+
+  const { data: staffRequests, isLoading, isError, error } = useViewStaffRequestsQuery(hospitalId, {
+    skip: !hospitalId,
+  });
+  console.log(staffRequests);
 
   // first page load
   const isFirstRender = useRef(true);
@@ -33,7 +54,7 @@ function Dashboard() {
   return (
     <>
       <WelcomeSection />
-      
+
       <div ref={contentRef} style={{ scrollMarginTop: '60px' }}>
         <PermissionGuard permission={"VIEW_ADMIN_STATS"}>
           <AdminStats setTab={setTab} />
@@ -62,7 +83,37 @@ function Dashboard() {
             <ViewAllHospitals filterVal={"INACTIVE"} />
           </PermissionGuard>
         )}
+
+        <div className='grid grid-cols-2 gap-5 px-6'>
+          <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
+            <DashboardRecentStaffRequests
+              requests={staffRequests?.filter(request => request.status === 'PENDING')}
+              isLoading={isLoading}
+              isError={isError}
+            />
+          </PermissionGuard>
+          <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
+            <DashboardDepartments />
+          </PermissionGuard>
+
+        </div>
+
+        <div className='grid grid-cols-2 gap-5 px-6'>
+          <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
+            <DashboardLabs />
+          </PermissionGuard>
+          <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
+            <DashboardPharmacies />
+          </PermissionGuard>
+
+        </div>
+        <div className='py-3 px-4'>
+          <PermissionGuard permission={"VIEW_PATIENT_QUEUE"}>
+          <TodayAppointments />
+        </PermissionGuard>
+
       </div>
+    </div >
     </>
   );
 }

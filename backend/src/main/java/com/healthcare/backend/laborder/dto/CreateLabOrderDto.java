@@ -16,11 +16,13 @@ import lombok.Setter;
 @NoArgsConstructor 
 public class CreateLabOrderDto {
 
-    @NotNull 
     private UUID hospitalId;
+
+    private UUID labId;
 
     private UUID appointmentId;
 
+    @NotNull
     private String patientEmail;
 
     private Map<String, Object> additionalDetails = new HashMap<>();

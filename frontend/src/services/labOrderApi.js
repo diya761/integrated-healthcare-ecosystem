@@ -94,6 +94,25 @@ const labOrderApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
         }),
+
+
+        viewPatientLabOrders: builder.query({
+            query: (patientId) => ({
+                url: `/lab-order/patient/view-all?patientId=${patientId}`,
+                method: "GET",
+            }),
+            providesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor"]
+        }),
+
+
+        viewPendingLabOrder: builder.query({
+            query: (createdById) => ({
+                url: `/lab-order/view-pending?createdById=${createdById}`,
+                method: "GET",
+            }),
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
+        }),
+
     })
 })
 
@@ -108,5 +127,7 @@ export const {
     useScheduleLabTestMutation,
     useAddResultReportLabTestMutation,
     useMarkInProgressLabTestMutation,
-    useMarkNoShowLabTestMutation
+    useMarkNoShowLabTestMutation,
+    useViewPatientLabOrdersQuery,
+    useViewPendingLabOrderQuery
 } = labOrderApi;

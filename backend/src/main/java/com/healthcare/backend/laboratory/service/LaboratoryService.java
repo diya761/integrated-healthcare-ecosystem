@@ -224,6 +224,11 @@ public class LaboratoryService {
 
                 return laboratory.getTests().stream().map(test -> new LabTestResponseDto(
                                 test.getLab().getId(),
+                                test.getLab().getName(),
+                                test.getLab().getHospital().getName(),
+                                test.getLab().getHospital().getPhone(),
+                                test.getLab().getHospital().getEmail(),
+                                test.getLab().getHospital().getAddress(),
                                 test.getId(),
                                 test.getName(),
                                 test.getDescription(),
@@ -299,6 +304,11 @@ public class LaboratoryService {
 
                 return tests.stream().map(test -> new LabTestResponseDto(
                                 test.getLab().getId(),
+                                test.getLab().getName(),
+                                test.getLab().getHospital().getName(),
+                                test.getLab().getHospital().getPhone(),
+                                test.getLab().getHospital().getEmail(),
+                                test.getLab().getHospital().getAddress(),
                                 test.getId(),
                                 test.getName(),
                                 test.getDescription(),

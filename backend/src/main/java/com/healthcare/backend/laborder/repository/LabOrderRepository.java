@@ -13,6 +13,10 @@ import java.util.Optional;
 
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.appointment.entity.Appointment;
+import com.healthcare.backend.user.entity.Users;
+import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
+
+
 
 public interface LabOrderRepository extends JpaRepository<LabOrder, UUID> {
 
@@ -26,5 +30,11 @@ public interface LabOrderRepository extends JpaRepository<LabOrder, UUID> {
             AND o.status NOT IN ('CANCELLED', 'COMPLETED')
             """)
     Optional<LabOrder> findByIdAndNotCancelledOrCompleted(@Param("orderId") UUID orderId);
+
+    List<LabOrder> findByPatient(Users patient);
+
+    Optional<LabOrder> findByPatientAndStatus(Users patient, LabOrderStatusEnum status);
+
+    Optional<LabOrder> findByCreatedByAndStatus(Users createdBy, LabOrderStatusEnum status);
 
 }

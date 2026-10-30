@@ -12,6 +12,15 @@ export const pharmacyOrderApi = baseApi.injectEndpoints({
             invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder"],
         }),
 
+        createPatientPharmacyOrder: builder.mutation({
+            query: (data) => ({
+                url: "/pharmacy-order/patient/create",
+                method: "POST",
+                body: data
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "PharmacyOrder"],
+        }),
+
         placePharmacyOrder: builder.mutation({
             query: (orderIds) => ({
                 url: `/pharmacy-order/place`,
@@ -73,6 +82,13 @@ export const pharmacyOrderApi = baseApi.injectEndpoints({
             invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder", "Invoice"],
         }),
 
+        viewAllOrdersPatient: builder.query({
+            query: (userId) => ({
+                url: `/pharmacy-order/patient/view-all?userId=${userId}`,
+                method: "GET"
+            }),
+            providesTags: ["Pharmacy", "PharmacyStaff", "Prescription", "PharmacyOrder", "Patient"],
+        }),
     })
 })
 
@@ -84,5 +100,7 @@ export const {
     useRemoveOrderItemMutation,
     useViewAllOrdersPharmacyQuery,
     useCompleteOrderMutation,
-    useSaveOrderInProgressMutation
+    useSaveOrderInProgressMutation,
+    useViewAllOrdersPatientQuery,
+    useCreatePatientPharmacyOrderMutation
 } = pharmacyOrderApi;

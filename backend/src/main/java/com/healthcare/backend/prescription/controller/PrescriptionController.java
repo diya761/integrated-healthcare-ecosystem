@@ -110,7 +110,7 @@ public class PrescriptionController {
 
     @GetMapping("/get-medicine-options")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<PharmacyMedicineDetails>> getComparisonOptions(@RequestParam UUID prescriptionItemId, @RequestParam UUID medicineId) {
+    public ResponseEntity<List<PharmacyMedicineDetails>> getComparisonOptions(@RequestParam(required = false) UUID prescriptionItemId, @RequestParam UUID medicineId) {
         
         List<PharmacyMedicineDetails> response = prescriptionService.getComparisonOptions(prescriptionItemId, medicineId);
 

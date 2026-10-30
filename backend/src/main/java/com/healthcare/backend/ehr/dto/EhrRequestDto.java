@@ -25,7 +25,6 @@ public class EhrRequestDto {
     @Size(max = 200)
     private String clinicalNotes;
 
-    @NotNull
     private String diagnosis;
 
     private Map<String, Object> vitals = new HashMap<>();
