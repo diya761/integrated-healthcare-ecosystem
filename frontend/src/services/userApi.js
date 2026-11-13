@@ -11,6 +11,14 @@ const userApi = baseApi.injectEndpoints({
             providesTags: ["Appointment", "Doctor", "Patient", "Hospital", "Department", "User"]
         }),
 
+        updateProfile: builder.mutation({
+            query: (data) => ({
+                url: `/user/update-profile?userId=${data.userId}`,
+                body: data,
+                method: "PUT"
+            })
+        }),
+
         viewPatientProfile: builder.query({
             query: (patientId) => ({
                 url: `/user/patient/view-profile?patientId=${patientId}`,
@@ -23,5 +31,6 @@ const userApi = baseApi.injectEndpoints({
 
 export const {
     useViewProfileQuery,
+    useUpdateProfileMutation,
     useViewPatientProfileQuery
 } = userApi;

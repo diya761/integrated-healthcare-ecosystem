@@ -10,27 +10,25 @@ import {
     FiActivity,
     FiClock,
     FiFileText,
-    FiFilter,
-    FiDollarSign,
     FiAlertCircle,
-    FiX,
-    FiEye,
-    FiChevronRight,
     FiExternalLink,
-    FiBell,
     FiCheckCircle,
-    FiEdit2,
-    FiUploadCloud,
-    FiTrash2,
     FiClipboard
 } from 'react-icons/fi';
 import { HiMiniAdjustmentsHorizontal } from "react-icons/hi2";
-import { MdOutlineCancel, MdOutlineEditCalendar, MdPersonOff } from "react-icons/md";
-import { useAddResultReportLabTestMutation, useGetLabTestRequestsQuery, useMarkInProgressLabTestMutation, useMarkNoShowLabTestMutation, useScheduleLabTestMutation } from '../../services/labOrderApi';
+import { MdOutlineEditCalendar, MdPersonOff } from "react-icons/md";
+import { TfiViewListAlt } from "react-icons/tfi";
+import {
+    useAddResultReportLabTestMutation,
+    useGetLabTestRequestsQuery,
+    useMarkInProgressLabTestMutation,
+    useMarkNoShowLabTestMutation,
+    useScheduleLabTestMutation
+} from '../../services/labOrderApi';
 import ProcessLabTestRequest from './ProcessLabTestRequest';
 import { IoMdAddCircle } from 'react-icons/io';
 import LabStaffCreateLabOrder from './LabStaffCreateLabOrder';
-
+import MyDraftLabOrders from './MyDraftLabOrders';
 
 function ManageLabOrders() {
     const { user } = useSelector(state => state.auth);
@@ -42,6 +40,7 @@ function ManageLabOrders() {
     const [selectedDate, setSelectedDate] = useState('');
     const [selectedRequest, setSelectedRequest] = useState(null);
     const [createOrder, setCreateOrder] = useState(false);
+    const [viewDraftOrders, setViewDraftOrders] = useState(false);
 
     const [showScheduleForm, setShowScheduleForm] = useState(false);
     const [scheduleData, setScheduleData] = useState({
@@ -90,21 +89,19 @@ function ManageLabOrders() {
     } = useGetLabTestRequestsQuery(labIds, {
         skip: labIds.length === 0
     });
-    console.log("OrdersData:", ordersData);
 
-    const [scheduleTest, { isLoading: isSchedulingTest }] = useScheduleLabTestMutation();
-    const [markInProgress, { isLoading: markingInProgress }] = useMarkInProgressLabTestMutation();
-    const [markNoShow, { isLoading: markingNoShow }] = useMarkNoShowLabTestMutation();
-    const [addResults, { isLoading: addingResult }] = useAddResultReportLabTestMutation();
-
+    const [scheduleTest] = useScheduleLabTestMutation();
+    const [markInProgress] = useMarkInProgressLabTestMutation();
+    const [markNoShow] = useMarkNoShowLabTestMutation();
+    const [addResults] = useAddResultReportLabTestMutation();
 
     const orders = useMemo(
-        () => Array.isArray(ordersData) ? ordersData : [],
+        () => (Array.isArray(ordersData) ? ordersData : []),
         [ordersData]
     );
 
     const getLabName = labId =>
-        labList.find(lab => lab.id === labId)?.name || 'Laboratory';
+        labList.find(lab => String(lab.id) === String(labId))?.name || 'Laboratory';
 
     const isScheduled = order =>
         Boolean(order.scheduledDate && order.scheduledTime) && order.status === 'SCHEDULED';
@@ -119,7 +116,7 @@ function ManageLabOrders() {
             };
         }
 
-        if (order.status == 'IN_PROGRESS') {
+        if (order.status === 'IN_PROGRESS') {
             return {
                 key: 'inProgress',
                 label: 'In Progress',
@@ -128,7 +125,7 @@ function ManageLabOrders() {
             };
         }
 
-        if (order.status == 'NO_SHOW') {
+        if (order.status === 'NO_SHOW') {
             return {
                 key: 'no_show',
                 label: 'No Show',
@@ -137,7 +134,7 @@ function ManageLabOrders() {
             };
         }
 
-        if (order.status == 'RESCHEDULED') {
+        if (order.status === 'RESCHEDULED') {
             return {
                 key: 'rescheduled',
                 label: 'Rescheduled',
@@ -162,8 +159,6 @@ function ManageLabOrders() {
             dot: 'bg-amber-500'
         };
     };
-
-
 
     const formatDate = date => {
         if (!date) return 'Not available';
@@ -282,28 +277,6 @@ function ManageLabOrders() {
             );
     }, [matchesFilters, selectedStatus]);
 
-    const summaryCounts = useMemo(() => {
-        const counts = {
-            total: filteredOrders.length,
-            pending: 0,
-            scheduled: 0,
-            no_show: 0,
-            rescheduled: 0,
-            cancelled: 0,
-            inProgress: 0,
-            completed: 0
-        };
-
-        filteredOrders.forEach(order => {
-            const statusKey = getStatus(order)?.key;
-            if (counts[statusKey] !== undefined) {
-                counts[statusKey]++;
-            }
-        });
-
-        return counts;
-    }, [filteredOrders]);
-
     const hasActiveFilters =
         selectedLabId !== 'all' ||
         selectedStatus !== 'all' ||
@@ -420,7 +393,6 @@ function ManageLabOrders() {
                 scheduledTime: '',
                 instructions: ''
             });
-
         } catch (error) {
             setScheduleError(
                 error?.data?.message ||
@@ -484,11 +456,11 @@ function ManageLabOrders() {
 
     const handleMarkInProgress = async () => {
         await markInProgress(selectedRequest?.itemId).unwrap();
-    }
+    };
 
     const handleMarkNoShow = async () => {
         await markNoShow(selectedRequest?.itemId).unwrap();
-    }
+    };
 
     return (
         <div className="min-h-screen bg-[#F5F8F7] p-3 sm:p-5">
@@ -499,62 +471,82 @@ function ManageLabOrders() {
                     {/* Title & Info */}
                     <div className="shrink-0">
                         <h1 className="text-2xl font-bold tracking-tight text-[#174D49] md:text-[28px]">
-                            Manage Lab Test Requests
+                            {viewDraftOrders ? 'Draft Lab Orders' : 'Manage Lab Test Requests'}
                         </h1>
                         <p className="mt-1 text-md text-gray-500">
-                            Manage schedules, test requests, and reports.
+                            {viewDraftOrders
+                                ? 'Review, edit, or submit your saved draft lab orders.'
+                                : 'Manage schedules, test requests, and reports.'}
                         </p>
                     </div>
 
                     {/* Controls Sub-Group */}
                     <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end sm:justify-end w-full">
-                        <div className="w-full sm:max-w-md ml-10 lg:max-w-lg sm:flex-1">
-                            <div className="relative group">
-                                <FiSearch
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-700 transition-colors group-focus-within:text-[#1A6A56]"
-                                    size={16}
-                                />
-                                <input
-                                    id="testName"
-                                    type="text"
-                                    value={testName}
-                                    onChange={e => setTestName(e.target.value)}
-                                    placeholder="Search lab tests..."
-                                    className="w-full rounded-xl border border-[#DCE9E6] bg-white py-2 pl-9 pr-3 text-sm text-gray-800 outline-none transition-all placeholder:text-gray-600 hover:border-[#B5D4CB] focus:bg-white focus:border-[#1A6A56] focus:ring-4 focus:ring-[#1A6A56]/10"
-                                />
-                            </div>
-                        </div>
+                        {!viewDraftOrders && (
+                            <>
+                                <div className="w-full sm:max-w-md lg:ml-10 lg:max-w-lg sm:flex-1">
+                                    <div className="relative group">
+                                        <FiSearch
+                                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-700 transition-colors group-focus-within:text-[#1A6A56]"
+                                            size={16}
+                                        />
+                                        <input
+                                            id="testName"
+                                            type="text"
+                                            value={testName}
+                                            onChange={e => setTestName(e.target.value)}
+                                            placeholder="Search lab tests..."
+                                            className="w-full rounded-xl border border-[#DCE9E6] bg-white py-2 pl-9 pr-3 text-sm text-gray-800 outline-none transition-all placeholder:text-gray-600 hover:border-[#B5D4CB] focus:bg-white focus:border-[#1A6A56] focus:ring-4 focus:ring-[#1A6A56]/10"
+                                        />
+                                    </div>
+                                </div>
 
-                        {/* Date Filter */}
-                        <div className="w-full sm:w-48 shrink-0">
-                            <div className="relative group">
-                                <FiCalendar
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1A6A56]"
-                                    size={16}
-                                />
-                                <input
-                                    id="requestDate"
-                                    type="date"
-                                    value={selectedDate}
-                                    onChange={e => setSelectedDate(e.target.value)}
-                                    className="w-full rounded-xl border border-[#DCE9E6] bg-white py-2 pl-9 pr-3 text-sm text-gray-700 outline-none transition-all hover:border-[#B5D4CB] focus:bg-white focus:border-[#1A6A56] focus:ring-4 focus:ring-[#1A6A56]/10"
-                                />
-                            </div>
-                        </div>
+                                {/* Date Filter */}
+                                <div className="w-full sm:w-40 shrink-0">
+                                    <div className="relative group">
+                                        <FiCalendar
+                                            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1A6A56]"
+                                            size={16}
+                                        />
+                                        <input
+                                            id="requestDate"
+                                            type="date"
+                                            value={selectedDate}
+                                            onChange={e => setSelectedDate(e.target.value)}
+                                            className="w-full rounded-xl border border-[#DCE9E6] bg-white py-2 pl-9 pr-3 text-sm text-gray-700 outline-none transition-all hover:border-[#B5D4CB] focus:bg-white focus:border-[#1A6A56] focus:ring-4 focus:ring-[#1A6A56]/10"
+                                        />
+                                    </div>
+                                </div>
+                            </>
+                        )}
 
-                        <button type="button" onClick={() => setCreateOrder(true)} className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#174D49] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#1A6A56]">
+                        <button
+                            type="button"
+                            onClick={() => setCreateOrder(true)}
+                            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#174D49] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#1A6A56]"
+                        >
                             <IoMdAddCircle size={18} /> Create Order
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setViewDraftOrders(prev => !prev)}
+                            className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${viewDraftOrders
+                                    ? 'border-[#174D49] bg-white text-[#174D49] hover:bg-[#EFF6F4]'
+                                    : 'border-transparent bg-[#174D49] text-white hover:bg-[#1A6A56]'
+                                }`}
+                        >
+                            <TfiViewListAlt size={13} />
+                            {viewDraftOrders ? 'Back to All Requests' : 'Draft Orders'}
                         </button>
                     </div>
                 </div>
 
-                {/* Laboratory Tabs */}
-                {!isLabsLoading && !isLabsError && labList.length > 0 && (
+                {/* Laboratory Tabs (shown only on active requests view) */}
+                {!viewDraftOrders && !isLabsLoading && !isLabsError && labList.length > 0 && (
                     <section className="rounded-xl border border-[#DCE9E6] bg-white p-3 sm:p-4">
-                        {/* Parent wrapper to align content and position refresh at the top right */}
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-
-                            {/* Laboratory tabs container (handles horizontal scroll independently) */}
+                            {/* Laboratory tabs container */}
                             <div className="flex flex-1 gap-2 overflow-x-auto pb-1">
                                 <button
                                     type="button"
@@ -564,7 +556,7 @@ function ManageLabOrders() {
                                         : 'border-[#DCE9E6] bg-white text-gray-900 hover:bg-[#F5FAF8]'
                                         }`}
                                 >
-                                    <span className="block text-md font-semibold"> All Laboratories </span>
+                                    <span className="block text-md font-semibold">All Laboratories</span>
                                     <span className={`mt-0.5 block text-sm ${selectedLabId === 'all' ? 'text-emerald-100' : 'text-gray-600'}`}>
                                         {orders.length} {orders.length === 1 ? "request" : "requests"}
                                     </span>
@@ -584,7 +576,7 @@ function ManageLabOrders() {
                                                 : 'border-[#DCE9E6] bg-white text-gray-900 hover:bg-[#F5FAF8]'
                                                 }`}
                                         >
-                                            <span className="block max-w-48 truncate text-md font-semibold"> {lab.name} </span>
+                                            <span className="block max-w-48 truncate text-md font-semibold">{lab.name}</span>
                                             <span className={`mt-0.5 block text-sm ${isSelected ? 'text-emerald-100' : 'text-gray-600'}`}>
                                                 {count} {count === 1 ? "request" : "requests"}
                                             </span>
@@ -593,7 +585,7 @@ function ManageLabOrders() {
                                 })}
                             </div>
 
-                            {/* Refresh Button - Pulled outside the scroll view, pinned to top-right on larger screens */}
+                            {/* Refresh Button */}
                             <button
                                 type="button"
                                 onClick={() => refetch()}
@@ -603,277 +595,294 @@ function ManageLabOrders() {
                                 <FiRefreshCw className={isPageLoading ? 'animate-spin' : ''} />
                                 Refresh
                             </button>
-
                         </div>
                     </section>
                 )}
 
-                <section className="overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-3 sm:p-4 mb-2">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        {/* Horizontal Status Filters */}
-                        <div className="flex flex-1 flex-col gap-5">
-                            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
-                                {statusOptions.map(option => {
-                                    const Icon = option.icon;
-                                    const isSelected = selectedStatus === option.key;
-                                    const count = statusCounts[option.key] || 0;
+                {viewDraftOrders ? (
+                    <MyDraftLabOrders
+                        labList={labList}
+                        selectedLabId={selectedLabId}
+                        onOrderSubmitted={() => {
+                            setViewDraftOrders(false);
+                            refetch();
+                        }}
+                    />
+                ) : (
+                    <>
+                        {/* Status Filters */}
+                        <section className="overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-3 sm:p-4 mb-2">
+                            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                                <div className="flex flex-1 flex-col gap-5">
+                                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                                        {statusOptions.map(option => {
+                                            const Icon = option.icon;
+                                            const isSelected = selectedStatus === option.key;
+                                            const count = statusCounts[option.key] || 0;
 
-                                    return (
-                                        <button
-                                            key={option.key}
-                                            type="button"
-                                            onClick={() => setSelectedStatus(option.key)}
-                                            className={`inline-flex min-w-fit items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all ${isSelected
-                                                ? 'border-[#174D49] bg-[#174D49] text-white shadow-sm shadow-[#174D49]/10'
-                                                : 'border-[#DCE9E6] bg-white text-gray-600 hover:border-[#B5D4CB] hover:bg-[#F5FAF8]'
-                                                }`}
-                                        >
-                                            <Icon size={16} className={isSelected ? 'text-white' : 'text-[#1A6A56]'} />
-                                            <span>{option.label}</span>
-                                            <span className={`rounded-md px-1.5 py-0.5 text-xs font-bold transition-colors ${isSelected
-                                                ? 'bg-white/20 text-white'
-                                                : 'bg-[#E8F3EF] text-[#1A6A56]'
-                                                }`}>
-                                                {count}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
+                                            return (
+                                                <button
+                                                    key={option.key}
+                                                    type="button"
+                                                    onClick={() => setSelectedStatus(option.key)}
+                                                    className={`inline-flex min-w-fit items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all ${isSelected
+                                                        ? 'border-[#174D49] bg-[#174D49] text-white shadow-sm shadow-[#174D49]/10'
+                                                        : 'border-[#DCE9E6] bg-white text-gray-600 hover:border-[#B5D4CB] hover:bg-[#F5FAF8]'
+                                                        }`}
+                                                >
+                                                    <Icon size={16} className={isSelected ? 'text-white' : 'text-[#1A6A56]'} />
+                                                    <span>{option.label}</span>
+                                                    <span className={`rounded-md px-1.5 py-0.5 text-xs font-bold transition-colors ${isSelected
+                                                        ? 'bg-white/20 text-white'
+                                                        : 'bg-[#E8F3EF] text-[#1A6A56]'
+                                                        }`}>
+                                                        {count}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
                             </div>
-                        </div>
+                        </section>
 
+                        {/* Requests List */}
+                        <section>
+                            <div className="mb-1 pl-2 flex flex-wrap items-center justify-between gap-2">
+                                <p className="mt-0.5 text-sm text-gray-500">
+                                    Showing {filteredOrders.length} of {orders.length} requests
+                                    {selectedLabId !== 'all' && ` · ${getLabName(selectedLabId)}`}
+                                    {selectedStatus !== 'all' && ` · ${statusOptions.find(s => s.key === selectedStatus)?.label}`}
+                                </p>
 
-                    </div>
+                                <span className="rounded-lg border border-[#DCE9E6] bg-white px-3 py-1.5 text-sm font-semibold text-[#174D49]">
+                                    {filteredOrders.length} results
+                                </span>
+                            </div>
 
-
-                </section>
-
-                {/* Requests List */}
-                <section>
-                    <div className="mb-1 pl-2 flex flex-wrap items-center justify-between gap-2">
-                        <p className="mt-0.5 text-sm text-gray-500">
-                            Showing {filteredOrders.length} of {orders.length} requests
-                            {selectedLabId !== 'all' &&
-                                ` · ${getLabName(selectedLabId)}`}
-                            {selectedStatus !== 'all' &&
-                                ` · ${statusOptions.find(s => s.key === selectedStatus)?.label}`}
-                        </p>
-
-                        <span className="rounded-lg border border-[#DCE9E6] bg-white px-3 py-1.5 text-sm font-semibold text-[#174D49]">
-                            {filteredOrders.length} results
-                        </span>
-                    </div>
-
-                    {isPageLoading ? (
-                        <div className="flex flex-col items-center justify-center rounded-xl border border-[#DCE9E6] bg-white py-12">
-                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#DCE9E6] border-t-[#1A6A56]" />
-                            <p className="mt-3 text-sm text-gray-500">
-                                Loading laboratory requests...
-                            </p>
-                        </div>
-                    ) : isLabsError || isError ? (
-                        <div className="rounded-xl border border-red-100 bg-white px-5 py-10 text-center">
-                            <FiAlertCircle className="mx-auto text-2xl text-red-500" />
-                            <h3 className="mt-2 font-semibold text-gray-800">
-                                Unable to load requests
-                            </h3>
-                            <p className="mt-1 text-sm text-gray-500">
-                                Something went wrong while fetching laboratory data.
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => refetch()}
-                                className="mt-3 rounded-lg bg-[#174D49] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1A6A56]"
-                            >
-                                Try Again
-                            </button>
-                        </div>
-                    ) : labList.length === 0 ? (
-                        <div className="rounded-xl border border-[#DCE9E6] bg-white px-5 py-12 text-center">
-                            <FiActivity className="mx-auto text-3xl text-[#8BB9AC]" />
-                            <h3 className="mt-3 font-semibold text-[#174D49]">
-                                No laboratories assigned
-                            </h3>
-                            <p className="mt-1 text-sm text-gray-500">
-                                You don't currently belong to any laboratory.
-                            </p>
-                        </div>
-                    ) : filteredOrders.length === 0 ? (
-                        <div className="rounded-xl border border-[#DCE9E6] bg-white px-5 py-10 text-center">
-                            <FiSearch className="mx-auto text-3xl text-[#8BB9AC]" />
-                            <h3 className="mt-3 font-semibold text-[#174D49]">No test requests found</h3>
-                            <p className="mt-1 text-sm text-gray-500">
-                                Try changing the laboratory, status, or search filters.
-                            </p>
-                            {hasActiveFilters && (
-                                <button
-                                    type="button"
-                                    onClick={clearFilters}
-                                    className="mt-3 text-sm font-semibold text-[#1A6A56] hover:underline"
-                                >
-                                    Clear all filters
-                                </button>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="overflow-x-auto rounded-xl border border-[#DCE9E6] bg-white">
-                            <table className="w-full min-w-[900px] border-collapse text-left text-sm text-gray-500">
-                                <thead>
-                                    <tr className="border-b border-[#DCE9E6] bg-[#E8F3EF]/30 text-xs font-bold uppercase tracking-wider text-[#174D49]">
-                                        <th className="px-6 py-4">Test Details</th>
-                                        <th className="px-6 py-4">Requested By</th>
-                                        <th className="px-6 py-4">Laboratory</th>
-                                        <th className="px-6 py-4">Created Date</th>
-                                        <th className="px-6 py-4">Price</th>
-                                        <th className="px-6 py-4">Status</th>
-                                        <th className="px-6 py-4 text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#DCE9E6]">
-                                    {filteredOrders.map((order) => {
-                                        const status = getStatus(order);
-
-                                        // Match condition where status label or data property is scheduled
-                                        const isCurrentlyScheduled = isScheduled(order) || (order?.status === 'SCHEDULED' || order?.status === 'RESCHEDULED') || status.label?.toLowerCase() === 'scheduled';
-
-                                        return (
-                                            <tr key={order.itemId} className="transition hover:bg-[#E8F3EF]/10">
-                                                {/* Test Details */}
-                                                <td className="px-4 py-4">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="flex p-2 shrink-0 items-center justify-center rounded-lg bg-[#E8F3EF] text-[#1A6A56]">
-                                                            #{order.itemId?.slice(0, 6)}
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <p className="truncate font-bold text-[#174D49] text-[16px]">
-                                                                {order.testName || 'Unnamed Test'}
-                                                            </p>
-                                                            {isCurrentlyScheduled && (
-                                                                <div className="mt-1 inline-flex flex-col gap-1 rounded bg-indigo-50 px-2 py-1 text-[12px] text-indigo-700">
-                                                                    <div className="flex items-center gap-1">
-                                                                        <FiCalendar size={12} className="shrink-0" />
-                                                                        <span className="font-semibold">
-                                                                            Scheduled:
-                                                                        </span>
-                                                                    </div>
-                                                                    <span className="font-semibold">
-                                                                        {formatDate(order.scheduledDate)} {formatScheduledTime(order.scheduledTime)}
-                                                                    </span>
-
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </td>
-
-                                                {/* Requested By (New Column) */}
-                                                <td className="px-6 py-4">
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <span className="font-bold text-gray-800 text-sm">
-                                                            {order.requestedByName || 'N/A'}
-                                                            {order.requestedByAge && <span className="ml-1 text-xs font-medium text-gray-600">({order.requestedByAge} Yrs)</span>}
-                                                        </span>
-                                                        <span className="text-sm text-gray-600 truncate max-w-[180px]">
-                                                            {order.requestedByEmail || 'No email provided'}
-                                                        </span>
-                                                    </div>
-                                                </td>
-
-                                                {/* Laboratory */}
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                                    <span className="inline-flex items-center rounded-full border border-[#DCE9E6] bg-[#E8F3EF]/40 px-2.5 py-0.5 font-medium text-[#174D49]">
-                                                        {getLabName(order.labId)}
-                                                    </span>
-                                                </td>
-
-                                                {/* Created Date */}
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm">
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <span className="inline-flex items-center gap-1 text-gray-800">
-                                                            <FiCalendar size={12} className="text-[#1A6A56]" />
-                                                            {formatDate(order.requestedAt)}
-                                                        </span>
-                                                        <span className="inline-flex items-center gap-1 text-[12px] text-gray-600">
-                                                            <FiClock size={12} className="text-[#1A6A56]" />
-                                                            {formatTime(order.requestedAt) || 'Time unavailable'}
-                                                        </span>
-                                                    </div>
-                                                </td>
-
-                                                {/* Price */}
-                                                <td className="px-6 py-4 text-[16px] whitespace-nowrap font-semibold text-[#174D49]">
-                                                    ₹{Number(order.testPrice || 0).toLocaleString('en-IN')}
-                                                </td>
-
-                                                {/* Status */}
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[14px] font-semibold ${status.style}`}>
-                                                        <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-                                                        {status.label}
-                                                    </span>
-                                                </td>
-
-                                                {/* Actions */}
-                                                <td className="px-6 py-4 whitespace-nowrap text-right">
-                                                    <div className="flex items-center justify-end gap-4">
-                                                        {order.resultReportUrl ? (
-                                                            <a href={order.resultReportUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-md font-semibold text-[#1A6A56] hover:underline">
-                                                                <FiFileText size={14} /> View Report <FiExternalLink size={10} />
-                                                            </a>
-                                                        ) : (
-                                                            <button type="button" onClick={() => openRequest(order)} className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#174D49] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#1A6A56]">
-                                                                <HiMiniAdjustmentsHorizontal size={18} /> Manage
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
+                            {isPageLoading ? (
+                                <div className="flex flex-col items-center justify-center rounded-xl border border-[#DCE9E6] bg-white py-12">
+                                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#DCE9E6] border-t-[#1A6A56]" />
+                                    <p className="mt-3 text-sm text-gray-500">
+                                        Loading laboratory requests...
+                                    </p>
+                                </div>
+                            ) : isLabsError || isError ? (
+                                <div className="rounded-xl border border-red-100 bg-white px-5 py-10 text-center">
+                                    <FiAlertCircle className="mx-auto text-2xl text-red-500" />
+                                    <h3 className="mt-2 font-semibold text-gray-800">
+                                        Unable to load requests
+                                    </h3>
+                                    <p className="mt-1 text-sm text-gray-500">
+                                        Something went wrong while fetching laboratory data.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => refetch()}
+                                        className="mt-3 rounded-lg bg-[#174D49] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1A6A56]"
+                                    >
+                                        Try Again
+                                    </button>
+                                </div>
+                            ) : labList.length === 0 ? (
+                                <div className="rounded-xl border border-[#DCE9E6] bg-white px-5 py-12 text-center">
+                                    <FiActivity className="mx-auto text-3xl text-[#8BB9AC]" />
+                                    <h3 className="mt-3 font-semibold text-[#174D49]">
+                                        No laboratories assigned
+                                    </h3>
+                                    <p className="mt-1 text-sm text-gray-500">
+                                        You don't currently belong to any laboratory.
+                                    </p>
+                                </div>
+                            ) : filteredOrders.length === 0 ? (
+                                <div className="rounded-xl border border-[#DCE9E6] bg-white px-5 py-10 text-center">
+                                    <FiSearch className="mx-auto text-3xl text-[#8BB9AC]" />
+                                    <h3 className="mt-3 font-semibold text-[#174D49]">No test requests found</h3>
+                                    <p className="mt-1 text-sm text-gray-500">
+                                        Try changing the laboratory, status, or search filters.
+                                    </p>
+                                    {hasActiveFilters && (
+                                        <button
+                                            type="button"
+                                            onClick={clearFilters}
+                                            className="mt-3 text-sm font-semibold text-[#1A6A56] hover:underline"
+                                        >
+                                            Clear all filters
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto rounded-xl border border-[#DCE9E6] bg-white">
+                                    <table className="w-full min-w-[950px] border-collapse text-left text-sm text-gray-500">
+                                        <thead>
+                                            <tr className="border-b border-[#DCE9E6] bg-[#E8F3EF]/30 text-xs font-bold uppercase tracking-wider text-[#174D49]">
+                                                <th className="px-6 py-4">Test Details</th>
+                                                <th className="px-6 py-4">Requested By</th>
+                                                <th className="px-4 py-4">Laboratory</th>
+                                                <th className="px-6 py-4">Created Date</th>
+                                                <th className="px-6 py-4">Price</th>
+                                                <th className="px-6 py-4">Status</th>
+                                                <th className="px-6 py-4 text-right">Actions</th>
                                             </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                                        </thead>
+                                        <tbody className="divide-y divide-[#DCE9E6]">
+                                            {filteredOrders.map((order) => {
+                                                const status = getStatus(order);
+                                                const isCurrentlyScheduled =
+                                                    isScheduled(order) ||
+                                                    order?.status === 'SCHEDULED' ||
+                                                    order?.status === 'RESCHEDULED' ||
+                                                    status.label?.toLowerCase() === 'scheduled';
 
-                    )}
-                </section>
+                                                return (
+                                                    <tr key={order.itemId} className="transition hover:bg-[#E8F3EF]/10">
+                                                        {/* Test Details */}
+                                                        <td className="px-4 py-4">
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="flex p-2 shrink-0 items-center justify-center rounded-lg bg-[#E8F3EF] text-[#1A6A56]">
+                                                                    #{order.itemId?.slice(0, 6)}
+                                                                </div>
+                                                                <div className="min-w-0">
+                                                                    <p className="truncate font-bold text-[#174D49] text-[16px]">
+                                                                        {order.testName || 'Unnamed Test'}
+                                                                    </p>
+                                                                    {isCurrentlyScheduled && (
+                                                                        <div className="mt-1 inline-flex flex-col gap-1 rounded bg-indigo-50 px-2 py-1 text-[12px] text-indigo-700">
+                                                                            <div className="flex items-center gap-1">
+                                                                                <FiCalendar size={12} className="shrink-0" />
+                                                                                <span className="font-semibold">
+                                                                                    Scheduled:
+                                                                                </span>
+                                                                            </div>
+                                                                            <span className="font-semibold">
+                                                                                {formatDate(order.scheduledDate)} {formatScheduledTime(order.scheduledTime)}
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Requested By */}
+                                                        <td className="px-6 py-4">
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span className="font-bold text-gray-800 text-sm">
+                                                                    {order.requestedByName || 'N/A'}
+                                                                </span>
+
+                                                                <span className="text-sm text-gray-600 truncate max-w-[180px]">
+                                                                    Patient: {order.requestedByEmail || 'No email provided'}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Laboratory */}
+                                                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                                                            <span className="inline-flex items-center rounded-full border border-[#DCE9E6] bg-[#E8F3EF]/40 px-2.5 py-0.5 font-medium text-[#174D49]">
+                                                                {getLabName(order.labId)}
+                                                            </span>
+                                                        </td>
+
+                                                        {/* Created Date */}
+                                                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span className="inline-flex items-center gap-1 text-gray-800">
+                                                                    <FiCalendar size={12} className="text-[#1A6A56]" />
+                                                                    {formatDate(order.requestedAt)}
+                                                                </span>
+                                                                <span className="inline-flex items-center gap-1 text-[12px] text-gray-600">
+                                                                    <FiClock size={12} className="text-[#1A6A56]" />
+                                                                    {formatTime(order.requestedAt) || 'Time unavailable'}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Price */}
+                                                        <td className="px-6 py-4 text-[16px] whitespace-nowrap font-semibold text-[#174D49]">
+                                                            ₹{Number(order.testPrice || 0).toLocaleString('en-IN')}
+                                                        </td>
+
+                                                        {/* Status */}
+                                                        <td className="px-6 py-4 whitespace-nowrap">
+                                                            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[14px] font-semibold ${status.style}`}>
+                                                                <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+                                                                {status.label}
+                                                            </span>
+                                                        </td>
+
+                                                        {/* Actions */}
+                                                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                                                            <div className="flex items-center justify-end gap-4">
+                                                                {order.resultReportUrl ? (
+                                                                    <a
+                                                                        href={order.resultReportUrl}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="inline-flex items-center gap-1 text-md font-semibold text-[#1A6A56] hover:underline"
+                                                                    >
+                                                                        <FiFileText size={14} /> View Report <FiExternalLink size={10} />
+                                                                    </a>
+                                                                ) : (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => openRequest(order)}
+                                                                        className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#174D49] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#1A6A56]"
+                                                                    >
+                                                                        <HiMiniAdjustmentsHorizontal size={18} /> Manage
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
+
+                        {/* Manage Request Modal */}
+                        {selectedRequest && (
+                            <ProcessLabTestRequest
+                                selectedRequest={selectedRequest}
+                                closeModal={closeModal}
+                                handleScheduleSubmit={handleScheduleSubmit}
+                                getStatus={getStatus}
+                                formatDate={formatDate}
+                                isScheduled={isScheduled}
+                                showScheduleForm={showScheduleForm}
+                                setScheduleError={setScheduleError}
+                                setShowScheduleForm={setShowScheduleForm}
+                                getToday={getToday}
+                                scheduleData={scheduleData}
+                                setScheduleData={setScheduleData}
+                                scheduleError={scheduleError}
+                                isSavingSchedule={isSavingSchedule}
+                                handleMarkNoShow={handleMarkNoShow}
+                                handleMarkInProgress={handleMarkInProgress}
+                                handleReportUpload={handleReportUpload}
+                                handleFileChange={handleFileChange}
+                                fileInputRef={fileInputRef}
+                                isUploadingReport={isUploadingReport}
+                                reportError={reportError}
+                                fileError={fileError}
+                                selectedFile={selectedFile}
+                                formatScheduledTime={formatScheduledTime}
+                            />
+                        )}
+                    </>
+                )}
+
+                {/* Create Order Modal (accessible from both Requests and Drafts views) */}
+                {createOrder && (
+                    <LabStaffCreateLabOrder
+                        labId={selectedLabId === 'all' ? null : selectedLabId}
+                        onClose={() => setCreateOrder(false)}
+                    />
+                )}
             </div>
-
-            {/* Manage Request Modal */}
-            {selectedRequest && (
-                <ProcessLabTestRequest
-                    selectedRequest={selectedRequest}
-                    closeModal={closeModal}
-                    handleScheduleSubmit={handleScheduleSubmit}
-                    getStatus={getStatus}
-                    formatDate={formatDate}
-                    isScheduled={isScheduled}
-                    showScheduleForm={showScheduleForm}
-                    setScheduleError={setScheduleError}
-                    setShowScheduleForm={setShowScheduleForm}
-                    getToday={getToday}
-                    scheduleData={scheduleData}
-                    setScheduleData={setScheduleData}
-                    scheduleError={scheduleError}
-                    isSavingSchedule={isSavingSchedule}
-                    handleMarkNoShow={handleMarkNoShow}
-                    handleMarkInProgress={handleMarkInProgress}
-                    handleReportUpload={handleReportUpload}
-                    handleFileChange={handleFileChange}
-                    fileInputRef={fileInputRef}
-                    isUploadingReport={isUploadingReport}
-                    reportError={reportError}
-                    fileError={fileError}
-                    selectedFile={selectedFile}
-                    formatScheduledTime={formatScheduledTime}
-                />
-            )
-            }
-
-
-            {
-                createOrder && <LabStaffCreateLabOrder labId={(selectedLabId === "all" ? null : selectedLabId)} onClose={() => setCreateOrder(false)}/>
-            }
-        </div >
+        </div>
     );
 }
 

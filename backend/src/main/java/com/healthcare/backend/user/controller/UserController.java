@@ -49,17 +49,17 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
     
-    @PutMapping("/update-profile/{userId}")
-    @PreAuthorize("@hospitalSecurity.hasProfilePermission(#userId, 'UPDATE_PROFILE')")
-    public ResponseEntity<String> updateUserProfile(@PathVariable UUID userId, @RequestBody UpdateUserRequestDto request) {
+    @PutMapping("/update-profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<String> updateUserProfile(@RequestParam UUID userId, @RequestBody UpdateUserRequestDto request) {
         
-        String response = userService.updateUserProfile(userId, request);
+        userService.updateUserProfile(userId, request);
         
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/view-profile")
-    @PreAuthorize("@hospitalSecurity.hasProfilePermission(#userId, 'VIEW_PROFILE')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ProfileDto> viewProfile(@RequestParam UUID userId) {
 
         ProfileDto profile = userService.viewProfile(userId);

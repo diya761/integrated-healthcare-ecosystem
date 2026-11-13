@@ -21,6 +21,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -50,7 +51,7 @@ public class LabOrderController {
     // patient can view its lab-order, lab staff can view lab-order of their
     // hospital
     // doctor can view their appointment's lab order
-    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
+    // @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
     public ResponseEntity<LabOrderResponseDto> viewLabOrder(@RequestParam UUID labOrderId) {
 
         LabOrderResponseDto response = labOrderService.viewLabOrder(labOrderId);
@@ -65,7 +66,19 @@ public class LabOrderController {
     // @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
     public ResponseEntity<LabOrderResponseDto> viewPendingLabOrder(@RequestParam UUID createdById ) {
 
-        LabOrderResponseDto response = labOrderService.viewPendingLabOrder(createdById);
+        LabOrderResponseDto response = labOrderService.viewDraftLabOrder(createdById);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/staff/view-pending")
+    // patient can view its lab-order, lab staff can view lab-order of their
+    // hospital
+    // doctor can view their appointment's lab order
+    // @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
+    public ResponseEntity<List<LabOrderResponseDto>> viewPendingLabOrdersByStaff(@RequestParam UUID createdById ) {
+
+        List<LabOrderResponseDto> response = labOrderService.viewPendingLabOrdersByStaff(createdById);
 
         return ResponseEntity.ok(response);
     }
@@ -154,6 +167,15 @@ public class LabOrderController {
         result.put("message", response);
 
         return ResponseEntity.ok(result);
+    }
+
+
+    @DeleteMapping("/delete")
+    public ResponseEntity<String> deleteLabOrder(@RequestParam UUID labOrderId){
+
+        labOrderService.deleteLabOrder(labOrderId);
+
+        return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/item/add-results")

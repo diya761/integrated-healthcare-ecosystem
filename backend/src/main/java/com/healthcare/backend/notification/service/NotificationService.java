@@ -4,6 +4,7 @@ import com.healthcare.backend.user.repository.UserRepository;
 
 import com.healthcare.backend.user.service.UserService;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
@@ -58,5 +59,10 @@ public class NotificationService {
                 notification.getMessage(),
                 notification.getCreatedAt()
             )).toList();
+    }
+
+    public void deleteNotification(UUID notificationId){
+
+        notificationRepository.deleteById(notificationId);
     }
 }

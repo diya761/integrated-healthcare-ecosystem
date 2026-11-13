@@ -3,22 +3,18 @@ package com.healthcare.backend.laborder.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.hospital.entity.Hospital;
+import com.healthcare.backend.laboratory.entity.Laboratory;
 import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
 import com.healthcare.backend.user.entity.Users;
 
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -48,6 +44,10 @@ public class LabOrder {
     @JoinColumn(name = "hospital_id", nullable = false)
     private Hospital hospital;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lab_id", nullable = true)
+    private Laboratory lab;
+
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "appointment_id", nullable = true)
     private Appointment appointment;
@@ -56,16 +56,15 @@ public class LabOrder {
     @JoinColumn(name = "patient_id", nullable = true)
     private Users patient;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "additionalDetails", columnDefinition = "jsonb")
-    private Map<String, Object> additionalDetails = new HashMap<>(); // in case patient is not registered with system
+    @JoinColumn(nullable = false)
+    private String patientEmail;
 
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "order_items")
     private List<LabOrderItem> orderItems = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
-    private LabOrderStatusEnum status = LabOrderStatusEnum.PENDING;
+    private LabOrderStatusEnum status = LabOrderStatusEnum.DRAFT;
 
     @JoinColumn(nullable = true)
     private BigDecimal totalAmount;

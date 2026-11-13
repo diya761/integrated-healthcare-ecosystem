@@ -33,6 +33,7 @@ import InvoiceDetails from './components/invoice/InvoiceDetails.jsx'
 import PatientInvoices from './components/invoice/PatientInvoices.jsx'
 import OrderMedicines from './components/medicine/OrderMedicines.jsx'
 import BookLabTest from './components/laboratory/BookLabTest.jsx'
+import UserProfile from './components/ui/UserProfile.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -72,6 +73,7 @@ const router = createBrowserRouter(
           <Route path='/invoice/:invoiceId' element={<InvoiceDetails />} />
           <Route path='/order-medicine' element={<OrderMedicines />} />
           <Route path='/book-lab-test' element={<BookLabTest />} />
+          <Route path='/my-profile' element={<UserProfile />} />
         </Route>
       </Route>
     </Route>

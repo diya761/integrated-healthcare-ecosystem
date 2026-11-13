@@ -37,6 +37,14 @@ const labOrderApi = baseApi.injectEndpoints({
             invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
         }),
 
+        deleteLabOrder: builder.mutation({
+            query: ({ labOrderId }) => ({
+                url: `/lab-order/delete?labOrderId=${labOrderId}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
+        }),
+
         viewLabOrder: builder.query({
             query: (labOrderId) => ({
                 url: `/lab-order/view?labOrderId=${labOrderId}`,
@@ -87,7 +95,7 @@ const labOrderApi = baseApi.injectEndpoints({
         }),
 
         addResultReportLabTest: builder.mutation({
-            query: ({itemId, resultUrl}) => ({
+            query: ({ itemId, resultUrl }) => ({
                 url: `/lab-order/item/add-results?itemId=${itemId}`,
                 method: "PATCH",
                 body: resultUrl
@@ -113,6 +121,14 @@ const labOrderApi = baseApi.injectEndpoints({
             providesTags: ["Laboratory", "LabStaff", "LabOrder"]
         }),
 
+        viewDraftLabOrdersByStaff: builder.query({
+            query: (createdById) => ({
+                url: `/lab-order/staff/view-pending?createdById=${createdById}`,
+                method: "GET",
+            }),
+            providesTags: ["Laboratory", "LabStaff", "LabOrder"]
+        }),
+
     })
 })
 
@@ -129,5 +145,7 @@ export const {
     useMarkInProgressLabTestMutation,
     useMarkNoShowLabTestMutation,
     useViewPatientLabOrdersQuery,
-    useViewPendingLabOrderQuery
+    useViewPendingLabOrderQuery,
+    useViewDraftLabOrdersByStaffQuery,
+    useDeleteLabOrderMutation
 } = labOrderApi;

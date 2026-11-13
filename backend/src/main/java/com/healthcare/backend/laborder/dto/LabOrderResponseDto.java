@@ -1,10 +1,9 @@
 package com.healthcare.backend.laborder.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
@@ -22,28 +21,32 @@ public class LabOrderResponseDto {
 
     private String hospitalName;
 
+    private String labName;
+
+
     private UUID appointmentId;
 
     private BigDecimal totalAmount;
 
     private String patientEmail;
 
-    private Map<String, Object> additionalDetails = new HashMap<>();
-
     private List<LabOrderItemResponseDto> orderItems = new ArrayList<>();
 
     private LabOrderStatusEnum status;
 
-    public LabOrderResponseDto(UUID labOrderId, String hospitalName, UUID appointmentId, BigDecimal totalAmount, String patientEmail,
-            Map<String, Object> additionalDetails, List<LabOrderItemResponseDto> orderItems,
-            LabOrderStatusEnum status) {
+    private LocalDateTime createdAt;
+
+    public LabOrderResponseDto(UUID labOrderId, String hospitalName, String labName, UUID appointmentId, BigDecimal totalAmount, String patientEmail,
+            List<LabOrderItemResponseDto> orderItems,
+            LabOrderStatusEnum status, LocalDateTime createdAt) {
         this.labOrderId = labOrderId;
         this.hospitalName = hospitalName;
+        this.labName = labName;
         this.appointmentId = appointmentId;
         this.totalAmount = totalAmount;
         this.patientEmail = patientEmail;
-        this.additionalDetails = additionalDetails;
         this.orderItems = orderItems;
         this.status = status;
+        this.createdAt = createdAt;
     }
 }

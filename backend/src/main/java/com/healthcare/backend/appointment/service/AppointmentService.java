@@ -182,7 +182,7 @@ public class AppointmentService {
                                 doctor.getUser().getId(),
                                 "APPOINTMENT_BOOKED",
                                 "Appointment booked for department:" + appointment.getDepartment().getName()
-                                                + " at" + appointment.getHospital().getName() + "hospital for date:"
+                                                + " at " + appointment.getHospital().getName() + " hospital for date:"
                                                 + appointment.getAppointmentDate());
                 notificationService.createNotification(notification);
 
@@ -345,7 +345,7 @@ public class AppointmentService {
                                 appointment.getPatient().getUser().getId(),
                                 "APPOINTMENT_CANCELLED",
                                 "Appointment cancelled for department:" + appointment.getDepartment().getName()
-                                                + " at" + appointment.getHospital().getName() + "hospital for date:"
+                                                + " at " + appointment.getHospital().getName() + " hospital for date:"
                                                 + appointment.getAppointmentDate());
                 notificationService.createNotification(notification);
 
@@ -394,7 +394,7 @@ public class AppointmentService {
                                                 + " rescheduled. Details: \nDoctor:"
                                                 + appointment.getDoctor().getUser().getEmail() + "\nDepartment:"
                                                 + appointment.getDepartment().getName()
-                                                + " at" + appointment.getHospital().getName() + "hospital \nDate:"
+                                                + " at " + appointment.getHospital().getName() + " hospital \nDate:"
                                                 + appointment.getAppointmentDate());
                 notificationService.createNotification(notification);
 

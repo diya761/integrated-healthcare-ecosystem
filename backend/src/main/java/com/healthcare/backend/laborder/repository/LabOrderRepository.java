@@ -31,10 +31,13 @@ public interface LabOrderRepository extends JpaRepository<LabOrder, UUID> {
             """)
     Optional<LabOrder> findByIdAndNotCancelledOrCompleted(@Param("orderId") UUID orderId);
 
-    List<LabOrder> findByPatient(Users patient);
+    List<LabOrder> findByPatientAndStatusNot(Users patient, LabOrderStatusEnum status);
 
     Optional<LabOrder> findByPatientAndStatus(Users patient, LabOrderStatusEnum status);
 
-    Optional<LabOrder> findByCreatedByAndStatus(Users createdBy, LabOrderStatusEnum status);
+    List<LabOrder> findByCreatedByAndStatus(Users createdBy, LabOrderStatusEnum status);
+
+    Optional<LabOrder> findByPatientEmailAndCreatedByAndStatus(String patientEmail, Users createdBy, LabOrderStatusEnum status);;
+
 
 }

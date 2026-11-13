@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import Sidebar from '../components/dashboard/Sidebar';
-import Header from '../components/dashboard/Header';
+import Header from '../components/ui/Header';
 import NarrowSidebar from '../components/dashboard/NarrowSidebar';
 
 function Layout() {
