@@ -81,5 +81,4 @@ public class PharmacyInventoryController {
 
         return ResponseEntity.ok(response);
     }
-
 }

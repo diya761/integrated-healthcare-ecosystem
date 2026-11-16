@@ -1,9 +1,8 @@
 package com.healthcare.backend.pharmacyorder.dto;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -28,5 +27,6 @@ public class CreatePharmacyOrderDto {
 
     private List<CreatePharmacyOrderItemDto> items = new ArrayList<>();
 
-    private Map<String, Object> additionalWalkInDetails = new HashMap<>();
+    private BigDecimal total;
 }
+

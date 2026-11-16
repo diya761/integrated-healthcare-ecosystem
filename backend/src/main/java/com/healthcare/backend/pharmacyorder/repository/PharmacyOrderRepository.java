@@ -27,7 +27,11 @@ public interface PharmacyOrderRepository extends JpaRepository<PharmacyOrder, UU
         Optional<PharmacyOrder> findByPrescriptionAndPharmacyAndPatientAndOrderStatus(Prescription prescription,
                         Pharmacy pharmacy, Users patient, OrderStatusEnum orderStatus);
 
-        Optional<PharmacyOrder> findByPharmacyAndPatientAndOrderStatus(Pharmacy pharmacy, Users patient, OrderStatusEnum orderStatus);
+        Optional<PharmacyOrder> findByPharmacyAndPatientAndOrderStatus(Pharmacy pharmacy, Users patient,
+                        OrderStatusEnum orderStatus);
 
         List<PharmacyOrder> findByPatient(Users patient);
+
+        List<PharmacyOrder> findByPharmacyAndCreatedByAndOrderStatus(Pharmacy pharmacy, Users createdBy,
+                        OrderStatusEnum orderStatus);
 }

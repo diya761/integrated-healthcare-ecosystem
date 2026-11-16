@@ -229,7 +229,7 @@ function NotificationModal({ isOpen, onClose, anchorRef }) {
                 ) : (
                     <div className="space-y-2.5">
                         {notifications.map((item) => {
-                            const isDeleting = deletingId === item.id;
+                            const isDeleting = deletingId === item.notificationId;
 
                             return (
                                 <div
@@ -241,12 +241,12 @@ function NotificationModal({ isOpen, onClose, anchorRef }) {
                                             <h3 className="text-sm font-semibold text-[#174D49]">
                                                 {item.title || 'Notification'}
                                             </h3>
+                                        </div>
 
                                             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-gray-600">
                                                 <FiClock size={11} />
                                                 {formatTimestamp(item.createdAt)}
                                             </span>
-                                        </div>
 
                                         <p className="mt-1 text-xs leading-relaxed text-gray-800">
                                             {item.message}

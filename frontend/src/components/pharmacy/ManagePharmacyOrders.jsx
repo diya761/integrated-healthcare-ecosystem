@@ -3,22 +3,29 @@ import {
     useCompleteOrderMutation,
     useSaveOrderInProgressMutation,
     useViewAllOrdersPharmacyQuery,
+    useViewDraftOrdersPharmacyQuery,
 } from "../../services/pharmacyOrder"; // adjust service path
 
-import { IoMdSearch, IoMdClose } from "react-icons/io";
+import { IoMdSearch, IoMdClose, IoMdAddCircle } from "react-icons/io";
 import { MdOutlineReceiptLong } from "react-icons/md";
 import { BsCapsulePill } from "react-icons/bs";
-import { FaRegClock, FaCheckCircle, FaTimesCircle } from "react-icons/fa";
+import { FaRegClock, FaCheckCircle, FaTimesCircle, FaStickyNote } from "react-icons/fa";
 import { GoAlertFill } from "react-icons/go";
 import OrderFulfillmentModal from "./OrderFulfillmentModal";
 import { useParams } from "react-router-dom";
 import { RiProgress5Line } from "react-icons/ri";
 import { FiArrowLeft } from "react-icons/fi";
+import { TfiViewListAlt } from "react-icons/tfi";
+import CreatePharmacyOrderModal from "./CreatePharmacyOrder";
+import ResumeDraftModal from "./ResumeDraftModal";
 
 function ManagePharmacyOrders() {
     const { pharmacyId } = useParams();
 
     const { data: ordersData, isLoading, isError, refetch } = useViewAllOrdersPharmacyQuery(pharmacyId, { skip: !pharmacyId });
+
+    const { data: draftOrdersData, isLoading: draftOrdersLoading, isError: isDraftOrdersError, refetch: refetchDrafts } = useViewDraftOrdersPharmacyQuery(pharmacyId, { skip: !pharmacyId });
+
     const [fulfillOrder, { isLoading: isSubmittingOrder }] = useCompleteOrderMutation();
     const [savingOrder, { isLoading: isSavingOrder }] = useSaveOrderInProgressMutation();
 
@@ -29,17 +36,26 @@ function ManagePharmacyOrders() {
     const [actionError, setActionError] = useState("");
     const [dateFilter, setDateFilter] = useState("")
     const [draft, setDraft] = useState(false);
+    const [createOrder, setCreateOrder] = useState(false);
+    const [viewDraftOrders, setViewDraftOrders] = useState(false);
 
     const orders = useMemo(() => {
         if (!ordersData) return [];
         return Array.isArray(ordersData) ? ordersData : [ordersData];
     }, [ordersData]);
-    console.log(ordersData);
+
+    const draftOrders = useMemo(() => {
+        if (!draftOrdersData) return [];
+        return Array.isArray(draftOrdersData) ? draftOrdersData : [draftOrdersData];
+    }, [draftOrdersData]);
+
+    // Choose active list based on viewDraftOrders state
+    const currentList = viewDraftOrders ? draftOrders : orders;
 
     // Search & Filter
     const filteredOrders = useMemo(() => {
         const query = searchTerm.trim().toLowerCase();
-        return orders.filter((order) => {
+        return currentList.filter((order) => {
             const matchesSearch =
                 order.orderId?.toLowerCase().includes(query) ||
                 order.patientEmail?.toLowerCase().includes(query) ||
@@ -49,21 +65,18 @@ function ManagePharmacyOrders() {
                 );
 
             const matchesStatus =
-                statusFilter === "all" || order.status?.toUpperCase() === statusFilter;
+                viewDraftOrders || statusFilter === "all" || order.status?.toUpperCase() === statusFilter;
 
             const orderDate = order?.submittedAt?.split("T")[0];
-            console.log(orderDate);
-            console.log(dateFilter);
-
             const matchesDate = !dateFilter || orderDate === dateFilter;
 
             return matchesSearch && matchesStatus && matchesDate;
         });
-    }, [dateFilter, orders, searchTerm, statusFilter]);
+    }, [dateFilter, currentList, searchTerm, statusFilter, viewDraftOrders]);
 
     const handleOpenModal = (order) => {
         setSelectedOrder(order);
-        setDraft(false);
+        setDraft(viewDraftOrders);
         setActionError("");
     };
 
@@ -73,17 +86,14 @@ function ManagePharmacyOrders() {
     };
 
     const handleOrderSubmit = async (payload) => {
-        console.log("Payload:", payload);
-
         try {
             setActionError("");
-            if (draft) {
+            if (draft || viewDraftOrders) {
                 const data = {
                     ...payload,
-                    status: 'IN_PROGRESS'
+                    status: 'DRAFT'
                 }
                 await savingOrder(data).unwrap();
-
                 setSuccessMessage(`Order #${payload.orderId.slice(0, 8)} draft saved successfully.`);
             } else {
                 await fulfillOrder(payload).unwrap();
@@ -116,11 +126,16 @@ function ManagePharmacyOrders() {
                         <FaTimesCircle size={14} /> Cancelled
                     </span>
                 );
-
             case "IN_PROGRESS":
                 return (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-sm font-semibold text-indigo-700 border border-indigo-200">
                         <RiProgress5Line size={14} /> In Progress
+                    </span>
+                );
+            case "DRAFT":
+                return (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-2.5 py-1 text-sm font-semibold text-gray-700 border border-gray-200">
+                        <FaStickyNote size={14} /> Draft
                     </span>
                 );
             default:
@@ -132,7 +147,7 @@ function ManagePharmacyOrders() {
         }
     };
 
-    if (isLoading) {
+    if (isLoading || (viewDraftOrders && draftOrdersLoading)) {
         return (
             <div className="m-3 min-h-screen rounded-2xl bg-white p-6">
                 <div className="mx-auto max-w-7xl space-y-4">
@@ -143,7 +158,7 @@ function ManagePharmacyOrders() {
         );
     }
 
-    if (isError) {
+    if (isError || (viewDraftOrders && isDraftOrdersError)) {
         return (
             <div className="m-3 min-h-screen rounded-2xl bg-white p-8">
                 <div className="mx-auto max-w-lg rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
@@ -153,7 +168,7 @@ function ManagePharmacyOrders() {
                     <h2 className="mt-4 text-lg font-bold text-slate-900">Unable to load orders</h2>
                     <p className="mt-2 text-sm text-slate-500">Failed to fetch pharmacy orders.</p>
                     <button
-                        onClick={refetch}
+                        onClick={() => { refetch(); if (viewDraftOrders) refetchDrafts(); }}
                         className="mt-5 rounded-xl bg-[#174D49] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123d39]"
                     >
                         Try Again
@@ -169,24 +184,52 @@ function ManagePharmacyOrders() {
 
                 {/* Banner Section */}
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <div className="flex flex-col gap-4 p-5 sm:p-7 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <div className="flex items-start gap-3">
+                    <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+                        <div className="w-full">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={handleBack}
+                                        aria-label="Go back"
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#DCE9E6] bg-white text-[#174D49] transition hover:bg-[#E8F3EF]"
+                                    >
+                                        <FiArrowLeft className="h-5 w-5" />
+                                    </button>
+                                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                                        {viewDraftOrders ? 'Draft Pharmacy Orders' : 'Pharmacy Orders'}
+                                    </h1>
+                                </div>
 
-                                <button
-                                    type="button"
-                                    onClick={handleBack}
-                                    aria-label="Go back"
-                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#DCE9E6] bg-white text-[#174D49] transition hover:bg-[#E8F3EF]"
-                                >
-                                    <FiArrowLeft className="h-5 w-5" />
-                                </button>
-                                <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                                    Pharmacy Orders
-                                </h1>
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setCreateOrder(true)}
+                                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#174D49] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#1A6A56]"
+                                    >
+                                        <IoMdAddCircle size={18} /> Create Order
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setViewDraftOrders((prev) => !prev);
+                                            setStatusFilter("all"); // reset status filter when switching views
+                                        }}
+                                        className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${viewDraftOrders
+                                            ? 'border-[#174D49] bg-white text-[#174D49] hover:bg-[#EFF6F4]'
+                                            : 'border-transparent bg-[#174D49] text-white hover:bg-[#1A6A56]'
+                                            }`}
+                                    >
+                                        <TfiViewListAlt size={13} />
+                                        {viewDraftOrders ? 'Back to All Requests' : 'Draft Orders'}
+                                    </button>
+                                </div>
                             </div>
-                            <p className="mt-2 text-md text-slate-500">
-                                Review incoming prescription orders, adjust quantities & prices, and dispense medicines.
+
+                            <p className="mt-2 text-base text-slate-500">
+                                {viewDraftOrders
+                                    ? 'Manage and resume saved prescription order drafts.'
+                                    : 'Review incoming prescription orders, adjust quantities & prices, and dispense medicines.'}
                             </p>
                         </div>
                     </div>
@@ -221,31 +264,33 @@ function ManagePharmacyOrders() {
                             />
                         </div>
 
-                        {/* Status Tabs */}
-                        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100/80 p-1 sm:flex-nowrap">
-                            {[
-                                { value: 'all', label: 'All Statuses' },
-                                { value: 'PENDING', label: 'Pending' },
-                                { value: 'IN_PROGRESS', label: 'In Progress' },
-                                { value: 'COMPLETED', label: 'Completed' },
-                                { value: 'CANCELLED', label: 'Cancelled' }
-                            ].map((tab) => {
-                                const isActive = statusFilter === tab.value;
-                                return (
-                                    <button
-                                        key={tab.value}
-                                        type="button"
-                                        onClick={() => setStatusFilter(tab.value)}
-                                        className={`whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${isActive
-                                            ? 'bg-[#174D49] text-white shadow-sm'
-                                            : 'text-slate-700 hover:bg-slate-200/60 hover:text-slate-900'
-                                            }`}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        {/* Status Tabs (Hidden or modified when viewing drafts if status filter isn't applicable) */}
+                        {!viewDraftOrders && (
+                            <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100/80 p-1 sm:flex-nowrap">
+                                {[
+                                    { value: 'all', label: 'All Statuses' },
+                                    { value: 'PENDING', label: 'Pending' },
+                                    { value: 'IN_PROGRESS', label: 'In Progress' },
+                                    { value: 'COMPLETED', label: 'Completed' },
+                                    { value: 'CANCELLED', label: 'Cancelled' }
+                                ].map((tab) => {
+                                    const isActive = statusFilter === tab.value;
+                                    return (
+                                        <button
+                                            key={tab.value}
+                                            type="button"
+                                            onClick={() => setStatusFilter(tab.value)}
+                                            className={`whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${isActive
+                                                ? 'bg-[#174D49] text-white shadow-sm'
+                                                : 'text-slate-700 hover:bg-slate-200/60 hover:text-slate-900'
+                                                }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
                         <input
                             value={dateFilter}
                             type="date"
@@ -253,7 +298,6 @@ function ManagePharmacyOrders() {
                             className="w-full sm:w-44 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-md text-slate-700 outline-none transition focus:border-[#36615b] focus:ring-4 focus:ring-[#36615b]/10"
                         />
                     </div>
-
 
                     {/* Orders Table */}
                     {filteredOrders.length === 0 ? (
@@ -279,15 +323,21 @@ function ManagePharmacyOrders() {
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-sm">
                                     {filteredOrders.map((order) => (
-
                                         <tr key={order.orderId} className="transition hover:bg-slate-50/70">
                                             <td className="px-5 py-4">
                                                 <span className="font-mono font-bold text-slate-900">
                                                     #{order.orderId?.slice(0, 8)}
                                                 </span>
                                                 <p className="text-sm text-slate-600 mt-0.5">
-                                                    {order.submittedAt ? new Date(order.submittedAt).toLocaleString() : "N/A"}
+                                                    {viewDraftOrders
+                                                        ? order.createdAt
+                                                            ? new Date(order.createdAt).toLocaleString()
+                                                            : "N/A"
+                                                        : order.submittedAt
+                                                            ? new Date(order.submittedAt).toLocaleString()
+                                                            : "N/A"}
                                                 </p>
+
                                             </td>
 
                                             <td className="px-5 py-4">
@@ -305,8 +355,6 @@ function ManagePharmacyOrders() {
                                                             {item.dispensedMedicineName} ({item.requestedQuantity})
                                                         </span>
                                                     ))}
-
-                                                    {/* Show remaining count indicator if it exceeds the limit */}
                                                     {order.items && order.items.length > 4 && (
                                                         <span className="inline-flex items-center rounded-lg bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
                                                             +{order.items.length - 3} more
@@ -314,7 +362,6 @@ function ManagePharmacyOrders() {
                                                     )}
                                                 </div>
                                             </td>
-
 
                                             <td className="px-5 py-4">
                                                 {getStatusBadge(order.status)}
@@ -328,21 +375,15 @@ function ManagePharmacyOrders() {
                                                 </p>
                                             </td>
 
-
-                                            <td className="px-5 py-4 text-center whitespace-nowrap alignment-baseline">
+                                            <td className="px-5 py-4 text-center whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenModal(order)}
-                                                    className={`rounded-lg px-4 py-2 text-sm font-medium tracking-wide shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 active:scale-[0.98] ${order.status === 'PENDING'
-                                                        ? 'bg-[#174d49] hover:bg-[#0f3431] focus:ring-[#174d49] text-white'
-                                                        : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 hover:text-slate-900 focus:ring-slate-300'
-                                                        }`}
+                                                    className="rounded-lg px-4 py-2 text-sm font-medium tracking-wide shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 active:scale-[0.98] bg-[#174d49] hover:bg-[#0f3431] focus:ring-[#174d49] text-white"
                                                 >
-                                                    {order.status === 'PENDING' ? "Manage Order" : "View Details"}
+                                                    {viewDraftOrders ? 'Resume Draft' : (order.status === 'PENDING' ? "Manage Order" : "View Details")}
                                                 </button>
                                             </td>
-
-
                                         </tr>
                                     ))}
                                 </tbody>
@@ -353,16 +394,36 @@ function ManagePharmacyOrders() {
             </div>
 
             {/* Checklist Fulfillment Modal */}
-            {selectedOrder && (
+            {(selectedOrder && !draft) && (
                 <OrderFulfillmentModal
                     order={selectedOrder}
                     isOpen={Boolean(selectedOrder)}
                     onClose={handleCloseModal}
                     onSubmit={handleOrderSubmit}
-                    isSubmitting={isSubmittingOrder}
+                    isSubmitting={isSubmittingOrder || isSavingOrder}
                     setDraft={setDraft}
                 />
             )}
+
+            {(selectedOrder && draft) && (
+                <ResumeDraftModal
+                    order={selectedOrder}
+                    isOpen={Boolean(selectedOrder)}
+                    onClose={handleCloseModal}
+                    onSubmit={handleOrderSubmit}
+                    isSubmitting={isSubmittingOrder || isSavingOrder}
+                    setDraft={setDraft}
+                    pharmacyId={pharmacyId}
+                />
+            )}
+
+            {createOrder &&
+                <CreatePharmacyOrderModal
+                    isOpen={createOrder}
+                    onClose={() => setCreateOrder(false)}
+                    pharmacyId={pharmacyId}
+                />
+            }
         </div>
     );
 }

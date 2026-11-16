@@ -3,6 +3,15 @@ import { baseApi } from "./baseApi";
 export const pharmacyOrderApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
 
+        createPharmacyOrder: builder.mutation({
+            query: (data) => ({
+                url: "/pharmacy-order/create",
+                method: "POST",
+                body: data
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "PharmacyOrder"],
+        }),
+        
         createPrescriptionOrder: builder.mutation({
             query: (data) => ({
                 url: "/pharmacy-order/prescription/create",
@@ -82,12 +91,29 @@ export const pharmacyOrderApi = baseApi.injectEndpoints({
             invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder", "Invoice"],
         }),
 
+        addPharmacyOrderItem: builder.mutation({
+            query: (data) => ({
+                url: `/pharmacy-order/add-item?orderId=${data.orderId}`,
+                method: 'PUT',
+                body: data
+            }),
+            invalidatesTags: ["Pharmacy", "PharmacyStaff", "Patient", "Prescription", "PharmacyOrder", "Invoice"],
+        }),
+
         viewAllOrdersPatient: builder.query({
             query: (userId) => ({
                 url: `/pharmacy-order/patient/view-all?userId=${userId}`,
                 method: "GET"
             }),
             providesTags: ["Pharmacy", "PharmacyStaff", "Prescription", "PharmacyOrder", "Patient"],
+        }),
+
+        viewDraftOrdersPharmacy: builder.query({
+            query: (pharmacyId) => ({
+                url: `/pharmacy-order/view-my-drafts?pharmacyId=${pharmacyId}`,
+                method: "GET"
+            }),
+            providesTags: ["Pharmacy", "PharmacyStaff", "PharmacyOrder"],
         }),
     })
 })
@@ -100,7 +126,10 @@ export const {
     useRemoveOrderItemMutation,
     useViewAllOrdersPharmacyQuery,
     useCompleteOrderMutation,
+    useAddPharmacyOrderItemMutation,
     useSaveOrderInProgressMutation,
     useViewAllOrdersPatientQuery,
-    useCreatePatientPharmacyOrderMutation
+    useCreatePatientPharmacyOrderMutation,
+    useViewDraftOrdersPharmacyQuery,
+    useCreatePharmacyOrderMutation
 } = pharmacyOrderApi;
