@@ -78,25 +78,25 @@ function Dashboard() {
 
         {tab === 1 && (
           <PermissionGuard permission={"VIEW_HOSPITALS"}>
-            <ViewAllHospitals filterVal={"ALL"} />
+            <ViewAllHospitals dashboardView={true} filterVal={"ALL"} />
           </PermissionGuard>
         )}
 
         {tab === 2 && (
           <PermissionGuard permission={"VIEW_HOSPITALS"}>
-            <ViewAllHospitals filterVal={"ACTIVE"} />
+            <ViewAllHospitals dashboardView={true} filterVal={"ACTIVE"} />
           </PermissionGuard>
         )}
 
         {tab === 3 && (
-          <PermissionGuard permission={"VIEW_NEW_HOSPITAL_REQUESTS"}>
+          <PermissionGuard permission={"VIEW_HOSPITAL_REQUESTS"}>
             <PendingHospitalRequests dashboardView={true} />
           </PermissionGuard>
         )}
 
         {tab === 4 && (
           <PermissionGuard permission={"VIEW_HOSPITALS"}>
-            <ViewAllHospitals filterVal={"INACTIVE"} />
+            <ViewAllHospitals dashboardView={true} filterVal={"INACTIVE"} />
           </PermissionGuard>
         )}
 
@@ -108,17 +108,17 @@ function Dashboard() {
               isError={isError}
             />
           </PermissionGuard>
-          <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
+          <PermissionGuard permission={"MANAGE_HOSPITAL"}>
             <DashboardDepartments />
           </PermissionGuard>
 
         </div>
 
         <div className='grid grid-cols-2 gap-4 px-6'>
-          <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
+          <PermissionGuard permission={"MANAGE_HOSPITAL"}>
             <DashboardLabs />
           </PermissionGuard>
-          <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
+          <PermissionGuard permission={"MANAGE_HOSPITAL"}>
             <DashboardPharmacies />
           </PermissionGuard>
 
