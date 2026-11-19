@@ -11,6 +11,7 @@ import { useLoginMutation, useLazyUserExistsQuery } from '../services/authApi';
 import { useRegisterHospitalMutation } from '../services/hospitalApi';
 import { Link } from 'react-router-dom';
 import PublicHeader from '../components/ui/PublicHeader';
+import { ImCross } from 'react-icons/im';
 
 function RegisterHospitalPage() {
     const [step, setStep] = useState(1);
@@ -21,10 +22,11 @@ function RegisterHospitalPage() {
     const [userDetails, setUserDetails] = useState(null);
     const [needRegister, setNeedRegister] = useState(true);
     const [adminPassword, setPassword] = useState("");
+    const [closeAlert, setCloseAlert] = useState(false);
 
 
     const [login, { isLoading: isLoginLoading, error: loginError }] = useLoginMutation();
-    const [registerHospital, { isLoading, error }] = useRegisterHospitalMutation();
+    const [registerHospital, { isLoading, error: hospitalRegisterError }] = useRegisterHospitalMutation();
     const [userExists, { isLoading: verifyingUser, error: userError }] = useLazyUserExistsQuery();
 
     const onHospitalDetailsSubmit = async () => {
@@ -300,6 +302,19 @@ function RegisterHospitalPage() {
                                                 Register Hospital
                                             </Button>
                                         </div>
+
+                                        {/* Error Notification */}
+                                        {hospitalRegisterError && !closeAlert && (
+                                            <div className="flex justify-between items-center gap-2 p-2.5 px-3 mt-8 max-w-full bg-red-50 border border-red-200 text-red-900 rounded-md shadow-sm text-sm" role="alert">
+                                                <div className="flex-1">
+                                                    <span className="font-semibold">Error: </span>
+                                                    <span>{hospitalRegisterError?.data?.message || hospitalRegisterError?.data || "An error occurred while sending your request."}</span>
+                                                </div>
+                                                <button type="button" onClick={() => setCloseAlert(true)} className="p-1 rounded-md hover:bg-red-100 transition-colors" aria-label="Close alert">
+                                                    <ImCross className="w-3 h-3 text-red-800" />
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </div>

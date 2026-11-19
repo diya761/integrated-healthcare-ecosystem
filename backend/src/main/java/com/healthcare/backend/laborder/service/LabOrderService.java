@@ -1,5 +1,6 @@
 package com.healthcare.backend.laborder.service;
 
+import com.healthcare.backend.appointment.repository.AppointmentRepository;
 import com.healthcare.backend.ehr.entity.Ehr;
 import com.healthcare.backend.ehr.repository.EhrRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
@@ -20,6 +21,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
 import com.healthcare.backend.hospital.entity.Hospital;
@@ -53,6 +55,7 @@ import jakarta.transaction.Transactional;
 @Service
 public class LabOrderService {
 
+        private final AppointmentRepository appointmentRepository;
         private final LaboratoryRepository laboratoryRepository;
         private final UserService userService;
         private final NotificationService notificationService;
@@ -74,7 +77,8 @@ public class LabOrderService {
                         LabOrderItemRepository labOrderItemRepository,
                         EhrRepository ehrRepository, InvoiceService invoiceService,
                         NotificationService notificationService,
-                        UserService userService, LaboratoryRepository laboratoryRepository) {
+                        UserService userService, LaboratoryRepository laboratoryRepository,
+                        AppointmentRepository appointmentRepository) {
                 this.labOrderRepository = labOrderRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
                 this.labTestRepository = labTestRepository;
@@ -86,20 +90,17 @@ public class LabOrderService {
                 this.notificationService = notificationService;
                 this.userService = userService;
                 this.laboratoryRepository = laboratoryRepository;
+                this.appointmentRepository = appointmentRepository;
         }
 
         @Transactional
         @Auditable(action = "LAB_ORDER_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
         public LabOrderResponseDto createLabOrder(CreateLabOrderDto request) {
-                Users patient = null;
                 List<LabOrderItem> items = new ArrayList<>();
+                Users patient = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
+                                .orElse(null);
+                
 
-                if (request.getPatientEmail() != null) {
-
-                        patient = userRepository.findByEmailAndEnabledTrue(request.getPatientEmail())
-                                        .orElse(null);
-
-                }
                 boolean orderExists = true;
                 LabOrder order = null;
 
@@ -126,11 +127,20 @@ public class LabOrderService {
                         items = order.getOrderItems();
                 }
 
+                order.setPatient(patient);
+                
                 boolean autoCreateEhr = false;
 
-                // case 1: patient is registered on platform but doesnt have appointment
-                if (patient != null) {
-                        order.setPatient(patient);
+                if (request.getAppointmentId() != null) {
+                        Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
+                                        .orElseThrow(() -> new ResourceNotFoundException("No such appointment found."));
+
+                        order.setAppointment(appointment);
+                        order.setHospital(appointment.getHospital());
+                }
+
+                // patient is registered on platform but doesnt have appointment
+                else if (patient != null) {
                         autoCreateEhr = true;
                 }
 
@@ -475,6 +485,7 @@ public class LabOrderService {
                 return "Status changed to NO_SHOW successfully.";
         }
 
+        @Transactional
         @Auditable(action = "LAB_ORDER_ITEM_REMOVED", entityType = "LAB_ORDER_ITEM", entityId = "#itemId")
         public String removeOrderItem(UUID itemId) {
 
@@ -484,7 +495,7 @@ public class LabOrderService {
                 LabOrder order = item.getLabOrder();
 
                 order.setTotalAmount(order.getTotalAmount().subtract(item.getLabTest().getPrice()));
-
+                order.getOrderItems().remove(item);
                 labOrderRepository.save(order);
                 labOrderItemRepository.deleteById(itemId);
 

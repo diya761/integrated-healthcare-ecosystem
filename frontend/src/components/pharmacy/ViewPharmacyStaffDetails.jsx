@@ -5,6 +5,7 @@ import { IoIosMail, IoMdCall } from 'react-icons/io';
 import { MdDelete } from 'react-icons/md';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { useGetPharmacyStaffDetailsQuery } from '../../services/pharmacyApi';
+import PermissionGuard from '../auth/PermissionGuard';
 
 function ViewPharmacyStaffDetails({ pharmacy, onClose }) {
 
@@ -136,6 +137,7 @@ function ViewPharmacyStaffDetails({ pharmacy, onClose }) {
                                                         </span>
                                                     </div>
                                                 </td>
+                                                <PermissionGuard permission="DEACTIVATE_ROLE">
 
                                                 <td className="whitespace-nowrap px-6 py-4 text-right">
                                                     <div className="flex justify-end">
@@ -147,6 +149,7 @@ function ViewPharmacyStaffDetails({ pharmacy, onClose }) {
                                                         </button>
                                                     </div>
                                                 </td>
+                                                </PermissionGuard>
                                             </tr>
                                         ))}
                                     </tbody>

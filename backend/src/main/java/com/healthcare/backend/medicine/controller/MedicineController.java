@@ -39,7 +39,7 @@ public class MedicineController {
     }
 
     @GetMapping("/view")
-    @PreAuthorize("@hospitalSecurity.isMedicineHead() or @hospitalSecurity.isPharmacyManager()")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Medicine> viewMedicine(@RequestParam UUID medicineId) {
 
         Medicine response = medicineService.viewMedicine(medicineId);

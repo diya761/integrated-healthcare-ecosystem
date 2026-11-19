@@ -11,6 +11,10 @@ import DashboardDepartments from './DashboardDepartments';
 import DashboardLabs from './DashboardLabs';
 import DashboardPharmacies from './DashboardPharmacies';
 import TodayAppointments from './TodayAppointments';
+import LabStaffDashboard from './LabStaffDashboard';
+import PharmacyDashboard from './PharmacyDashboard';
+import MedicineHeadDashboard from './MedicineHeadDashboard';
+import PatientDashboard from './PatientDashboard';
 
 function Dashboard() {
   const [tab, setTab] = useState(3);
@@ -19,6 +23,18 @@ function Dashboard() {
   const { user } = useSelector(state => state.auth);
   const ifHospitalAdmin = user?.hospitalRoles
     ? Object.values(user.hospitalRoles).flat().includes("ROLE_HOSPITAL_ADMIN")
+    : false;
+
+  const isLabStaff = user?.hospitalRoles
+    ? Object.values(user.hospitalRoles)
+      .flat()
+      .some((role) => role.includes('LAB')) // adjust to your exact role constant, e.g. "ROLE_LAB_STAFF"
+    : false;
+
+  const isPharmacyUser = user?.hospitalRoles
+    ? Object.values(user.hospitalRoles)
+      .flat()
+      .some((role) => role.includes('PHARMACY'))
     : false;
 
   const hospitalId = ifHospitalAdmin && Object.keys(user.hospitalRoles).find(
@@ -84,7 +100,7 @@ function Dashboard() {
           </PermissionGuard>
         )}
 
-        <div className='grid grid-cols-2 gap-5 px-6'>
+        <div className='grid grid-cols-2 gap-4 px-6'>
           <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
             <DashboardRecentStaffRequests
               requests={staffRequests?.filter(request => request.status === 'PENDING')}
@@ -98,7 +114,7 @@ function Dashboard() {
 
         </div>
 
-        <div className='grid grid-cols-2 gap-5 px-6'>
+        <div className='grid grid-cols-2 gap-4 px-6'>
           <PermissionGuard permission={"VIEW_JOIN_REQUESTS"}>
             <DashboardLabs />
           </PermissionGuard>
@@ -109,12 +125,26 @@ function Dashboard() {
         </div>
         <div className='py-3 px-4'>
           <PermissionGuard permission={"VIEW_PATIENT_QUEUE"}>
-          <TodayAppointments />
+            <TodayAppointments />
+          </PermissionGuard>
+
+        </div>
+        <PermissionGuard permission={"MANAGE_LAB_ORDERS"}>
+          <LabStaffDashboard />
+        </PermissionGuard>
+        <PermissionGuard permission={"VIEW_MY_PHARMACIES"}>
+          <PharmacyDashboard />
+        </PermissionGuard>
+        <PermissionGuard permission={"MANAGE_MEDICINE"}>
+          <MedicineHeadDashboard />
         </PermissionGuard>
 
-      </div>
-    </div >
+        <PatientDashboard />
+      </div >
+
     </>
+
+
   );
 }
 

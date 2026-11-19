@@ -65,6 +65,7 @@ public class LaboratoryController {
     }
 
     @GetMapping("/hospital")
+    // VIEW_HOSPITAL_LABS
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<LabResponseDto>> viewHospitalLabs(@RequestParam String hospitalId) {
 
@@ -74,17 +75,8 @@ public class LaboratoryController {
         return ResponseEntity.ok(laboratories);
     }
 
-    @GetMapping("/get/{name}")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<LabResponseDto> findLaboratory(@RequestParam String name) {
-
-        LabResponseDto response = laboratoryService.findLaboratory(name);
-
-        return ResponseEntity.ok(response);
-    }
-
     @PatchMapping("/deactivate")
-    @PreAuthorize("@hospitalSecurity.canDeactivateLab(#labId)")
+    @PreAuthorize("@hospitalSecurity.hasLabPermission(#labId, 'DEACTIVATE_LABORATORY')")
     public ResponseEntity<Map<String, String>> deactivateLaboratory(@RequestParam UUID labId) {
 
         laboratoryService.deactivateLaboratory(labId);
@@ -96,7 +88,7 @@ public class LaboratoryController {
     }
 
     @PatchMapping("/activate")
-    @PreAuthorize("@hospitalSecurity.canDeactivateLab(#labId)")
+    @PreAuthorize("@hospitalSecurity.hasLabPermission(#labId, 'ACTIVATE_LABORATORY')")
     public ResponseEntity<Map<String, String>> activateLaboratory(@RequestParam UUID labId) {
 
         laboratoryService.activateLaboratory(labId);
@@ -154,6 +146,7 @@ public class LaboratoryController {
 
     
     @GetMapping("/staff")
+    @PreAuthorize("@hospitalSecurity.hasLabPermission(#labId, 'VIEW_LAB_STAFF')")
     public ResponseEntity<List<LabStaffDto>> getLabStaffDetails(@RequestParam UUID labId) {
 
         List<LabStaffDto> response = laboratoryService.getLabStaffDetails(labId);
@@ -162,6 +155,7 @@ public class LaboratoryController {
     }
 
     @PatchMapping("/edit")
+    @PreAuthorize("@hospitalSecurity.hasLabPermission(#labId, 'EDIT_LABORATORY')")
     public ResponseEntity<Map<String, String>> editLab(@RequestBody UpdateLabDto request) {
 
         laboratoryService.editLaboratory(request);
@@ -172,6 +166,7 @@ public class LaboratoryController {
     }
 
     @GetMapping("/my-labs")
+    // VIEW_MY_LABS
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<Map<UUID, String>>> getMyLabs(@RequestParam UUID userId) {
 

@@ -74,7 +74,7 @@ public class DepartmentController {
     }
 
     @PatchMapping("/deactivate")
-    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#id)")
+    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#id, 'DEACTIVATE_DEPARTMENT')")
     public ResponseEntity<Map<String, String>> deactivateDepartment(@RequestParam String id) {
 
         UUID deptId = UUID.fromString(id);
@@ -86,7 +86,7 @@ public class DepartmentController {
     }
 
     @PatchMapping("/activate")
-    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#deptId)")
+    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#deptId, 'ACTIVATE_DEPARTMENT')")
     public ResponseEntity<Map<String, String>> activateDepartment(@RequestParam String deptId) {
 
         UUID id = UUID.fromString(deptId);
@@ -99,6 +99,7 @@ public class DepartmentController {
     }
 
     @GetMapping("/doctors")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<DeptDoctorDto>> getDeptDoctors(@RequestParam UUID deptId) {
 
         List<DeptDoctorDto> response = departmentService.getDeptDoctors(deptId);
@@ -107,9 +108,9 @@ public class DepartmentController {
     }
     
     @PutMapping("/edit")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@hospitalSecurity.canDeactivateDept(#request.deptId, 'EDIT_DEPARTMENT')")    
     public ResponseEntity<Map<String, String>> editDept(@RequestBody UpdateDeptDto request) {
-    System.out.println("Hi................");
+        
         departmentService.editDepartment(request);
         Map<String, String> result = new HashMap<>();
         result.put("message", "Department updated");

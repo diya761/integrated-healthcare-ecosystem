@@ -1,6 +1,7 @@
 package com.healthcare.backend.leave.dto;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import com.healthcare.backend.leave.enums.LeaveStatus;
 
@@ -13,7 +14,12 @@ import lombok.Setter;
 @NoArgsConstructor  
 public class LeaveResponseDto {
 
+    private UUID id;
+
     private String hospitalName;
+
+    private String roleName;
+
 
     private String takenBy;
 
@@ -27,7 +33,9 @@ public class LeaveResponseDto {
 
     private String approvedBy;
 
-    public LeaveResponseDto(String hospitalName, String takenBy, LocalDate startDate, LocalDate endDate, String reason, LeaveStatus status, String approvedBy) {
+    public LeaveResponseDto(UUID id, String roleName, String hospitalName, String takenBy, LocalDate startDate, LocalDate endDate, String reason, LeaveStatus status, String approvedBy) {
+        this.id = id;
+        this.roleName = roleName;
         this.hospitalName = hospitalName;
         this.takenBy = takenBy;
         this.startDate = startDate;

@@ -8,6 +8,7 @@ import com.healthcare.backend.role.dto.RoleResponseDto;
 import com.healthcare.backend.role.service.RoleService;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -39,9 +40,9 @@ public class RoleController {
 
     @GetMapping("/view-permissions/{roleId}")
     @PreAuthorize("@hospitalSecurity.hasRolePermission(#roleId, 'VIEW_PERMISSIONS_OF_A_ROLE')")
-    public ResponseEntity<List<String>> viewPermissions(@PathVariable UUID roleId) {
+    public ResponseEntity<Map<UUID, List<String>>> viewPermissions(@PathVariable UUID roleId) {
 
-        List<String> response = roleService.viewPermissions(roleId);
+        Map<UUID, List<String>> response = roleService.viewPermissions(roleId);
         
         return ResponseEntity.ok(response);
     }

@@ -38,6 +38,7 @@ public class HospitalController {
     }
 
     @PostMapping("/add/request")
+    // anyone can create new hospital request
     public ResponseEntity<Map<String, String>> createHospitalAddRequest(@RequestBody CreateHospitalDto hospital) {
 
         String result = hospitalService.createHospitalAddRequest(hospital);
@@ -49,6 +50,7 @@ public class HospitalController {
     }
 
     @PostMapping("/add")
+    // APPROVE_HOSPITAL_REQUEST
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<Hospital> approveAndAddHospital(@RequestBody UUID requestId) {
 
@@ -58,6 +60,7 @@ public class HospitalController {
     }
 
     @PutMapping("/request/reject")
+    // REJECT_HOSPITAL_REQUEST
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<Map<String, String>> rejectHospitalRequest(@RequestBody UUID requestId) {
 
@@ -79,6 +82,7 @@ public class HospitalController {
     }
 
     @GetMapping("/all")
+    // VIEW_ALL_HOSPITALS
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<List<HospitalResponseDto>> getAllHospital() {
 
@@ -92,6 +96,7 @@ public class HospitalController {
     }
 
     @GetMapping("/all-active")
+    // VIEW_ALL_ACTIVE_HOSPITALS
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<HospitalResponseDto>> getAllActiveHospital() {
 
@@ -105,6 +110,7 @@ public class HospitalController {
     }
 
     @PutMapping("/update")
+    // UPDATE_HOSPITAL_DETAILS
     @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.id, 'UPDATE_HOSPITAL_DETAILS')")
     public ResponseEntity<Map<String, String>> updateHospital(@RequestBody UpdateHospitalDto request) {
 
@@ -117,6 +123,7 @@ public class HospitalController {
     }
 
     @PutMapping("/update/admin")
+    // UPDATE_HOSPITAL_DETAILS
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<Map<String, String>> updateHospitalBySuperAdmin(
             @RequestBody SuperAdminUpdateHospitalDto request) {
@@ -126,10 +133,10 @@ public class HospitalController {
         result.put("message", "Successfully Updated hospital with id: " + request.getId());
 
         return ResponseEntity.ok(result);
-
     }
 
     @PatchMapping("deactivate")
+    // DEACTIVATE_HOSPITAL
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<Map<String, String>> deactivateHospital(@RequestBody UUID id) {
 
@@ -143,6 +150,7 @@ public class HospitalController {
     }
 
     @GetMapping("/fetch-stats")
+    // VIEW_ADMIN_STATS
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<FetchStats> fetchStatsforSuperAdmin() {
 
@@ -152,6 +160,7 @@ public class HospitalController {
     }
 
     @GetMapping("/view-pending-requests")
+    // VIEW_PENDING_HOSPITAL_REQUESTS
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<List<NewHospitalRequest>> getPendingRequests() {
 
@@ -161,6 +170,7 @@ public class HospitalController {
     }
 
     @GetMapping("/view-all-requests")
+    // VIEW_ALL_HOSPITAL_REQUESTS
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     public ResponseEntity<List<NewHospitalRequest>> getAllRequests() {
 
@@ -170,6 +180,7 @@ public class HospitalController {
     }
 
     @GetMapping("/get-roles")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<String>> getHospitalRoles(@RequestParam String hospitalId) {
 
         UUID id = UUID.fromString(hospitalId);
@@ -181,6 +192,7 @@ public class HospitalController {
 
 
     @GetMapping("/get-doctors")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<DoctorDetailsDto>> getHospitalDoctors(@RequestParam String hospitalId) {
         
         UUID id = UUID.fromString(hospitalId);

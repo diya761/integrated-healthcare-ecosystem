@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { useGetMyPharmaciesQuery } from '../../services/pharmacyApi';
+import PermissionGuard from '../auth/PermissionGuard';
 
 import {
     BsArrowRight,
@@ -21,8 +22,9 @@ import {
 import { AiFillMedicineBox } from 'react-icons/ai';
 import { FaCheckCircle, FaHospital } from 'react-icons/fa';
 import { FaCircleMinus } from 'react-icons/fa6';
-import { TbChecklist } from "react-icons/tb";
+import { TbChecklist, TbUsers } from "react-icons/tb";
 import StatCard from '../ui/StatCard';
+import ViewPharmacyStaffDetails from './ViewPharmacyStaffDetails';
 
 const PharmacySkeleton = () => (
     <div className="w-full animate-pulse space-y-6">
@@ -52,6 +54,8 @@ const PharmacySkeleton = () => (
 function ManagePharmacy() {
     const { user } = useSelector((state) => state.auth);
     const [currentTab, setTab] = useState(1);
+    const [viewStaffDetails, setViewStaffDetails] = useState(false);
+    const [selectedPharmacy, setSelectedPharmacy] = useState(null);
 
     const {
         data: myPharmacies,
@@ -63,6 +67,10 @@ function ManagePharmacy() {
         skip: !user?.userId,
     });
 
+    const handleStaffDetails = (pharmacy) => {
+        setViewStaffDetails(true);
+        setSelectedPharmacy(pharmacy);
+    }
     // Loading state
     if (isLoading) {
         return (
@@ -502,35 +510,61 @@ function ManagePharmacy() {
                                                 )}
                                             </div>
 
-                                            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center w-full sm:w-auto">
-                                                {/* Manage Inventory Action */}
-                                                <Link
-                                                    to={`/pharmacy-inventory/${pharmacy.pharmacyId}`}
-                                                    className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 sm:w-auto group
-        ${isActive
-                                                            ? 'bg-bg-primary text-white hover:bg-[#123e3b] focus:ring-[#174d49]'
-                                                            : 'pointer-events-none cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400'
-                                                        }`}
-                                                    aria-disabled={!isActive}
-                                                    tabIndex={isActive ? 0 : -1}
-                                                    onClick={(e) => !isActive && e.preventDefault()}
-                                                >
-                                                    <TbChecklist size={18} className={isActive ? 'text-white/90' : 'text-slate-400'} />
-                                                    <span>Manage Inventory</span>
-                                                </Link>
+                                            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+                                                {/* Staff Details (Secondary Action) */}
+                                                <PermissionGuard permission="VIEW_ALL_PHARMACY_USERS">
+                                                    <button
+                                                        type="button"
+                                                        disabled={!isActive}
+                                                        onClick={() => handleStaffDetails(pharmacy)}
+                                                        className={`group inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 sm:w-auto ${isActive
+                                                                ? 'border-slate-200 bg-white text-slate-700 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98] focus:ring-[#174d49]'
+                                                                : 'cursor-not-allowed border-slate-200/80 bg-slate-50 text-slate-400 opacity-75'
+                                                            }`}
+                                                    >
+                                                        <TbUsers
+                                                            size={18}
+                                                            className={isActive ? 'text-slate-500 transition-colors group-hover:text-[#123e3b]' : 'text-slate-400'}
+                                                        />
+                                                        <span>Staff Details</span>
+                                                    </button>
+                                                </PermissionGuard>
 
-                                                {/* Manage Orders Action */}
+                                                {/* Manage Inventory (Primary Action) */}
+                                                <PermissionGuard permission="MANAGE_PHARMACY_INVENTORY">
+                                                    <Link
+                                                        to={isActive ? `/pharmacy-inventory/${pharmacy.pharmacyId}` : '#'}
+                                                        aria-disabled={!isActive}
+                                                        tabIndex={isActive ? 0 : -1}
+                                                        onClick={(e) => !isActive && e.preventDefault()}
+                                                        className={`group inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 sm:w-auto ${isActive
+                                                                ? 'bg-[#174d49] text-white shadow-sm hover:bg-[#123e3b] hover:shadow active:scale-[0.98] focus:ring-[#174d49]'
+                                                                : 'pointer-events-none cursor-not-allowed border border-slate-200/80 bg-slate-100 text-slate-400'
+                                                            }`}
+                                                    >
+                                                        <TbChecklist
+                                                            size={18}
+                                                            className={isActive ? 'text-white/90 transition-transform group-hover:scale-105' : 'text-slate-400'}
+                                                        />
+                                                        <span>Manage Inventory</span>
+                                                    </Link>
+                                                </PermissionGuard>
+
+                                                {/* Manage Orders (Contextual Primary/Accent Action) */}
                                                 {isActive && (
                                                     <Link
                                                         to={`/pharmacy/orders/${pharmacy.pharmacyId}`}
-                                                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 sm:w-auto"
+                                                        className="group inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#174d49]/20 bg-[#174d49]/5 px-4 py-2.5 text-sm font-semibold text-[#123e3b] transition-all duration-200 hover:border-[#174d49]/30 hover:bg-[#174d49]/10 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#174d49] focus:ring-offset-2 sm:w-auto"
                                                     >
                                                         <span>Manage Orders</span>
-                                                        <BsArrowRight className="transition-transform duration-200 group-hover:translate-x-0.5 text-[#123e3b]" size={14} />
+                                                        <BsArrowRight
+                                                            size={15}
+                                                            className="text-[#123e3b] transition-transform duration-200 group-hover:translate-x-1"
+                                                        />
                                                     </Link>
-
                                                 )}
                                             </div>
+
                                         </div>
 
                                     </article>
@@ -539,6 +573,8 @@ function ManagePharmacy() {
                     </div>
                 )}
             </div>
+            {viewStaffDetails && selectedPharmacy && <ViewPharmacyStaffDetails pharmacy={selectedPharmacy} onClose={() => setViewStaffDetails(false)} />}
+
         </div>
     );
 }

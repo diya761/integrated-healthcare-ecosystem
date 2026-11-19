@@ -15,10 +15,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController 
 @RequestMapping("/leave")
@@ -35,29 +33,29 @@ public class LeaveController {
     @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId, 'APPLY_FOR_LEAVE')")
     public ResponseEntity<String> applyForLeave(@RequestBody LeaveApplyDto request) {
 
-        String response = leaveService.applyForLeave(request);
+        leaveService.applyForLeave(request);
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok().build();
     }
 
-    @PatchMapping("/approve/{id}")
+    @PatchMapping("/approve")
     // Only Hospital Admin can approve their hospital staff's leaves
     @PreAuthorize("@hospitalSecurity.canHandleLeaves(#leaveId, 'APPROVE_LEAVE')")
-    public ResponseEntity<String> approveLeave(@PathVariable UUID leaveId) {
+    public ResponseEntity<String> approveLeave(@RequestParam UUID leaveId) {
 
-        String response = leaveService.approveLeave(leaveId);
+        leaveService.approveLeave(leaveId);
         
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok().build();
     }
 
-    @PatchMapping("/reject/{id}")
+    @PatchMapping("/reject")
     // Only Hospital Admin can reject their hospital staff's leaves
     @PreAuthorize("@hospitalSecurity.canHandleLeaves(#leaveId, 'REJECT_LEAVE')")
-    public ResponseEntity<String> rejectLeave(@PathVariable UUID leaveId) {
+    public ResponseEntity<String> rejectLeave(@RequestParam UUID leaveId) {
 
-        String response = leaveService.rejectLeave(leaveId);
+        leaveService.rejectLeave(leaveId);
         
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/hospital/view-all")
@@ -73,7 +71,7 @@ public class LeaveController {
 
     @GetMapping("/view-all")
     // Users can view their own leaves
-    @PreAuthorize("@hospitalSecurity.manageOwnLeaves('VIEW_ALL_MY_LEAVES')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<LeaveResponseDto>> viewAllMyLeaves() {
 
         List<LeaveResponseDto> response = leaveService.viewAllMyLeaves();
@@ -82,13 +80,13 @@ public class LeaveController {
     }
 
 
-    @PatchMapping("/cancel/{id}")
+    @PatchMapping("/cancel")
     // Users can cancel their own leaves
     @PreAuthorize("@hospitalSecurity.manageOwnLeaves(#leaveId,'CANCEL_MY_LEAVE')")
-    public ResponseEntity<String> cancelLeave(@PathVariable UUID leaveId) {
+    public ResponseEntity<String> cancelLeave(@RequestParam UUID leaveId) {
 
-        String response = leaveService.cancelLeave(leaveId);
+        leaveService.cancelLeave(leaveId);
         
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok().build();
     }
 }

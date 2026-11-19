@@ -32,7 +32,7 @@ public class HospitalJoinController {
     }
 
     @PostMapping("/request")
-    // Any authenticated system user can submit a join request to any hospital
+    // Any authenticated system user can submit a join request to any hospital CREATE_HOSPITAL_JOIN_REQUEST
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Map<String, String>> joinHospitalRequest(@RequestBody HospitalJoinDto request) {
 
@@ -44,7 +44,7 @@ public class HospitalJoinController {
     }
 
     @GetMapping("/view-requests")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.hasHospitalPermission(#hospitalId, 'VIEW_JOIN_REQUESTS')")
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#hospitalId, 'VIEW_JOIN_REQUESTS')")
     public ResponseEntity<List<HospitalJoinRequestViewDto>> viewRequests(
             @RequestParam(required = false) HospitalJoinRequestStatus status,
             @RequestParam UUID hospitalId) {
@@ -55,7 +55,7 @@ public class HospitalJoinController {
     }
 
     @PatchMapping("/approve")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
+    @PreAuthorize("@hospitalSecurity.canAdminApproveRequest(#requestId, 'APPROVE_HOSPITAL_JOIN_REQUEST')")
     public ResponseEntity<HospitalJoinResponseDto> joinHospitalApproved(
             @RequestParam String requestId) {
 
@@ -66,7 +66,7 @@ public class HospitalJoinController {
     }
 
     @PatchMapping("/reject")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN') or @hospitalSecurity.canAdminApproveRequest(#requestId)")
+    @PreAuthorize("@hospitalSecurity.canAdminApproveRequest(#requestId, 'REJECT_HOSPITAL_JOIN_REQUEST')")
     public ResponseEntity<Map<String, String>> joinHospitalReject(
             @RequestParam String requestId) {
 
@@ -79,6 +79,7 @@ public class HospitalJoinController {
     }
 
     @PatchMapping("/remove-role")
+    // REMOVE_USER_HOSPITAL_ROLE
     @PreAuthorize("@hospitalSecurity.canAdminRemoveUserRole(#identityId)")
     public ResponseEntity<Map<String, String>> removeUserRole(
             @RequestParam UUID identityId) {

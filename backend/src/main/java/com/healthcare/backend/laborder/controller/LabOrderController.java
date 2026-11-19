@@ -37,9 +37,8 @@ public class LabOrderController {
     }
 
     @PostMapping("/create")
-    // Only doctor and lab staff can create a lab order
-    // @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#request.hospitalId,
-    // 'CREATE_LAB_ORDER')")
+    // Patient, doctor and lab staff can create a lab order
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<LabOrderResponseDto> createLabOrder(@RequestBody CreateLabOrderDto request) {
 
         LabOrderResponseDto response = labOrderService.createLabOrder(request);
@@ -51,7 +50,7 @@ public class LabOrderController {
     // patient can view its lab-order, lab staff can view lab-order of their
     // hospital
     // doctor can view their appointment's lab order
-    // @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
+    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId, 'VIEW_LAB_ORDER')")
     public ResponseEntity<LabOrderResponseDto> viewLabOrder(@RequestParam UUID labOrderId) {
 
         LabOrderResponseDto response = labOrderService.viewLabOrder(labOrderId);
@@ -60,10 +59,7 @@ public class LabOrderController {
     }
 
     @GetMapping("/view-pending")
-    // patient can view its lab-order, lab staff can view lab-order of their
-    // hospital
-    // doctor can view their appointment's lab order
-    // @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
+    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#createdById, 'VIEW_MY_DRAFT_ORDER')")
     public ResponseEntity<LabOrderResponseDto> viewPendingLabOrder(@RequestParam UUID createdById ) {
 
         LabOrderResponseDto response = labOrderService.viewDraftLabOrder(createdById);
@@ -72,10 +68,7 @@ public class LabOrderController {
     }
 
     @GetMapping("/staff/view-pending")
-    // patient can view its lab-order, lab staff can view lab-order of their
-    // hospital
-    // doctor can view their appointment's lab order
-    // @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
+    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#createdById, 'VIEW_LAB_DRAFT_ORDERS')")
     public ResponseEntity<List<LabOrderResponseDto>> viewPendingLabOrdersByStaff(@RequestParam UUID createdById ) {
 
         List<LabOrderResponseDto> response = labOrderService.viewPendingLabOrdersByStaff(createdById);
@@ -85,7 +78,7 @@ public class LabOrderController {
 
     @GetMapping("/hospital/view-all")
     // Only lab staff can view all lab orders of their hospital
-    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#hospitalId, 'VIEW_ALL_LAB_ORDERS')")
+    @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#hospitalId, 'VIEW_HOSPITAL_ALL_LAB_ORDERS')")
     public ResponseEntity<List<LabOrderResponseDto>> viewAllHospitalLabOrder(@RequestParam UUID hospitalId) {
 
         List<LabOrderResponseDto> response = labOrderService.viewAllHospitalLabOrder(hospitalId);
@@ -95,8 +88,7 @@ public class LabOrderController {
 
     @GetMapping("/patient/view-all")
     // Only lab staff can view all lab orders of their hospital
-    // @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#hospitalId,
-    // 'VIEW_ALL_LAB_ORDERS')")
+    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#patientId, 'VIEW_PATIENT_LAB_ORDERS')")
     public ResponseEntity<List<LabOrderResponseDto>> viewPatientAllLabOrder(@RequestParam UUID patientId) {
 
         List<LabOrderResponseDto> response = labOrderService.viewPatientAllLabOrder(patientId);
@@ -119,8 +111,7 @@ public class LabOrderController {
 
     @PatchMapping("/item/mark-in-progress")
     // Only Lab-staff can mark an lab-order-item in progress
-    // @PreAuthorize("@hospitalSecurity.canMarkInProgressAndAddLabOrderItemResults(#itemId,
-    // 'MARK_IN_PROGRESS_LAB_ORDER')")
+    @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'MARK_IN_PROGRESS_LAB_ORDER')")
     public ResponseEntity<Map<String, String>> markInProgressOrderItem(@RequestParam UUID itemId) {
 
         String response = labOrderService.markInProgressOrderItem(itemId);
@@ -132,8 +123,7 @@ public class LabOrderController {
 
     @PatchMapping("/item/mark-no-show")
     // Only Lab-staff can mark an lab-order-item in progress
-    // @PreAuthorize("@hospitalSecurity.canMarkInProgressAndAddLabOrderItemResults(#itemId,
-    // 'MARK_IN_PROGRESS_LAB_ORDER')")
+    @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'MARK_NO_SHOW_LAB_ORDER')")
     public ResponseEntity<Map<String, String>> markNoShowOrderItem(@RequestParam UUID itemId) {
 
         String response = labOrderService.markNoShowOrderItem(itemId);
@@ -159,7 +149,7 @@ public class LabOrderController {
 
     @PatchMapping("/remove-item")
     // doctor can remove their appointment's lab order items
-    // @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'REMOVE_LAB_ORDER_ITEM')")
+    @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'REMOVE_LAB_ORDER_ITEM')")
     public ResponseEntity<Map<String, String>> removeOrderItem(@RequestParam UUID itemId) {
 
         String response = labOrderService.removeOrderItem(itemId);
@@ -171,6 +161,8 @@ public class LabOrderController {
 
 
     @DeleteMapping("/delete")
+    // Only lab staff can delete their lab's labOrder
+    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId, 'DELETE_LAB_ORDER')")
     public ResponseEntity<String> deleteLabOrder(@RequestParam UUID labOrderId){
 
         labOrderService.deleteLabOrder(labOrderId);
@@ -180,8 +172,7 @@ public class LabOrderController {
 
     @PatchMapping("/item/add-results")
     // only lab-staff who handles order item can add add results to it
-    // @PreAuthorize("@hospitalSecurity.canMarkInProgressAndAddLabOrderItemResults(#itemId,
-    // 'ADD_LAB_ORDER_ITEM_RESULTS')")
+    @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'ADD_LAB_ITEM_RESULT')")
     public ResponseEntity<Map<String, String>> addResults(@RequestParam UUID itemId, @RequestBody String resultUrl) {
 
         String response = labOrderService.addResults(itemId, resultUrl);
@@ -193,8 +184,7 @@ public class LabOrderController {
 
     @PutMapping("/add-item")
     // Only doctor and lab staff can add a lab order item to update a lab-order
-    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId)")
-
+    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId, 'ADD_LAB_ORDER_ITEM')")
     public ResponseEntity<Map<String, String>> addLabOrderItem(@RequestParam UUID labOrderId,
             @RequestBody CreateLabOrderItemDto request) {
 
@@ -207,6 +197,7 @@ public class LabOrderController {
     }
 
     @PutMapping("/confirm")
+    @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId, 'CONFIRM_LAB_ORDER')")
     public ResponseEntity<String> confirmLabOrder(@RequestParam UUID labOrderId) {
 
         labOrderService.confirmLabOrder(labOrderId);
@@ -223,6 +214,7 @@ public class LabOrderController {
     }
 
     @PutMapping("/schedule-test")
+    @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#request.itemId, 'SCHEDULE_LAB_ORDER_ITEM')")
     public ResponseEntity<String> scheduleLabTest(@RequestBody ScheduleLabTestDto request) {
 
         labOrderService.scheduleLabTest(request);

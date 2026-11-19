@@ -13,6 +13,8 @@ import com.healthcare.backend.user.entity.Users;
 import com.healthcare.backend.user.repository.UserRepository;
 import com.healthcare.backend.user.service.UserService;
 
+import jakarta.transaction.Transactional;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import com.healthcare.backend.appointment.dto.RescheduleAppointmentDto;
 import com.healthcare.backend.appointment.entity.Appointment;
+import com.healthcare.backend.appointment.enums.AppointmentStatus;
 import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.hospital.enums.HospitalStatus;
@@ -60,12 +63,8 @@ public class LeaveService {
                 this.notificationService = notificationService;
         }
 
-        @Auditable (
-                action = "LEAVE_APPLIED",
-                entityType = "HOSPITAL",
-                entityId = "#request.hospitalId"
-        )
-        public String applyForLeave(LeaveApplyDto request) {
+        @Auditable(action = "LEAVE_APPLIED", entityType = "HOSPITAL", entityId = "#request.hospitalId")
+        public void applyForLeave(LeaveApplyDto request) {
 
                 Hospital hospital = hospitalRepository
                                 .findByIdAndStatus(request.getHospitalId(), HospitalStatus.ACTIVE)
@@ -87,9 +86,18 @@ public class LeaveService {
                 leave.setEndDate(request.getEndDate());
                 leave.setReason(request.getReason());
 
-                leaveRepository.save(leave);
-
                 Users admin = userRepository.findHospitalAdmin(hospital.getId()).orElse(null);
+
+                Role roleAdmin = roleRepository
+                                .findByNameAndHospitalAndActiveTrue("ROLE_HOSPITAL_ADMIN", hospital)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such role exists"));
+
+                HospitalUsersIdentity adminIdentity = hospitalJoinRepository
+                                .findByUserAndHospitalAndRole(admin, hospital, roleAdmin).orElse(null);
+
+                leave.setHandledBy(adminIdentity);
+
+                leaveRepository.save(leave);
 
                 if (admin != null) {
                         CreateNotificationDto notifcation = new CreateNotificationDto(
@@ -100,14 +108,10 @@ public class LeaveService {
                         notificationService.createNotification(notifcation);
                 }
 
-                return "Leave applied successfully, please wait for Admin approval.";
         }
 
-        @Auditable (
-                action = "LEAVE_APPROVED",
-                entityType = "LEAVE",
-                entityId = "#leaveId"
-        )
+        @Transactional 
+        @Auditable(action = "LEAVE_APPROVED", entityType = "LEAVE", entityId = "#leaveId")
         public String approveLeave(UUID leaveId) {
 
                 Leave leave = leaveRepository.findByIdAndStatus(leaveId, LeaveStatus.PENDING)
@@ -121,7 +125,8 @@ public class LeaveService {
 
                 HospitalUsersIdentity approvedBy = hospitalJoinRepository
                                 .findByUserAndHospitalAndRole(userService.fetchCurrentUser(), hospital, role)
-                                .orElseThrow(() -> new ResourceNotFoundException("No such user exits with the role admin."));
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "No such user exits with the role admin."));
 
                 leave.setHandledBy(approvedBy);
                 leave.setStatus(LeaveStatus.APPROVED);
@@ -130,17 +135,21 @@ public class LeaveService {
 
                 // if leave taken be a doctor then reschedule his appointments
                 if (takenBy.getRole().getName().equals("ROLE_DOCTOR")) {
-                        List<Appointment> appointments = appointmentRepository.findByDoctor(takenBy);
+                        List<Appointment> appointments = appointmentRepository.findByDoctorAndStatus(takenBy,
+                                        AppointmentStatus.SCHEDULED);
 
                         if (!appointments.isEmpty()) {
                                 for (Appointment a : appointments) {
+                                        if (a.getAppointmentDate().compareTo(leave.getStartDate()) >= 0
+                                                        && a.getAppointmentDate()
+                                                                        .compareTo(leave.getEndDate()) <= 0) {
+                                                RescheduleAppointmentDto newAppointment = new RescheduleAppointmentDto();
+                                                newAppointment.setDoctorId(a.getDoctor().getId());
+                                                newAppointment.setHospitalId(hospital.getId());
+                                                newAppointment.setAppointmentDate(leave.getEndDate().plusDays(1));
 
-                                        RescheduleAppointmentDto newAppointment = new RescheduleAppointmentDto();
-                                        newAppointment.setDoctorId(a.getDoctor().getId());
-                                        newAppointment.setHospitalId(hospital.getId());
-                                        newAppointment.setAppointmentDate(a.getAppointmentDate().plusDays(1));
-
-                                        appointmentService.rescheduleApppointment(a.getId(), newAppointment);
+                                                appointmentService.rescheduleApppointment(a.getId(), newAppointment);
+                                        }
                                 }
                         }
                 }
@@ -162,11 +171,14 @@ public class LeaveService {
 
                 Hospital hospital = hospitalRepository
                                 .findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
-                                .orElseThrow(() -> new ResourceNotFoundException("No hospital exists with id: " + hospitalId));
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "No hospital exists with id: " + hospitalId));
 
                 List<Leave> leaves = leaveRepository.findByHospital(hospital);
 
                 return leaves.stream().map(leave -> new LeaveResponseDto(
+                                leave.getId(),
+                                leave.getTakenBy().getRole().getName(),
                                 leave.getHospital().getName(),
                                 leave.getTakenBy().getUser().getEmail(),
                                 leave.getStartDate(),
@@ -189,6 +201,8 @@ public class LeaveService {
                 }
 
                 return leaves.stream().map(leave -> new LeaveResponseDto(
+                                leave.getId(),
+                                leave.getTakenBy().getRole().getName(),
                                 leave.getHospital().getName(),
                                 leave.getTakenBy().getUser().getEmail(),
                                 leave.getStartDate(),
@@ -198,11 +212,7 @@ public class LeaveService {
                                 leave.getHandledBy().getUser().getEmail())).toList();
         }
 
-        @Auditable (
-                action = "LEAVE_REJECTED",
-                entityType = "LEAVE",
-                entityId = "#leaveId"
-        )
+        @Auditable(action = "LEAVE_REJECTED", entityType = "LEAVE", entityId = "#leaveId")
         public String rejectLeave(UUID leaveId) {
 
                 Leave leave = leaveRepository.findByIdAndStatus(leaveId, LeaveStatus.PENDING)
@@ -216,7 +226,8 @@ public class LeaveService {
 
                 HospitalUsersIdentity rejectedBy = hospitalJoinRepository
                                 .findByUserAndHospitalAndRole(userService.fetchCurrentUser(), hospital, role)
-                                .orElseThrow(() -> new ResourceNotFoundException("No such user exits with the role admin."));
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "No such user exits with the role admin."));
 
                 leave.setHandledBy(rejectedBy);
                 leave.setStatus(LeaveStatus.REJECTED);
@@ -233,14 +244,12 @@ public class LeaveService {
                 return "Leave for user:" + leave.getTakenBy().getUser().getEmail() + "rejected successfully.";
         }
 
-        @Auditable (
-                action = "LEAVE_CANCELLED",
-                entityType = "LEAVE",
-                entityId = "#leaveId"
-        )
+        @Auditable(action = "LEAVE_CANCELLED", entityType = "LEAVE", entityId = "#leaveId")
         public String cancelLeave(UUID leaveId) {
 
-                Leave leave = leaveRepository.findByIdAndStatusNotRejectedNotCancelled(leaveId, LeaveStatus.REJECTED, LeaveStatus.CANCELLED)
+                Leave leave = leaveRepository
+                                .findByIdAndStatusNotRejectedNotCancelled(leaveId, LeaveStatus.REJECTED,
+                                                LeaveStatus.CANCELLED)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such leave request exists."));
 
                 leave.setStatus(LeaveStatus.CANCELLED);

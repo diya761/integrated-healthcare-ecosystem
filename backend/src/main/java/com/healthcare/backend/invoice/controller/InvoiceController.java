@@ -27,8 +27,8 @@ public class InvoiceController {
     }
 
     @GetMapping("/patient/view-all")
-    // patient itself, hospital admin can view a particular patient's invoices
-    // @PreAuthorize("@hospitalSecurity.canViewPatientInvoice(#patientEmail, 'VIEW_PATIENT_INVOICES')")
+    // patient itself can view their invoices
+    @PreAuthorize("@hospitalSecurity.canViewPatientInvoice(#patientId, 'VIEW_PATIENT_INVOICES')")
     public ResponseEntity<List<InvoiceResponseDto>> viewPatientInvoices(
         @RequestParam UUID patientId
     ) {
@@ -38,6 +38,8 @@ public class InvoiceController {
     }
 
     @GetMapping("/appointment")
+    // only patient can view their appointment's invoice
+    @PreAuthorize("@hospitalSecurity.canViewInvoice(#appointmentId, 'VIEW_APPOINTMENT_INVOICE')")
     public ResponseEntity<InvoiceResponseDto> viewAppointmentInvoice(
        @RequestParam UUID appointmentId
     ) {
@@ -47,6 +49,8 @@ public class InvoiceController {
     }
 
     @GetMapping("/view")
+    // a person can view only their invoice details
+    @PreAuthorize("@hospitalSecurity.canViewInvoice(#invoiceId, 'VIEW_INVOICE_DETAILS')")
     public ResponseEntity<InvoiceResponseDto> viewInvoice(
        @RequestParam UUID invoiceId
     ) {

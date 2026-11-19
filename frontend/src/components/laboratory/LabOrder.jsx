@@ -25,12 +25,14 @@ import {
 import { LuFlaskConical } from "react-icons/lu";
 import { useGetAllTestsQuery, useGetLabStaffDetailsQuery } from "../../services/laboratoryApi";
 import { MdDelete } from "react-icons/md";
+import { isPending } from "@reduxjs/toolkit";
 
 const RECORDS_PER_PAGE = 5;
 
 const STATUS_STYLES = {
     completed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
     pending: "bg-amber-50 text-amber-800 ring-amber-800/20",
+    draft: "bg-red-50 text-red-800 ring-red-800/20",
     cancelled: "bg-red-50 text-red-800 ring-red-800/20",
     canceled: "bg-red-50 text-red-700 ring-red-600/20",
     in_progress: "bg-blue-50 text-blue-700 ring-blue-600/20",
@@ -623,6 +625,7 @@ function LabOrder({
                                                 const normalizedStatus = String(status).toLowerCase();
 
                                                 const isCancelled = ["cancelled", "canceled"].includes(normalizedStatus);
+                                                const isConfirmed = normalizedStatus === "pending";
                                                 const isCompleted = normalizedStatus === "completed";
                                                 const isCancelling = cancellingItemId === itemId;
 
@@ -659,50 +662,47 @@ function LabOrder({
                                                         <td className="px-5 py-4 vertical-middle">
                                                             <StatusBadge status={status} />
                                                         </td>
-
                                                         {/* Dynamic Action Column */}
                                                         <td className="px-4 py-4 text-right">
                                                             <div className="flex flex-wrap gap-3 justify-end">
-                                                                {isCancelled || isCompleted ? (
-                                                                    <span className={`inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs ${isCancelled
-                                                                        ? 'text-slate-500 bg-slate-50 border-slate-200/60'
-                                                                        : 'text-emerald-800 bg-emerald-50/50 border-emerald-200'
-                                                                        }`}>
-                                                                        {isCancelled ? "Cancelled" : <button>View Results</button>}
-                                                                    </span>
+                                                                {appointmentStatus === 'COMPLETED' ? (
+                                                                    <>
+                                                                        {isCancelled && (
+                                                                            <span className="inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs text-slate-500 bg-slate-50 border-slate-200/60">
+                                                                                Cancelled
+                                                                            </span>
+                                                                        )}
+
+                                                                        {(isPending && !isCancelled) && (
+                                                                            <span className="inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs text-amber-800 bg-amber-50/50 border-amber-200">
+                                                                                In Progress
+                                                                            </span>
+                                                                        )}
+
+                                                                        {isCompleted && (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleViewResults(item)}
+                                                                                className="inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs text-emerald-800 bg-emerald-50/50 border-emerald-200 transition hover:bg-emerald-100/70"
+                                                                            >
+                                                                                View Results
+                                                                            </button>
+                                                                        )}
+                                                                    </>
                                                                 ) : (
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => handleCancel(item)}
-                                                                        disabled={
-                                                                            !itemId ||
-                                                                            isCancelling ||
-                                                                            cancellingItemId !== null
-                                                                        }
-                                                                        title={
-                                                                            isCancelled
-                                                                                ? "Test already cancelled"
-                                                                                : isCompleted
-                                                                                    ? "Completed tests cannot be cancelled here"
-                                                                                    : "Cancel lab test"
-                                                                        }
-                                                                        aria-label={`Cancel ${item.labTestName || "laboratory test"}`}
-                                                                        className="inline-flex items-center justify-center gap-1.5 shadow-sm rounded-lg border border-red-100 px-2.5 py-1.5 text-sm font-medium text-red-800 transition hover:bg-red-50 hover:border-red-200 disabled:cursor-not-allowed disabled:opacity-40"
-                                                                    >                                                                    <span className="hidden sm:inline">
-                                                                            {isCancelling ? "Cancelling..." : "Cancel"}
-                                                                        </span>
-                                                                    </button>
-                                                                )}
-                                                                {appointmentStatus !== 'COMPLETED' &&
-                                                                    <button
-                                                                        type="button"
                                                                         onClick={() => handleRemove(item)}
+                                                                        aria-label="Remove item"
                                                                         className="inline-flex rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-red-900"
                                                                     >
                                                                         <MdDelete size={20} />
-                                                                    </button>}
+                                                                    </button>
+                                                                )}
                                                             </div>
                                                         </td>
+
+
                                                     </tr>
                                                 );
                                             })

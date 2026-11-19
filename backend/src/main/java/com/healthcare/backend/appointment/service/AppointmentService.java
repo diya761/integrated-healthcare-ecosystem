@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.List;
 import java.util.UUID;
+
+
 import java.math.BigDecimal;
 
 import org.springframework.stereotype.Service;
@@ -157,7 +159,7 @@ public class AppointmentService {
                                 if (request.getAppointmentDate().compareTo(leave.getStartDate()) >= 0
                                                 && request.getAppointmentDate().compareTo(leave.getEndDate()) <= 0) {
                                         // Appointment is during the leave period, request reschedule
-                                        return "Requested Doctor is on leave on this specific appointment date, please select some other date.";
+                                        throw new RuntimeException("Requested Doctor is on leave on this specific appointment date, please select some other date.");
 
                                 }
                         }
@@ -168,6 +170,7 @@ public class AppointmentService {
                 appointment.setDepartment(department);
                 appointment.setDoctor(doctor);
                 appointment.setPatient(patientHospitalIdentity);
+                System.out.println(patientHospitalIdentity.getUser().getId());
                 appointment.setAppointmentDate(request.getAppointmentDate());
 
                 if (request.getDescription() != null)
@@ -390,11 +393,11 @@ public class AppointmentService {
                 CreateNotificationDto notification = new CreateNotificationDto(
                                 appointment.getPatient().getUser().getId(),
                                 "APPOINTMENT_RESCHEDULED",
-                                "Appointment with token:" + appointment.getTokenNo()
-                                                + " rescheduled. Details: \nDoctor:"
-                                                + appointment.getDoctor().getUser().getEmail() + "\nDepartment:"
+                                "Appointment with token: " + appointment.getTokenNo()
+                                                + " rescheduled. \nDetails: \nDoctor: "
+                                                + appointment.getDoctor().getUser().getEmail() + "\nDepartment: "
                                                 + appointment.getDepartment().getName()
-                                                + " at " + appointment.getHospital().getName() + " hospital \nDate:"
+                                                + " at " + appointment.getHospital().getName() + " hospital \nDate: "
                                                 + appointment.getAppointmentDate());
                 notificationService.createNotification(notification);
 
@@ -431,6 +434,7 @@ public class AppointmentService {
                 LabOrderResponseDto dto = labOrderService.createLabOrder(order);
                 appointment.setLabOrder(labOrderRepository.findById(dto.getLabOrderId()).orElse(null));
 
+
                 appointmentRepository.save(appointment);
                 prescriptionService.addPrescription(appointmentId);
 
@@ -438,7 +442,7 @@ public class AppointmentService {
 
                 invoice.setAppointmentId(appointmentId);
                 invoice.setHospitalId(appointment.getHospital().getId());
-                invoice.setPatientId(appointment.getPatient().getId());
+                invoice.setPatientId(appointment.getPatient().getUser().getId());
                 invoice.setInvoiceTotal(appointment.getDoctor().getDepartmentConsultationFee()
                                 .get(appointment.getDepartment()));
 

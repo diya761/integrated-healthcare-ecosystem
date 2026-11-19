@@ -54,7 +54,6 @@ public class RolePermissionController {
 
     @GetMapping("/view/{hospitalId}")
     @PreAuthorize("isAuthenticated()")
-    // @PreAuthorize("@hospitalSecurity.hasHospitalPermission(#hospitalId, 'VIEW_ROLES_PERMISSIONS')")
     public ResponseEntity<List<ViewRolePermissionDto>> viewAllRolesAndPermissions(@PathVariable UUID hospitalId) {
 
         List<ViewRolePermissionDto> response = rolePermissionService.viewAllRolesAndPermissions(hospitalId);

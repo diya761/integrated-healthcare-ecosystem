@@ -6,8 +6,9 @@ import { Link } from 'react-router-dom';
 import { FaArrowCircleRight } from 'react-icons/fa';
 import HospitalRequestDetails from './HospitalRequestDetails';
 import ResponseHandler from '../auth/ResponseHandler';
+import { TfiViewListAlt } from 'react-icons/tfi';
 
-function NewHospitalRequests() {
+function NewHospitalRequests({setViewAllRequests}) {
     const { data: requests, isSuccess, isError, isLoading, error } = useGetAllHospitalRequestsQuery();
 
     const [selectedRequest, setSelectedRequest] = useState(null);
@@ -36,6 +37,17 @@ function NewHospitalRequests() {
                             All hospital onboarding requests.
                         </p>
                     </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setViewAllRequests(false)}
+                        className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition 
+                            border-transparent bg-[#174D49] text-white hover:bg-[#1A6A56]
+                            `}
+                    >
+                        <TfiViewListAlt size={13} />
+                            New Hospital Requests
+                    </button>
 
                 </div>
                 {isSuccess && (!requests || requests.length === 0) ?

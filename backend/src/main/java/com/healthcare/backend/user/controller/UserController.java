@@ -50,7 +50,7 @@ public class UserController {
     }
     
     @PutMapping("/update-profile")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@hospitalSecurity.hasProfilePermission(#userId, 'UPDATE_USER_PROFILE')")
     public ResponseEntity<String> updateUserProfile(@RequestParam UUID userId, @RequestBody UpdateUserRequestDto request) {
         
         userService.updateUserProfile(userId, request);
@@ -59,7 +59,7 @@ public class UserController {
     }
 
     @GetMapping("/view-profile")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@hospitalSecurity.hasProfilePermission(#userId, 'VIEW_USER_PROFILE')")
     public ResponseEntity<ProfileDto> viewProfile(@RequestParam UUID userId) {
 
         ProfileDto profile = userService.viewProfile(userId);
@@ -92,8 +92,5 @@ public class UserController {
 
         return ResponseEntity.ok(response);
     }
-    
-    
-    
 
 }

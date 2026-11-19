@@ -28,7 +28,7 @@ public class EhrController {
     {
         this.ehrService = ehrService;
     }
-
+    
     @PostMapping("/create")
     // Only doctor can create ehr, ehr auto-generated for without-appointment Lab-patients
     @PreAuthorize("@hospitalSecurity.canCreateEhr(#request.appointmentId, 'CREATE_EHR')")
@@ -40,7 +40,7 @@ public class EhrController {
     }
 
     @PutMapping("/edit")
-    // Only doctor can create ehr, ehr auto-generated for without-appointment Lab-patients
+    // Only doctor can edit ehr, ehr auto-generated for without-appointment Lab-patients
     @PreAuthorize("@hospitalSecurity.canEditEhr(#ehrId)")
     public ResponseEntity<EhrResponseDto> editEhr(@RequestParam UUID ehrId, @RequestBody EhrRequestDto request) {
         
@@ -50,7 +50,7 @@ public class EhrController {
     }
 
     @GetMapping("/view-patient-ehrs")
-    // Doctor and Patient itself can view ehrs of particular patients
+    // Doctor and Patient itself can view ehrs of particular patients VIEW_PATIENT_EHR
     @PreAuthorize("@hospitalSecurity.canViewEhr(#patientId)")
     public ResponseEntity<List<EhrResponseDto>> viewPatientEhrs(@RequestParam UUID patientId) {
         

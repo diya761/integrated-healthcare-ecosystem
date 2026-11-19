@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 function AppointmentForm({ details, onClose }) {
     const [closeAlert, setCloseAlert] = useState(false);
     const navigate = useNavigate();
-
+    const today = new Date().toLocaleDateString("en-CA");
     const {
         register,
         handleSubmit,
@@ -399,7 +399,7 @@ function AppointmentForm({ details, onClose }) {
                                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Schedule & Patient</h3>
 
                                 <div className="grid grid-cols-2 gap-3">
-                                    <InputBox label="Appointment Date" type="date" error={errors.appointmentDate?.message} {...register("appointmentDate")} />
+                                    <InputBox label="Appointment Date" type="date" min={today} error={errors.appointmentDate?.message} {...register("appointmentDate")} />
                                     <Select
                                         label='Time Slot'
                                         placeholder='Select a time slot'

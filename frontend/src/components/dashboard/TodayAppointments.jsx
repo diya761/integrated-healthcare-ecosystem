@@ -129,7 +129,7 @@ function TodayAppointments() {
             <LuCalendarDays size={22} />
           </div>
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-[#174D49]">Today's Appointments</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-[#174D49]">Today's Appointments</h2>
             <p className="mt-1 text-base text-gray-600">Your daily consultation overview</p>
           </div>
         </div>

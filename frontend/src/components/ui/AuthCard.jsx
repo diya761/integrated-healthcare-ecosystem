@@ -14,7 +14,7 @@ function AuthCard({ description, children }) {
 
           <div className="relative z-10 m-10">
             <h1 className="text-3xl mt-3 font-bold tracking-tight text-[#0a2120]">
-              Welcome Back
+              Welcome to MediConnect
             </h1>
 
             <p className="mt-3 max-w-sm text-base leading-7 text-[#465b59]">

@@ -44,6 +44,7 @@ public class PharmacyController {
     }
 
     @GetMapping("/view")
+    // VIEW_PHARMACY
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<PharmacyResponseDto> viewPharmacy(
             @RequestParam UUID pharmacyId) {
@@ -54,6 +55,7 @@ public class PharmacyController {
     }
 
     @GetMapping("/hospital")
+    // VIEW_ALL_HOSPITAL_PHARAMCY
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<PharmacyResponseDto>> viewAllHospitalsPharmacy(
             @RequestParam UUID hospitalId) {
@@ -64,6 +66,7 @@ public class PharmacyController {
     }
 
     @GetMapping("/view-all")
+    // VIEW_ALL_PHARAMCY
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<PharmacyResponseDto>> viewAllPharmacy() {
 
@@ -105,7 +108,7 @@ public class PharmacyController {
     }
 
     @GetMapping("/staff")
-    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_ALL_USERS')")
+    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_ALL_PHARMACY_USERS')")
     public ResponseEntity<List<PharmacyStaffDto>> getPharmacyStaffDetails(@RequestParam UUID pharmacyId) {
 
         List<PharmacyStaffDto> response = pharmacyService.getPharmacyStaffDetails(pharmacyId);
@@ -114,6 +117,7 @@ public class PharmacyController {
     }
 
     @GetMapping("/me")
+    // VIEW_MY_PHARMACIES
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<PharmacyResponseDto>> getMyPharmacies(@RequestParam UUID userId) {
 

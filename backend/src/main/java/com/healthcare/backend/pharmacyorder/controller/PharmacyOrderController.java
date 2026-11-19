@@ -67,9 +67,8 @@ public class PharmacyOrderController {
     }
 
     @GetMapping("/patient/view-all")
-    // Pharmacy Manager and Pharmacy staff can view all pharmacy orders
-    // @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId,
-    // 'VIEW_ALL_PHARMACY_ORDER')")
+    // A patient can view its pharmacy orders
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<PharmacyOrderResponseDto>> viewPatientOrders(@RequestParam UUID userId) {
 
         List<PharmacyOrderResponseDto> response = pharmacyOrderService.viewPatientOrders(userId);
@@ -80,7 +79,7 @@ public class PharmacyOrderController {
     @PutMapping("/add-item")
     // Pharmacy Manager and Pharmacy staff can add a pharmacy order item for their
     // pharmacy orders
-    // @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'ADD_PHARMACY_ORDER_ITEM')")
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#orderId, 'ADD_PHARMACY_ORDER_ITEM')")
     public ResponseEntity<PharmacyOrderItemResponseDto> addOrderItem(
             @RequestParam UUID orderId,
             @RequestBody CreatePharmacyOrderItemDto request) {
@@ -105,7 +104,7 @@ public class PharmacyOrderController {
 
     @DeleteMapping("/remove-item")
     // user can remove item from their created pharmacy order
-    // @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#itemId, 'REMOVE_PHARMACY_ORDER_ITEM')")
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrder(#itemId, 'REMOVE_PHARMACY_ORDER_ITEM')")
     public ResponseEntity<Map<String, String>> removeOrderItem(
             @RequestParam UUID itemId) {
 
@@ -133,7 +132,7 @@ public class PharmacyOrderController {
 
     @PatchMapping("/edit-order")
     // Pharmacy Manager and Pharmacy staff can edit a pharmacy order
-    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#request.orderId, 'COMPLETE_PHARMACY_ORDER')")
+    @PreAuthorize("@hospitalSecurity.handleOwnPharmacyOrders(#request.orderId, 'EDIT_PHARMACY_ORDER')")
     public ResponseEntity<Map<String, String>> editOrder(
             @RequestBody EditPharmacyOrderDto request) {
 
@@ -172,7 +171,7 @@ public class PharmacyOrderController {
     }
 
     @PostMapping("/prescription/create")
-    // Anyone can create a pharmacy order
+    // Anyone can create a pharmacy order for their prescription
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> createPrescriptionOrder(@RequestBody CreatePrescriptionOrderDto request) {
 
@@ -193,7 +192,7 @@ public class PharmacyOrderController {
 
     @PatchMapping("/place")
     // user can place their created pharmacy order
-    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrders(#orderIds, 'PLACE_ORDER')")
+    @PreAuthorize("@hospitalSecurity.viewMyPharmacyOrders(#orderIds, 'PLACE_PHARMACY_ORDER')")
     public ResponseEntity<String> placeAllOrders(@RequestBody List<UUID> orderIds) {
 
         pharmacyOrderService.placeAllOrders(orderIds);
@@ -223,7 +222,7 @@ public class PharmacyOrderController {
 
     @GetMapping("/view-my-drafts")
     // Pharmacy Manager and Pharmacy staff can view all pharmacy orders
-    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_ALL_PHARMACY_ORDER')")
+    @PreAuthorize("@hospitalSecurity.hasPharmacyPermission(#pharmacyId, 'VIEW_DRAFT_PHARMACY_ORDERS')")
     public ResponseEntity<List<PharmacyOrderResponseDto>> viewMyDraftOrders(@RequestParam UUID pharmacyId) {
 
         List<PharmacyOrderResponseDto> response = pharmacyOrderService.viewMyDraftOrders(pharmacyId);

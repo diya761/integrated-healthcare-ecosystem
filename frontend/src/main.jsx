@@ -34,6 +34,9 @@ import PatientInvoices from './components/invoice/PatientInvoices.jsx'
 import OrderMedicines from './components/medicine/OrderMedicines.jsx'
 import BookLabTest from './components/laboratory/BookLabTest.jsx'
 import UserProfile from './components/ui/UserProfile.jsx'
+import UserLeaveManagement from './components/leave/UserLeaveManagement.jsx'
+import AdminLeaveManagement from './components/leave/AdminLeaveManagement.jsx'
+import ViewHospitalJoinRequests from './components/hospital/ViewHospitalJoinRequests.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -52,9 +55,8 @@ const router = createBrowserRouter(
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path='/dashboard' element={<Dashboard />} />
-          <Route path='/hospital-requests' element={<PendingHospitalRequests />} />
+          <Route path='/hospital-requests' element={<ViewHospitalJoinRequests />} />
           <Route path='/hospitals' element={<ViewAllHospitals />} />
-          <Route path='/all-hospital-requests' element={<AllHospitalRequests />} />
           <Route path='/join-hospital' element={<HospitalJoinRequest />} />
           <Route path='/staff-requests' element={<NewStaffRequests />} />
           <Route path='/manage-hospital' element={<ManageHospital />} />
@@ -74,6 +76,8 @@ const router = createBrowserRouter(
           <Route path='/order-medicine' element={<OrderMedicines />} />
           <Route path='/book-lab-test' element={<BookLabTest />} />
           <Route path='/my-profile' element={<UserProfile />} />
+          <Route path='/leave' element={<UserLeaveManagement />} />
+          <Route path='/manage-leaves' element={<AdminLeaveManagement />} />
         </Route>
       </Route>
     </Route>

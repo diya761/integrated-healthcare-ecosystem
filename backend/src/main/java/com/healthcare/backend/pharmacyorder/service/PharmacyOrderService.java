@@ -1,7 +1,6 @@
 package com.healthcare.backend.pharmacyorder.service;
 
 import com.healthcare.backend.hospital.repository.HospitalJoinRepository;
-import com.healthcare.backend.hospital.repository.HospitalRepository;
 import com.healthcare.backend.invoice.dto.CreateInvoiceDto;
 import com.healthcare.backend.invoice.dto.CreateInvoiceItemDto;
 import com.healthcare.backend.invoice.enums.InvoiceType;
@@ -38,9 +37,7 @@ import org.springframework.stereotype.Service;
 import com.healthcare.backend.auditlog.annotation.Auditable;
 import com.healthcare.backend.common.exception.InsufficientStockException;
 import com.healthcare.backend.common.exception.ResourceNotFoundException;
-import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
-import com.healthcare.backend.hospital.enums.HospitalStatus;
 import com.healthcare.backend.pharmacy.entity.Pharmacy;
 import com.healthcare.backend.pharmacy.entity.PharmacyInventoryItem;
 import com.healthcare.backend.pharmacyorder.dto.CreatePharmacyOrderDto;
@@ -65,7 +62,6 @@ public class PharmacyOrderService {
         private final InvoiceService invoiceService;
         private final PharmacyInventoryItemRepository pharmacyInventoryItemRepository;
         private final PrescriptionItemRepository prescriptionItemRepository;
-        private final HospitalRepository hospitalRepository;
         private final UserRepository userRepository;
         private final RoleRepository roleRepository;
         private final HospitalJoinRepository hospitalJoinRepository;
@@ -80,7 +76,6 @@ public class PharmacyOrderService {
                         PrescriptionRepository prescriptionRepository,
                         PharmacyRepository pharmacyRepository, HospitalJoinRepository hospitalJoinRepository,
                         RoleRepository roleRepository, UserRepository userRepository,
-                        HospitalRepository hospitalRepository,
                         PrescriptionItemRepository prescriptionItemRepository,
                         PharmacyInventoryItemRepository pharmacyInventoryItemRepository,
                         InvoiceService invoiceService, NotificationService notificationService,
@@ -92,7 +87,6 @@ public class PharmacyOrderService {
                 this.hospitalJoinRepository = hospitalJoinRepository;
                 this.roleRepository = roleRepository;
                 this.userRepository = userRepository;
-                this.hospitalRepository = hospitalRepository;
                 this.prescriptionItemRepository = prescriptionItemRepository;
                 this.pharmacyInventoryItemRepository = pharmacyInventoryItemRepository;
                 this.invoiceService = invoiceService;
@@ -628,7 +622,7 @@ public class PharmacyOrderService {
         @Transactional
         @Auditable(action = "PHARMACY_PRESCRIPTION_ORDER_CREATED", entityType = "PHARMACY")
         public void createPrescriptionOrder(CreatePrescriptionOrderDto request) {
-                
+
                 if (request.getItems() == null || request.getItems().isEmpty()) {
                         return;
                 }
@@ -985,8 +979,7 @@ public class PharmacyOrderService {
                 Pharmacy pharmacy = pharmacyRepository.findById(pharmacyId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such pharmacy exists."));
 
-                List<PharmacyOrder> orders = pharmacyOrderRepository.findByPharmacyAndCreatedByAndOrderStatus(pharmacy,
-                                userService.fetchCurrentUser(),
+                List<PharmacyOrder> orders = pharmacyOrderRepository.findByPharmacyAndOrderStatus(pharmacy,
                                 OrderStatusEnum.DRAFT);
 
                 return orders.stream().map(order -> new PharmacyOrderResponseDto(

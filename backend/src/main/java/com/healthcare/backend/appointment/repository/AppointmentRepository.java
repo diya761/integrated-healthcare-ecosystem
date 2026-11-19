@@ -15,22 +15,21 @@ import com.healthcare.backend.hospital.entity.Hospital;
 import com.healthcare.backend.hospital.entity.HospitalUsersIdentity;
 import com.healthcare.backend.department.entity.Department;
 
-
-public interface AppointmentRepository extends JpaRepository<Appointment, UUID>{
+public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
 
     Optional<Appointment> findByIdAndStatus(UUID appointmentId, AppointmentStatus status);
 
     @Query("""
             SELECT a FROM Appointment a
-            WHERE a.id = :appointmentId 
-            AND (a.status != 'CANCELLED' OR a.status != 'COMPLETED') 
+            WHERE a.id = :appointmentId
+            AND (a.status != 'CANCELLED' OR a.status != 'COMPLETED')
             """)
     Optional<Appointment> findByIdAndNotCancelledOrCompleted(@Param("appointmentId") UUID appointmentId);
-    
+
     @Query("""
             SELECT a FROM Appointment a
-            WHERE a.id = :appointmentId 
-            AND a.status = 'IN_PROGRESS' 
+            WHERE a.id = :appointmentId
+            AND a.status = 'IN_PROGRESS'
             """)
     Optional<Appointment> findByIdAndInProgress(@Param("appointmentId") UUID appointmentId);
 
@@ -39,22 +38,23 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>{
     List<Appointment> findByHospital(Hospital hospital);
 
     List<Appointment> findByHospitalAndAppointmentDate(
-        Hospital hospital,
-        LocalDate appointmentDate
-    );
+            Hospital hospital,
+            LocalDate appointmentDate);
 
     List<Appointment> findByHospitalAndAppointmentDateAndTimeSlot(
-        Hospital hospital,
-        LocalDate appointmentDate,
-        String timeSlot
-    );
+            Hospital hospital,
+            LocalDate appointmentDate,
+            String timeSlot);
 
     List<Appointment> findByHospitalAndTimeSlot(
-        Hospital hospital,
-        String timeSlot
-    );
+            Hospital hospital,
+            String timeSlot);
 
     List<Appointment> findByPatient(HospitalUsersIdentity patient);
 
-    List<Appointment> findByHospitalAndDoctorAndDepartmentAndPatientAndAppointmentDate(Hospital hospital, HospitalUsersIdentity doctor, Department department, HospitalUsersIdentity patient, LocalDate appointmentDate);
+    List<Appointment> findByDoctorAndStatus(HospitalUsersIdentity doctor, AppointmentStatus status);
+
+    List<Appointment> findByHospitalAndDoctorAndDepartmentAndPatientAndAppointmentDate(Hospital hospital,
+            HospitalUsersIdentity doctor, Department department, HospitalUsersIdentity patient,
+            LocalDate appointmentDate);
 }

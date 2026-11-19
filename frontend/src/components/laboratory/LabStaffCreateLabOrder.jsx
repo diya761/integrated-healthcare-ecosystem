@@ -57,7 +57,7 @@ function LabStaffCreateLabOrder({ labId = null, onClose }) {
 
         return myLabsData
             .flatMap((lab) =>
-                Object.entries(lab).map(([id, name]) => ({
+                Object.entries(lab)?.map(([id, name]) => ({
                     id,
                     name,
                 }))
@@ -110,7 +110,7 @@ function LabStaffCreateLabOrder({ labId = null, onClose }) {
 
     const normalizedTests = useMemo(
         () =>
-            tests.map((test) => ({
+            tests?.map((test) => ({
                 ...test,
                 id: test.labTestId ?? test.id,
                 name:
@@ -244,7 +244,7 @@ function LabStaffCreateLabOrder({ labId = null, onClose }) {
     // Update test quantity
     const updateQuantity = (testId, change) => {
         setCart((currentCart) =>
-            currentCart.map((item) => {
+            currentCart?.map((item) => {
                 if (String(item.id) !== String(testId)) {
                     return item;
                 }
@@ -287,7 +287,7 @@ function LabStaffCreateLabOrder({ labId = null, onClose }) {
         const payload = {
             patientEmail: patientEmail.trim(),
             labId: effectiveLabId,
-            orderItemsRequest: cart.map((item) => ({
+            orderItemsRequest: cart?.map((item) => ({
                 labTestId: item.id,
                 quantity: item.quantity,
             })),
@@ -511,7 +511,7 @@ function LabStaffCreateLabOrder({ labId = null, onClose }) {
                                                     Select a laboratory
                                                 </option>
 
-                                                {normalizedLabs.map((lab) => (
+                                                {normalizedLabs?.map((lab) => (
                                                     <option
                                                         key={lab.id}
                                                         value={String(lab.id)}
@@ -629,7 +629,7 @@ function LabStaffCreateLabOrder({ labId = null, onClose }) {
                                     </div>
                                 ) : (
                                     <div className="max-h-[430px] space-y-2.5 overflow-y-auto pr-1">
-                                        {filteredTests.map((test) => {
+                                        {filteredTests?.map((test) => {
                                             const alreadyAdded = cart.some(
                                                 (item) =>
                                                     String(item.id) === String(test.id)
@@ -721,7 +721,7 @@ function LabStaffCreateLabOrder({ labId = null, onClose }) {
                                         </div>
                                     ) : (
                                         <div className="max-h-[350px] space-y-3 overflow-y-auto pr-1">
-                                            {cart.map((item) => (
+                                            {cart?.map((item) => (
                                                 <div
                                                     key={item.id}
                                                     className="rounded-xl border border-[#E5EEEB] p-3"

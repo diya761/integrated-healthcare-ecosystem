@@ -13,21 +13,7 @@ import lombok.Setter;
 @Setter 
 @NoArgsConstructor 
 public class CreatePrescriptionOrderDto {
-    // const payload = {
-    // prescriptionId: prescriptionId,
-    // patientId: user.userId,
-    // items: [
-    // {
-    // pharmacyId: data.pharmacyId,
-    // prescriptionItemId: data.prescriptionItemId,
-    // dispensedMedicineId: data.inventoryItemId,
-    // requestedQuantity: data.quantity,
-    // unitPrice: data.unitPrice,
-    // hasPrescription: true
-    // }
-    // ]
-    // }
-
+    
     @NotNull
     private UUID patientId;
 

@@ -35,6 +35,7 @@ function ManagePharmacyOrders() {
     const [successMessage, setSuccessMessage] = useState("");
     const [actionError, setActionError] = useState("");
     const [dateFilter, setDateFilter] = useState("")
+    const [patientOrderDraft, setPatientOrderDraft] = useState(false);
     const [draft, setDraft] = useState(false);
     const [createOrder, setCreateOrder] = useState(false);
     const [viewDraftOrders, setViewDraftOrders] = useState(false);
@@ -88,18 +89,20 @@ function ManagePharmacyOrders() {
     const handleOrderSubmit = async (payload) => {
         try {
             setActionError("");
-            if (draft || viewDraftOrders) {
+            if (patientOrderDraft) {
                 const data = {
                     ...payload,
-                    status: 'DRAFT'
+                    status: patientOrderDraft ? selectedOrder.status : 'DRAFT'
                 }
                 await savingOrder(data).unwrap();
                 setSuccessMessage(`Order #${payload.orderId.slice(0, 8)} draft saved successfully.`);
+
             } else {
                 await fulfillOrder(payload).unwrap();
                 setSuccessMessage(`Order #${payload.orderId.slice(0, 8)} fulfilled successfully.`);
             }
             setDraft(false);
+            setPatientOrderDraft(false);
             setSelectedOrder(null);
         } catch (err) {
             setActionError(
@@ -401,7 +404,7 @@ function ManagePharmacyOrders() {
                     onClose={handleCloseModal}
                     onSubmit={handleOrderSubmit}
                     isSubmitting={isSubmittingOrder || isSavingOrder}
-                    setDraft={setDraft}
+                    setDraft={setPatientOrderDraft}
                 />
             )}
 
@@ -420,7 +423,7 @@ function ManagePharmacyOrders() {
             {createOrder &&
                 <CreatePharmacyOrderModal
                     isOpen={createOrder}
-                    onClose={() => setCreateOrder(false)}
+                    onClose={() => {setCreateOrder(false); setViewDraftOrders(true)}}
                     pharmacyId={pharmacyId}
                 />
             }

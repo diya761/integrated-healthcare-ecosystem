@@ -532,8 +532,8 @@ function ManageLabOrders() {
                             type="button"
                             onClick={() => setViewDraftOrders(prev => !prev)}
                             className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${viewDraftOrders
-                                    ? 'border-[#174D49] bg-white text-[#174D49] hover:bg-[#EFF6F4]'
-                                    : 'border-transparent bg-[#174D49] text-white hover:bg-[#1A6A56]'
+                                ? 'border-[#174D49] bg-white text-[#174D49] hover:bg-[#EFF6F4]'
+                                : 'border-transparent bg-[#174D49] text-white hover:bg-[#1A6A56]'
                                 }`}
                         >
                             <TfiViewListAlt size={13} />
@@ -585,16 +585,31 @@ function ManageLabOrders() {
                                 })}
                             </div>
 
-                            {/* Refresh Button */}
-                            <button
-                                type="button"
-                                onClick={() => refetch()}
-                                disabled={isPageLoading}
-                                className="inline-flex items-center justify-center gap-2 self-end rounded-lg border border-[#DCE9E6] bg-white px-3.5 py-2 text-sm font-semibold text-[#174D49] transition hover:bg-[#EFF6F4] disabled:opacity-60 sm:self-start shrink-0"
-                            >
-                                <FiRefreshCw className={isPageLoading ? 'animate-spin' : ''} />
-                                Refresh
-                            </button>
+                            <div className="flex flex-col items-end sm:items-end gap-2">
+                                {/* Refresh Button */}
+                                <button
+                                    type="button"
+                                    onClick={() => refetch()}
+                                    disabled={isPageLoading}
+                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#174D49] bg-[#174D49] px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:border-[#113B38] hover:bg-[#113B38] active:bg-[#0C2B29] disabled:opacity-50 shrink-0"
+                                >
+                                    <FiRefreshCw className={isPageLoading ? 'animate-spin' : ''} />
+                                    Refresh
+                                </button>
+
+                                {/* Clear All Filters */}
+                                {hasActiveFilters && (
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D1E2DE] bg-white px-3.5 py-2 text-sm font-semibold text-[#2E5C58] transition-colors hover:border-[#B6D1CB] hover:bg-[#F4F9F8] hover:text-[#174D49] disabled:opacity-50 shrink-0"
+                                    >
+                                        Clear all filters
+                                    </button>
+                                )}
+                            </div>
+
+
                         </div>
                     </section>
                 )}

@@ -637,7 +637,7 @@ function HealthRecordView() {
                                                                                     !itemId ||
                                                                                     isCancelling ||
                                                                                     cancellingItemId !== null ||
-                                                                                    (order?.status != 'PENDING')
+                                                                                    (order?.status != 'DRAFT')
                                                                                 }
                                                                                 title={
                                                                                     isCancelled
@@ -677,7 +677,7 @@ function HealthRecordView() {
                                 )}
                             </>
                         )}
-                        {!(order?.status != 'PENDING') && <div className="sticky bottom-0 z-10 flex flex-col-reverse justify-end backdrop-blur sm:flex-row sm:items-center">
+                        {!(order?.status != 'DRAFT') && <div className="sticky bottom-0 z-10 flex flex-col-reverse justify-end backdrop-blur sm:flex-row sm:items-center">
                             <button
                                 type="button"
                                 onClick={() => handleConfirm(order.labOrderId)}

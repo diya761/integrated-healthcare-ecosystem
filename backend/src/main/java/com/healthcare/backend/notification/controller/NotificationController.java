@@ -35,6 +35,7 @@ public class NotificationController {
     }
 
     @DeleteMapping("/delete")
+    @PreAuthorize("@hospitalSecurity.hasNotificationPermission(#notificationId, 'DELETE_NOTIFICATION')")
     public ResponseEntity<String> deleteNotification(@RequestParam UUID notificationId) {
 
         notificationService.deleteNotification(notificationId);

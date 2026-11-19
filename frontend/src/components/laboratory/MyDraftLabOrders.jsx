@@ -81,7 +81,7 @@ function MyDraftLabOrders({
         if (!Array.isArray(myLabsData)) return [];
 
         return myLabsData.flatMap((lab) =>
-            Object.entries(lab).map(([id, name]) => ({
+            Object.entries(lab)?.map(([id, name]) => ({
                 id,
                 name,
             }))
@@ -218,7 +218,7 @@ function MyDraftLabOrders({
                     ).toLowerCase();
                     const email = String(order.patientEmail ?? '').toLowerCase();
                     const testNames = (order.orderItems ?? [])
-                        .map((item) =>
+                        ?.map((item) =>
                             String(item.testName ?? item.labTestName ?? '').toLowerCase()
                         )
                         .join(' ');
@@ -319,7 +319,7 @@ function MyDraftLabOrders({
                                 </span>
                             </button>
 
-                            {labList.map((lab) => {
+                            {labList?.map((lab) => {
                                 const isSelected =
                                     String(activeLabId) === String(lab.id);
                                 const count = labCounts[String(lab.id)] || 0;
@@ -492,7 +492,7 @@ function MyDraftLabOrders({
                             </thead>
 
                             <tbody className="divide-y divide-[#DCE9E6]">
-                                {filteredDrafts.map((order) => {
+                                {filteredDrafts?.map((order) => {
                                     const orderId =
                                         order.labOrderId ??
                                         order.orderId ??
@@ -673,7 +673,7 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
         if (!Array.isArray(myLabsData)) return [];
 
         return myLabsData.flatMap((lab) =>
-            Object.entries(lab).map(([id, name]) => ({
+            Object.entries(lab)?.map(([id, name]) => ({
                 id,
                 name,
             }))
@@ -723,7 +723,7 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
             tests = testsData.labTests;
         }
 
-        return tests.map((test) => ({
+        return tests?.map((test) => ({
             ...test,
             id: test.labTestId ?? test.id,
             name:
@@ -918,7 +918,7 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
 
     const updateNewItemQuantity = (testId, change) => {
         setNewItems((current) =>
-            current.map((item) =>
+            current?.map((item) =>
                 String(item.id) === String(testId)
                     ? {
                         ...item,
@@ -949,16 +949,16 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
         // Filter out tests already persisted on the order and deduplicate by test ID
         const activeExistingTestIds = new Set(
             visibleExistingItems
-                .map((item) => getItemTestId(item))
+                ?.map((item) => getItemTestId(item))
                 .filter((id) => id != null)
-                .map(String)
+                ?.map(String)
         );
 
         const uniqueNewItems = Array.from(
             new Map(
                 newItems
                     .filter((item) => !activeExistingTestIds.has(String(item.id)))
-                    .map((item) => [String(item.id), item])
+                    ?.map((item) => [String(item.id), item])
             ).values()
         );
 
@@ -974,7 +974,7 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
             const payload = {
                 patientEmail: order.patientEmail.trim(),
                 labId: effectiveLabId,
-                orderItemsRequest: uniqueNewItems.map((item) => ({
+                orderItemsRequest: uniqueNewItems?.map((item) => ({
                     labTestId: item.id,
                     quantity: item.quantity,
                 })),
@@ -1272,7 +1272,7 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
                                         </div>
                                     ) : (
                                         <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
-                                            {filteredTests.map((test) => {
+                                            {filteredTests?.map((test) => {
                                                 const alreadyAdded =
                                                     isTestAlreadyInOrder(test);
 
@@ -1345,7 +1345,7 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
                                     <div className="space-y-3">
 
                                         {/* Existing tests */}
-                                        {visibleExistingItems.map((item) => (
+                                        {visibleExistingItems?.map((item) => (
                                             <div
                                                 key={getItemId(item)}
                                                 className="rounded-xl border border-[#E5EEEB] p-3"
@@ -1386,7 +1386,7 @@ function DraftLabOrderModal({ orderId, onClose, onUpdated, onConfirmed }) {
                                         ))}
 
                                         {/* Newly added tests */}
-                                        {newItems.map((item) => (
+                                        {newItems?.map((item) => (
                                             <div
                                                 key={item.id}
                                                 className="rounded-xl border border-[#B9D4CC] bg-[#F8FBFA] p-3"

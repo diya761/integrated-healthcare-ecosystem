@@ -7,8 +7,9 @@ import { FaArrowCircleRight } from 'react-icons/fa';
 import { ImCross } from "react-icons/im";
 import ResponseHandler from '../auth/ResponseHandler';
 import Loader from '../ui/Loader';
+import { TfiViewListAlt } from 'react-icons/tfi';
 
-function PendingHospitalRequests({ dashboardView = false }) {
+function PendingHospitalRequests({ dashboardView = false, setViewAllRequests }) {
     const { data: requests, isSuccess, isError, isLoading, error } = useGetPendingRequestsQuery();
     const [approveRequest, { isLoading: approvalLoading, isError: isApprovalError, error: approvalError }] = useApproveHospitalRequestMutation();
     const [rejectRequest, { isLoading: rejectionLoading, isError: isRejectionError, error: rejectionError }] = useRejectHospitalRequestMutation();
@@ -101,7 +102,17 @@ function PendingHospitalRequests({ dashboardView = false }) {
                             <FaArrowCircleRight className="text-base transform transition-transform duration-200 group-hover:translate-x-1" />
                         </Link>
                     )}
-
+                    
+                    {!dashboardView && <button
+                        type="button"
+                        onClick={() => setViewAllRequests(true)}
+                        className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition 
+                            border-transparent bg-[#174D49] text-white hover:bg-[#1A6A56]
+                            `}
+                    >
+                        <TfiViewListAlt size={13} />
+                            All Requests
+                    </button>}
                 </div>
 
                 {isSuccess && (!recentRequests || recentRequests.length === 0) ?

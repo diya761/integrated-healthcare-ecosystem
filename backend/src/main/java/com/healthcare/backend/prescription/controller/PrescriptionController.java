@@ -84,9 +84,8 @@ public class PrescriptionController {
     }
 
     @GetMapping("/view")
-    // either a doctor, patient to which prescription appointment belongs can view
-    // it or
-    // pharmacy staff or pharmacy manager could view it
+    // either a doctor or patient to which prescription appointment belongs can view
+    // it
     @PreAuthorize("@hospitalSecurity.viewPrescription(#prescriptionId, 'VIEW_PRESCRIPTION')")
     public ResponseEntity<PrescriptionResponseDto> viewPrescription(
             @RequestParam UUID prescriptionId) {
@@ -96,9 +95,8 @@ public class PrescriptionController {
     }
 
     @GetMapping("/view-item")
-    // either a doctor, patient to which prescription apointment belongs can view it
-    // or
-    // pharmacy staff or pharmacy manager could view it
+    // either a doctor or patient to which prescription apointment belongs can view
+    // it
     @PreAuthorize("@hospitalSecurity.viewPrescription(#itemId, 'VIEW_PRESCRIPTION_ITEM')")
     public ResponseEntity<PrescriptionItemResponseDto> viewPrescriptionItem(
             @RequestParam UUID itemId) {
@@ -107,14 +105,15 @@ public class PrescriptionController {
         return ResponseEntity.ok(response);
     }
 
-
     @GetMapping("/get-medicine-options")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<PharmacyMedicineDetails>> getComparisonOptions(@RequestParam(required = false) UUID prescriptionItemId, @RequestParam UUID medicineId) {
-        
-        List<PharmacyMedicineDetails> response = prescriptionService.getComparisonOptions(prescriptionItemId, medicineId);
+    public ResponseEntity<List<PharmacyMedicineDetails>> getComparisonOptions(
+            @RequestParam(required = false) UUID prescriptionItemId, @RequestParam UUID medicineId) {
+
+        List<PharmacyMedicineDetails> response = prescriptionService.getComparisonOptions(prescriptionItemId,
+                medicineId);
 
         return ResponseEntity.ok(response);
     }
-    
+
 }

@@ -133,6 +133,7 @@ function Consultation() {
       });
     }
   }, [ehr, reset]);
+console.log(appointment);
 
   const onSubmit = async (formData) => {
     try {

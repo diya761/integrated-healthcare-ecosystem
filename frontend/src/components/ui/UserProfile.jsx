@@ -313,11 +313,6 @@ function UserProfile() {
             return false;
         }
 
-        if (!formData.lastName.trim()) {
-            setValidationError('Last name is required.');
-            return false;
-        }
-
         if (formData.dateOfBirth) {
             const selectedDate = new Date(formData.dateOfBirth);
             if (selectedDate > new Date()) {

@@ -33,7 +33,7 @@ public interface HospitalJoinRepository extends JpaRepository<HospitalUsersIdent
         List<HospitalUsersIdentity> findByLabsContaining(Laboratory lab);
 
         List<HospitalUsersIdentity> findByRoleAndPharmaciesContaining(Role role, Pharmacy pharmacy);
-        
+
         List<HospitalUsersIdentity> findByPharmaciesContaining(Pharmacy pharmacy);
 
         @Query("""
@@ -59,5 +59,15 @@ public interface HospitalJoinRepository extends JpaRepository<HospitalUsersIdent
 
         @Query("SELECT h FROM HospitalUsersIdentity h JOIN h.departmentConsultationFee m WHERE KEY(m) = :department")
         List<HospitalUsersIdentity> findByDepartment(@Param("department") Department department);
+
+        @Query("""
+                        SELECT COUNT(i) > 0 FROM HospitalUsersIdentity i
+                        JOIN i.role r
+                        JOIN i.user u
+                        WHERE u.id = :userId
+                        AND r.name = :roleName
+                        """)
+        boolean existsByUserIdAndRoleName(@Param("userId") UUID userId,
+                        @Param("roleName") String roleName);
 
 }

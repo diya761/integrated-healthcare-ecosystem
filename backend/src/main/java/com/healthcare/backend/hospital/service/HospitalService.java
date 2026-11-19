@@ -5,6 +5,9 @@ import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.user.repository.UserRepository;
 
 import com.healthcare.backend.user.service.UserService;
+
+import jakarta.transaction.Transactional;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -50,7 +53,8 @@ public class HospitalService {
     public HospitalService(HospitalRepository hospitalRepository,
             RoleService roleService, UserRepository userRepository, NotificationService notificationService,
             HospitalJoinService hospitalJoinService,
-            NewHospitalRequestRepository newHospitalRequestRepository, HospitalJoinRepository hospitalJoinRepository, UserService userService) {
+            NewHospitalRequestRepository newHospitalRequestRepository, HospitalJoinRepository hospitalJoinRepository,
+            UserService userService) {
         this.hospitalRepository = hospitalRepository;
         this.roleService = roleService;
         this.userRepository = userRepository;
@@ -62,11 +66,31 @@ public class HospitalService {
     }
 
     @Auditable(action = "NEW_HOSPITAL_REQUEST_CREATED", entityType = "HOSPITAL", entityId = "#request.hospitalName")
+    @Transactional
     public String createHospitalAddRequest(CreateHospitalDto request) {
-
-        System.out.println(request.getHospitalName());
-        if (request.getAdminEmail().equals("") && request.getUserDetails() == null) {
+        boolean hasAdminEmail = request.getAdminEmail() != null && !request.getAdminEmail().isBlank();
+        if (!hasAdminEmail && request.getUserDetails() == null) {
             throw new IllegalArgumentException("Admin details are required.");
+        }
+
+        // Check if the hospital already exists
+        Hospital existingHospital = hospitalRepository
+                .findByEmailAndStatus(request.getHospitalEmail(), HospitalStatus.ACTIVE)
+                .orElse(null);
+
+        if (existingHospital != null) {
+            throw new IllegalStateException("An active hospital with this email already exists.");
+        }
+
+        if (hasAdminEmail) {
+            Users admin = userRepository.findByEmailAndEnabledTrue(request.getAdminEmail()).orElse(null);
+
+            // Check if this user already has the ROLE_HOSPITAL_ADMIN anywhere
+            if (admin != null && hospitalJoinRepository.existsByUserIdAndRoleName(admin.getId(), "ROLE_HOSPITAL_ADMIN")) {
+                throw new IllegalStateException(
+                        "A hospital is already registered with this account, please use another account");
+            }
+
         }
 
         NewHospitalRequest newRequest = new NewHospitalRequest();
@@ -221,7 +245,6 @@ public class HospitalService {
                 .findByIdAndStatus(hospitalId, HospitalStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("No hospital exists with id: " + hospitalId));
 
-                
         if (hospital.getPhone() != null) {
             existing.setPhone(hospital.getPhone());
         }
@@ -248,7 +271,7 @@ public class HospitalService {
         if (hospital.getStatus() != null) {
             existing.setStatus(hospital.getStatus());
         }
-        
+
         hospitalRepository.save(existing);
     }
 
@@ -300,59 +323,57 @@ public class HospitalService {
         return newHospitalRequestRepository.findAll();
     }
 
-
-    public List<String> getHospitalRoles(UUID hospitalId){
+    public List<String> getHospitalRoles(UUID hospitalId) {
 
         Hospital hospital = hospitalRepository.findById(hospitalId).orElseThrow(
-            () -> new ResourceNotFoundException("Hospital not found")
-        );
+                () -> new ResourceNotFoundException("Hospital not found"));
 
         return hospital.getRoles().stream().map(role -> role.getName()).toList();
     }
 
+    public List<DoctorDetailsDto> getHospitalDoctors(UUID hospitalId) {
 
-    public List<DoctorDetailsDto> getHospitalDoctors(UUID hospitalId){
+        List<HospitalUsersIdentity> doctors = hospitalJoinRepository.findByHospitalAndRoleName(hospitalId,
+                "ROLE_DOCTOR");
 
-        List<HospitalUsersIdentity> doctors = hospitalJoinRepository.findByHospitalAndRoleName(hospitalId, "ROLE_DOCTOR");
+        List<DoctorDetailsDto> list = new ArrayList<>();
 
-                List<DoctorDetailsDto> list = new ArrayList<>();
+        for (HospitalUsersIdentity doctor : doctors) {
+            DoctorDetailsDto dto = new DoctorDetailsDto();
+            System.out.println(doctor.getId());
+            System.out.println(doctor.getRole().getName());
+            dto.setDetailId(doctor.getId());
+            dto.setDoctorId(doctor.getUser().getId());
+            dto.setDoctorEmail(doctor.getUser().getEmail());
+            System.out.println(doctor.getUser().getId());
+            dto.setDoctorName(userService.viewProfile(doctor.getUser().getId()).getFirstName() + " "
+                    + userService.viewProfile(doctor.getUser().getId()).getLastName());
+            dto.setDoctorPhone(userService.viewProfile(doctor.getUser().getId()).getPhone());
 
-                for (HospitalUsersIdentity doctor : doctors) {
-                        DoctorDetailsDto dto = new DoctorDetailsDto();
-                        System.out.println(doctor.getId());
-                        System.out.println(doctor.getRole().getName());
-                        dto.setDetailId(doctor.getId());
-                        dto.setDoctorId(doctor.getUser().getId());
-                        dto.setDoctorEmail(doctor.getUser().getEmail());
-                        System.out.println(doctor.getUser().getId());
-                        dto.setDoctorName(userService.viewProfile(doctor.getUser().getId()).getFirstName() + " "
-                                        + userService.viewProfile(doctor.getUser().getId()).getLastName());
-                        dto.setDoctorPhone(userService.viewProfile(doctor.getUser().getId()).getPhone());
+            List<Map<String, Object>> deptFees = Optional.ofNullable(doctor.getDepartmentConsultationFee())
+                    .stream()
+                    .flatMap(map -> map.entrySet().stream())
+                    .filter(entry -> entry != null && entry.getKey() != null
+                            && entry.getValue() != null)
+                    .map(entry -> {
+                        Map<String, Object> item = new HashMap<>();
+                        item.put("deptId", entry.getKey().getId());
+                        item.put("deptName", entry.getKey().getName());
+                        item.put("fee", entry.getValue());
+                        return item;
+                    })
+                    .toList();
 
-                        List<Map<String, Object>> deptFees = Optional.ofNullable(doctor.getDepartmentConsultationFee())
-                                        .stream()
-                                        .flatMap(map -> map.entrySet().stream())
-                                        .filter(entry -> entry != null && entry.getKey() != null
-                                                        && entry.getValue() != null)
-                                        .map(entry -> {
-                                                Map<String, Object> item = new HashMap<>();
-                                                item.put("deptId", entry.getKey().getId());
-                                                item.put("deptName", entry.getKey().getName());
-                                                item.put("fee", entry.getValue());
-                                                return item;
-                                        })
-                                        .toList();
+            dto.setDepartmentConsulationFee(deptFees);
+            dto.setHospitalId(doctor.getHospital().getId());
+            dto.setHospitalName(doctor.getHospital().getName());
+            dto.setHospitalAddress(doctor.getHospital().getAddress());
+            dto.setHospitalEmail(doctor.getHospital().getEmail());
+            dto.setAdditionalInfo(userService.viewProfile(doctor.getUser().getId()).getMetadata());
 
-                        dto.setDepartmentConsulationFee(deptFees);
-                        dto.setHospitalId(doctor.getHospital().getId());
-                        dto.setHospitalName(doctor.getHospital().getName());
-                        dto.setHospitalAddress(doctor.getHospital().getAddress());
-                        dto.setHospitalEmail(doctor.getHospital().getEmail());
-                        dto.setAdditionalInfo(userService.viewProfile(doctor.getUser().getId()).getMetadata());
-
-                        list.add(dto);
-                }
-
-                return list;
+            list.add(dto);
         }
+
+        return list;
+    }
 }

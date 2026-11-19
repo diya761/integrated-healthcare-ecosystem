@@ -35,7 +35,7 @@ function OrderFulfillmentModal({
                     ? Number(item.dispensedQuantity)
                     : Number(item.requestedQuantity) || 1,
             unitPrice: Number(item.unitPrice) || 0,
-            isCompleted: true, // Default to true (checked = COMPLETED, unchecked = NOT_AVAILABLE)
+            isCompleted: item.status ? (item.status === "ORDER_PLACED" || item.status === "COMPLETED") ? true : false : true, // Default to true (checked = COMPLETED, unchecked = NOT_AVAILABLE)
         }));
     });
 
@@ -124,7 +124,7 @@ function OrderFulfillmentModal({
             totalAmount,
             totalUnits,
         };
-console.log(payload.items);
+        console.log(payload.items);
 
         onSubmit(payload);
     };
@@ -223,10 +223,11 @@ console.log(payload.items);
                                         <div className="flex items-start gap-3.5">
                                             <button
                                                 type="button"
+                                                disabled={order.status === "COMPLETED" || order.status === 'CANCELLED'}
                                                 onClick={() => handleToggleStatus(item.orderItemId)}
                                                 className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition-all ${item.isCompleted
-                                                    ? "border-[#174D49] bg-[#174D49] text-white shadow-sm"
-                                                    : "border-slate-300 bg-white text-transparent hover:border-slate-400"
+                                                    ? "border-[#174D49] bg-[#174D49] text-white shadow-sm disabled:bg-[#96b2b2]"
+                                                    : "border-slate-300 bg-white text-transparent hover:border-slate-400 disabled:bg-gray-100"
                                                     }`}
                                                 title={item.isCompleted ? "Mark as Cancelled" : "Mark as Completed"}
                                             >
@@ -346,7 +347,7 @@ console.log(payload.items);
                                 >
                                     Cancel
                                 </button>
-                                
+
                                 {(order.status != 'COMPLETED' && order.status != 'CANCELLED') &&
                                     <>
                                         <button

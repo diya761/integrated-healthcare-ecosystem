@@ -130,13 +130,23 @@ export const bookAppointmentSchema = z.object({
   patientEmail: z.string().min(1, 'Patient Email is required'),
   departmentId: z.string().min(1, 'Department selection is required'),
   description: z.string().optional().or(z.literal(null)),
-  appointmentDate: z.string().min(1, "Appointment date is required").refine(
-    (value) => !isNaN(Date.parse(value)), "Enter a valid date"
-  ).refine(
-    (value) => new Date(value) >= new Date(), "Appointment date can't be in past"
-  ),
-  timeSlot: z.string().optional().or(z.literal(null))
-})
+  appointmentDate: z
+    .string()
+    .min(1, "Appointment date is required")
+    .refine((value) => !isNaN(Date.parse(value)), "Enter a valid date")
+    .refine((value) => {
+      // Create a date object at local midnight for the input
+      const [year, month, day] = value.split('-').map(Number);
+      const selectedDate = new Date(year, month - 1, day);
+      
+      // Create a date object at local midnight for today
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      return selectedDate >= today;
+    }, "Appointment date can't be in past"),
+  timeSlot: z.string().optional().or(z.literal(null)),
+});
 
 export const addMedicineSchema = z.object({
   genericName: z.string().min(1, 'Generic Name is required'),
@@ -180,3 +190,17 @@ export const createPrescriptionItemSchema = z.object({
   durationUnit: z.string().min(1, 'Duration unit is required'),
   additionalDetails: z.string().optional(),
 })
+
+export const leaveSchema = z.object({
+    hospitalId: z.string().min(1, "Hospital ID is required"),
+    roleName: z.string().min(1, "Role name is required"),
+    startDate: z.string().min(1, "Start date is required"),
+    endDate: z.string().min(1, "End date is required"),
+    reason: z
+        .string()
+        .min(1, "Reason is required")
+        .max(500, "Reason must be under 500 characters"),
+}).refine((data) => new Date(data.endDate) >= new Date(data.startDate), {
+    message: "End date cannot be earlier than start date",
+    path: ["endDate"],
+});

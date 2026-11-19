@@ -6,10 +6,11 @@ import { BiAddToQueue, BiInjection, BiSolidInjection } from "react-icons/bi";
 import { GiMedicines } from "react-icons/gi";
 import { AiOutlineMedicineBox } from "react-icons/ai";
 import { AiFillMedicineBox } from "react-icons/ai";
-import { TbStethoscope } from "react-icons/tb";
+import { TbClipboardCheckFilled, TbStethoscope } from "react-icons/tb";
 import { GrTest } from "react-icons/gr";
-import { FaFileInvoiceDollar } from "react-icons/fa6";
+import { FaFileInvoiceDollar, FaPersonWalkingLuggage } from "react-icons/fa6";
 import { BsCapsulePill } from "react-icons/bs";
+import { LuClipboardCheck } from "react-icons/lu";
 
 export const SidebarItems = [
     {
@@ -26,14 +27,14 @@ export const SidebarItems = [
         path: "/book-appointment",
         permission: null
     },
-        {
+    {
         label: "Order Medicines",
         icon: GiMedicines,
         iconActive: GiMedicines,
         path: "/order-medicine",
         permission: null
     },
-            {
+    {
         label: "Book Lab Test",
         icon: BiInjection,
         iconActive: BiSolidInjection,
@@ -45,7 +46,7 @@ export const SidebarItems = [
         icon: FaRegHospital,
         iconActive: FaHospital,
         path: "/hospitals",
-        permission: null
+        permission: "VIEW_HOSPITALS"
     },
     {
         label: "Join Hospital Staff",
@@ -55,19 +56,11 @@ export const SidebarItems = [
         permission: null
     },
     {
-        label: "New Requests",
-        icon: HiOutlineDocumentText,
-        iconActive: HiDocumentText,
-        path: "/hospital-requests",
-        permission: "VIEW_NEW_HOSPITAL_REQUESTS"
-
-    },
-    {
-        label: "All Requests",
+        label: "Hospital Requests",
         icon: IoDocumentsOutline,
         iconActive: IoDocuments,
-        path: "/all-hospital-requests",
-        permission: "VIEW_NEW_HOSPITAL_REQUESTS"
+        path: "/hospital-requests",
+        permission: "VIEW_HOSPITAL_REQUESTS"
 
     },
 
@@ -83,7 +76,14 @@ export const SidebarItems = [
         icon: HiOutlineClipboardDocumentList,
         iconActive: HiClipboardDocumentList,
         path: "/manage-hospital",
-        permission: "VIEW_JOIN_REQUESTS"
+        permission: "MANAGE_HOSPITAL"
+    },
+    {
+        label: "Manage Staff Leaves",
+        icon: LuClipboardCheck,
+        iconActive: TbClipboardCheckFilled,
+        path: "/manage-leaves",
+        permission: "VIEW_ALL_HOSPITAL_LEAVES"
     },
 
     {
@@ -91,14 +91,14 @@ export const SidebarItems = [
         icon: AiOutlineMedicineBox,
         iconActive: AiFillMedicineBox,
         path: "/manage-pharmacy",
-        permission: "VIEW_PHARMACY_INVENTORY"
+        permission: "MANAGE_PHARMACY_ORDERS"
     },
     {
         label: "Manage Medicines",
         icon: BsCapsulePill,
         iconActive: BsCapsulePill,
         path: "/manage-medicine",
-        permission: "MANAGE_MEDICINES"
+        permission: "MANAGE_MEDICINE"
     },
     {
         label: "My Appointments",
@@ -114,19 +114,25 @@ export const SidebarItems = [
         path: "/patient-appointments",
         permission: "VIEW_PATIENT_QUEUE"
     },
-        {
+    {
         label: "Manage Lab",
         icon: GrTest,
         iconActive: GrTest,
         path: "/manage-lab",
-        permission: null
+        permission: "MANAGE_LAB_ORDERS"
     },
-        {
+    {
         label: "My Invoices",
         icon: FaFileInvoiceDollar,
         iconActive: FaFileInvoiceDollar,
         path: "/invoice",
         permission: null
     },
-
+    {
+        label: "Request Leave",
+        icon: FaPersonWalkingLuggage,
+        iconActive: FaPersonWalkingLuggage,
+        path: "/leave",
+        permission: "APPLY_FOR_LEAVE"
+    },
 ]
