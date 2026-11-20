@@ -3,10 +3,7 @@ import { clearCredentials } from '../store/features/authSlice'
 
 const rawBaseQuery = fetchBaseQuery({
     baseUrl: import.meta.env.VITE_API_BASE_URL,
-    credentials: "include",
-    headers: {
-        "Content-Type": "application/json",
-    },
+    credentials: "include"
 });
 
 export const baseQuerywithAuth = async (

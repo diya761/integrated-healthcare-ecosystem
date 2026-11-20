@@ -94,15 +94,27 @@ const labOrderApi = baseApi.injectEndpoints({
             invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
         }),
 
-        addResultReportLabTest: builder.mutation({
-            query: ({ itemId, resultUrl }) => ({
-                url: `/lab-order/item/add-results?itemId=${itemId}`,
-                method: "PATCH",
-                body: resultUrl
-            }),
+        uploadLabTestResult: builder.mutation({
+            query: ({ itemId, file }) => {
+                const formData = new FormData();
+                formData.append("file", file);
+
+                return {
+                    url: `/lab-order/item/add-results?itemId=${itemId}`,
+                    method: "PATCH",
+                    body: formData
+                }
+            },
             invalidatesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
         }),
 
+        getLabTestResult: builder.query({
+            query: (itemId) => ({
+                url: `lab-order/item/${itemId}/result`,
+                method: "GET",
+            }),
+            providesTags: ["Laboratory", "LabStaff", "LabOrder", "Patient", "Doctor", "Appointment"]
+        }),
 
         viewPatientLabOrders: builder.query({
             query: (patientId) => ({
@@ -141,7 +153,8 @@ export const {
     useConfirmLabOrderMutation,
     useGetLabTestRequestsQuery,
     useScheduleLabTestMutation,
-    useAddResultReportLabTestMutation,
+    useUploadLabTestResultMutation,
+    useLazyGetLabTestResultQuery,
     useMarkInProgressLabTestMutation,
     useMarkNoShowLabTestMutation,
     useViewPatientLabOrdersQuery,

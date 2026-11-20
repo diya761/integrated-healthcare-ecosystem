@@ -47,6 +47,7 @@ function InfoCard({ icon: Icon, label, value }) {
 
 function Prescription({
     prescriptionId,
+    appointmentStatus = "",
     patientMode = false
 }) {
     const [showAddForm, setShowAddForm] = useState(false);
@@ -366,7 +367,7 @@ function Prescription({
                         />
                         Refresh
                     </button>
-                    {!patientMode &&
+                    {(!patientMode && appointmentStatus != 'COMPLETED') &&
                         <button
                             type="button"
                             onClick={showAddForm ? closeAddForm : openAddForm}
@@ -738,23 +739,31 @@ function Prescription({
                                                                 </button>
 
                                                                 :
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleCancel(item)}
-                                                                    disabled={
-                                                                        !itemId ||
-                                                                        isCancelling ||
-                                                                        cancellingItemId !== null
-                                                                    }
-                                                                    title={
-                                                                        isCancelled
-                                                                            ? "Remove medicine"
-                                                                            : "Medicine already removed"
-                                                                    }
-                                                                    className="inline-flex items-center justify-center gap-1.5 shadow-sm rounded-lg border border-red-100 px-2.5 py-1.5 text-sm font-medium text-red-800 transition hover:bg-red-50 hover:border-red-200 disabled:cursor-not-allowed disabled:opacity-40"
-                                                                >
-                                                                    <FiTrash2 size={13} className={isCancelling ? "animate-spin" : ""} />
-                                                                </button>}
+                                                                <>
+                                                                    {appointmentStatus != 'COMPLETED' ? (<button
+                                                                        type="button"
+                                                                        onClick={() => handleCancel(item)}
+                                                                        disabled={
+                                                                            !itemId ||
+                                                                            isCancelling ||
+                                                                            cancellingItemId !== null
+                                                                        }
+                                                                        title={
+                                                                            isCancelled
+                                                                                ? "Remove medicine"
+                                                                                : "Medicine already removed"
+                                                                        }
+                                                                        className="inline-flex items-center justify-center gap-1.5 shadow-sm rounded-lg border border-red-100 px-2.5 py-1.5 text-sm font-medium text-red-800 transition hover:bg-red-50 hover:border-red-200 disabled:cursor-not-allowed disabled:opacity-40"
+                                                                    >
+                                                                        <FiTrash2 size={13} className={isCancelling ? "animate-spin" : ""} />
+                                                                    </button>) : (
+                                                                        <button
+                                                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-1.5 text-sm font-semibold text-[#174D49] shadow-xs border border-neutral-100"
+                                                                    >
+                                                                        Saved
+                                                                    </button>)}
+                                                                </>
+                                                            }
                                                         </td>
                                                     </tr>
                                                 );

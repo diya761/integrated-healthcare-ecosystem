@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useGetAppointmentDetailsQuery, useViewEhrQuery } from '../../services/appointmentApi';
-import { FiCalendar, FiFileText, FiHeart, FiUser } from 'react-icons/fi';
+import { FiCalendar, FiExternalLink, FiFileText, FiHeart, FiUser } from 'react-icons/fi';
 import { FaBriefcaseMedical } from 'react-icons/fa';
 import { TbReportMedical } from 'react-icons/tb';
-import { useCancelLabOrderItemMutation, useConfirmLabOrderMutation, useViewLabOrderQuery } from '../../services/labOrderApi';
+import { useCancelLabOrderItemMutation, useConfirmLabOrderMutation, useLazyGetLabTestResultQuery, useViewLabOrderQuery } from '../../services/labOrderApi';
 import { LuFlaskConical } from "react-icons/lu";
 import {
     FiRefreshCw,
@@ -128,6 +128,11 @@ function HealthRecordView() {
         skip: !appointment?.labOrderId,
     });
 
+    const [getLabTestResult, {
+        isFetching: isOpeningReport
+    }] = useLazyGetLabTestResultQuery();
+
+
     const [cancelItem] = useCancelLabOrderItemMutation();
     const [confirmItem] = useConfirmLabOrderMutation();
 
@@ -209,7 +214,16 @@ function HealthRecordView() {
         } catch (error) {
             console.error(error?.data?.message);
         }
+    }
 
+    const handleOpenReport = async (itemId) => {
+        try {
+            const response = await getLabTestResult(itemId).unwrap();
+            
+            window.open(response.url, '_blank', 'noopener,noreferrer')
+        } catch (error) {
+            console.error('Unable to open lab report: ', error);
+        }
     }
 
     useEffect(() => {
@@ -556,10 +570,10 @@ function HealthRecordView() {
                                                         <th scope="col" className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#174D49]">
                                                             Laboratory Test
                                                         </th>
-                                                        <th scope="col" className="w-40 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#174D49]">
+                                                        <th scope="col" className="w-60 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#174D49]">
                                                             Status
                                                         </th>
-                                                        <th scope="col" className="w-36 px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-[#174D49]">
+                                                        <th scope="col" className="w-60 px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-[#174D49]">
                                                             Actions
                                                         </th>
                                                     </tr>
@@ -627,7 +641,16 @@ function HealthRecordView() {
                                                                                 ? 'text-slate-500 bg-slate-50 border-slate-200/60'
                                                                                 : 'text-emerald-800 bg-emerald-50/50 border-emerald-200'
                                                                                 }`}>
-                                                                                {isCancelled ? "Cancelled" : <button>View Results</button>}
+                                                                                {isCancelled ? "Cancelled" :
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() => handleOpenReport(item.itemId)}
+                                                                                        disabled={isOpeningReport}
+                                                                                        className="inline-flex items-center gap-1 text-md font-semibold text-[#1A6A56] hover:underline"
+                                                                                    >
+                                                                                        <FiFileText size={14} /> View Report <FiExternalLink size={10} />
+                                                                                    </button>
+                                                                                }
                                                                             </span>
                                                                         ) : (
                                                                             <button
@@ -689,9 +712,9 @@ function HealthRecordView() {
                         </div>}
                     </section>
 
-                    <Prescription 
-                    prescriptionId={appointment?.prescriptionId} 
-                    patientMode={true}
+                    <Prescription
+                        prescriptionId={appointment?.prescriptionId}
+                        patientMode={true}
                     />
                 </div>
             </main>

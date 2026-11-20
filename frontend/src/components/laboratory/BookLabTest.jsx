@@ -8,6 +8,7 @@ import {
     FiChevronRight,
     FiClock,
     FiDownload,
+    FiExternalLink,
     FiFileText,
     FiInfo,
     FiLoader,
@@ -19,6 +20,7 @@ import {
 } from 'react-icons/fi';
 
 import {
+    useLazyGetLabTestResultQuery,
     useViewPatientLabOrdersQuery,
     useViewPendingLabOrderQuery,
 } from '../../services/labOrderApi';
@@ -104,9 +106,7 @@ const isScheduledItem = (item) => {
 
     return (
         status === 'SCHEDULED' ||
-        status === 'RESCHEDULED' ||
-        Boolean(item?.scheduledDate)
-    );
+        status === 'RESCHEDULED');
 };
 
 const getOrderItems = (order) => order?.orderItems ?? [];
@@ -117,7 +117,7 @@ const getScheduledItems = (order) =>
 const getOrderStatusLabel = (status) =>
     status?.replace(/_/g, ' ') || 'Status unavailable';
 
-function LabOrderDetailsModal({ order, onClose }) {
+function LabOrderDetailsModal({ order, onClose, handleOpenReport, isOpeningReport }) {
     if (!order) return null;
 
     const items = getOrderItems(order);
@@ -354,16 +354,14 @@ function LabOrderDetailsModal({ order, onClose }) {
                                                 )}
 
                                                 {item.resultReportUrl && (
-                                                    <a
-                                                        href={item.resultReportUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleOpenReport(item.itemId)}
+                                                        disabled={isOpeningReport}
                                                         className="inline-flex items-center gap-2 rounded-lg border border-[#C8DED7] bg-[#F5F8F7] px-3 py-2 text-sm font-semibold text-[#174D49] transition hover:bg-[#E8F3EF]"
                                                     >
-                                                        <FiFileText />
-                                                        View Report
-                                                        <FiChevronRight />
-                                                    </a>
+                                                        <FiFileText size={14} /> View Report <FiExternalLink size={10} />
+                                                    </button>
                                                 )}
 
                                                 {!item.resultReportUrl &&
@@ -437,6 +435,11 @@ function BookLabTest() {
         skip: !user?.userId,
     });
 
+    const [getLabTestResult, {
+        isFetching: isOpeningReport
+    }] = useLazyGetLabTestResultQuery();
+
+
     // Supports an API returning either an array or a wrapped list.
     const orders = useMemo(() => {
         if (Array.isArray(ordersData)) return ordersData;
@@ -470,6 +473,16 @@ function BookLabTest() {
         (total, order) => total + order.scheduledItems.length,
         0
     );
+
+    const handleOpenReport = async (itemId) => {
+        try {
+            const response = await getLabTestResult(itemId).unwrap();
+
+            window.open(response.url, '_blank', 'noopener,noreferrer')
+        } catch (error) {
+            console.error('Unable to open lab report: ', error);
+        }
+    }
 
     return (
         <main className="min-h-screen bg-[#F5F8F7] px-3 py-5 sm:px-5 lg:px-8">
@@ -797,17 +810,14 @@ function BookLabTest() {
                                                                             )}
 
                                                                         {item.resultReportUrl && (
-                                                                            <a
-                                                                                href={
-                                                                                    item.resultReportUrl
-                                                                                }
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                                className="inline-flex items-center gap-1.5 rounded-md border border-[#C8DED7] bg-white px-2.5 py-1.5 text-sm font-medium text-[#174D49] hover:bg-[#E8F3EF]"
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleOpenReport(item.itemId)}
+                                                                                disabled={isOpeningReport}
+                                                                                className="inline-flex items-center gap-2 rounded-lg border border-[#C8DED7] bg-[#F5F8F7] px-3 py-2 text-sm font-semibold text-[#174D49] transition hover:bg-[#E8F3EF]"
                                                                             >
-                                                                                <FiFileText />
-                                                                                Report
-                                                                            </a>
+                                                                                <FiFileText size={14} /> View Report <FiExternalLink size={10} />
+                                                                            </button>
                                                                         )}
                                                                     </div>
                                                                 </div>
@@ -872,6 +882,8 @@ function BookLabTest() {
                 <LabOrderDetailsModal
                     order={selectedOrder}
                     onClose={() => setSelectedOrder(null)}
+                    handleOpenReport={handleOpenReport}
+                    isOpeningReport={isOpeningReport}
                 />
             )}
         </main>

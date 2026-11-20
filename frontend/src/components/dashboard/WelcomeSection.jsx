@@ -35,8 +35,8 @@ function WelcomeSection() {
     const GreetingIcon = greeting.icon;
 
     return (
-        <div className='w-full h-50 mx-auto my-0 flex justify-between overflow-hidden bg-bg-layout'>
-            <div className="flex flex-col gap-4 p-8 text-bg-primary text-2xl md:text-3xl font-normal items-left">
+        <div className='w-full h-50 mx-auto flex justify-between overflow-hidden bg-bg-layout'>
+            <div className="flex flex-col gap-4 px-8 pt-8 text-bg-primary text-2xl md:text-3xl font-normal items-left">
                 <h1 className="flex items-center gap-2">
                     {isSuperAdmin ? (
                         <>

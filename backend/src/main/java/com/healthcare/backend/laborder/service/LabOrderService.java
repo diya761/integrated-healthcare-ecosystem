@@ -1,6 +1,8 @@
 package com.healthcare.backend.laborder.service;
 
 import com.healthcare.backend.appointment.repository.AppointmentRepository;
+import com.healthcare.backend.common.storage.FileStorageService;
+import com.healthcare.backend.common.storage.PdfFileValidator;
 import com.healthcare.backend.ehr.entity.Ehr;
 import com.healthcare.backend.ehr.repository.EhrRepository;
 import com.healthcare.backend.invoice.service.InvoiceService;
@@ -9,7 +11,10 @@ import com.healthcare.backend.laborder.repository.LabOrderItemRepository;
 
 import com.healthcare.backend.notification.service.NotificationService;
 import com.healthcare.backend.user.service.UserService;
+
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
@@ -20,6 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.healthcare.backend.appointment.entity.Appointment;
 import com.healthcare.backend.auditlog.annotation.Auditable;
@@ -55,6 +61,8 @@ import jakarta.transaction.Transactional;
 @Service
 public class LabOrderService {
 
+        private final PdfFileValidator pdfFileValidator;
+        private final FileStorageService fileStorageService;
         private final AppointmentRepository appointmentRepository;
         private final LaboratoryRepository laboratoryRepository;
         private final UserService userService;
@@ -78,7 +86,9 @@ public class LabOrderService {
                         EhrRepository ehrRepository, InvoiceService invoiceService,
                         NotificationService notificationService,
                         UserService userService, LaboratoryRepository laboratoryRepository,
-                        AppointmentRepository appointmentRepository) {
+                        AppointmentRepository appointmentRepository, PdfFileValidator pdfFileValidator,
+                        FileStorageService fileStorageService
+                ) {
                 this.labOrderRepository = labOrderRepository;
                 this.hospitalJoinRepository = hospitalJoinRepository;
                 this.labTestRepository = labTestRepository;
@@ -91,6 +101,8 @@ public class LabOrderService {
                 this.userService = userService;
                 this.laboratoryRepository = laboratoryRepository;
                 this.appointmentRepository = appointmentRepository;
+                this.pdfFileValidator = pdfFileValidator;
+                this.fileStorageService = fileStorageService;
         }
 
         @Transactional
@@ -527,10 +539,44 @@ public class LabOrderService {
                 return "Status changed to cancelled successfully.";
         }
 
-        @Auditable(action = "LAB_ORDER_ITEM_RESULTS_ADDED", entityType = "LAB_ORDER_ITEM", entityId = "#itemId")
-        public String addResults(UUID itemId, String url) {
+        @Transactional 
+        public String uploadLabResult(UUID itemId, MultipartFile file){
+
+                pdfFileValidator.validate(file);
+
                 LabOrderItem item = labOrderItemRepository.findByIdAndNotCancelledOrCompleted(itemId)
                                 .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
+
+                String objectKey = "lab-reports/" + itemId + "/" + UUID.randomUUID() + ".pdf";
+
+                try{
+                        fileStorageService.upload(
+                                file.getInputStream(),
+                                file.getSize(),
+                                file.getContentType(),
+                                objectKey
+                        );
+                }catch(IOException e){
+                        throw new RuntimeException("Failed to upload lab report: ", e);
+                }
+
+                try {
+                        return addResults(item, objectKey);
+                } catch (RuntimeException e) {
+                        
+                        // If db processing fails, remove uploaded file
+                        try {
+                                fileStorageService.delete(objectKey);
+                        } catch (RuntimeException deleteException) {
+                                e.addSuppressed(deleteException);
+                        }
+                        throw e;
+                }
+        }
+
+        @Transactional 
+        @Auditable(action = "LAB_ORDER_ITEM_RESULTS_ADDED", entityType = "LAB_ORDER_ITEM", entityId = "#itemId")
+        public String addResults(LabOrderItem item, String url) {
 
                 item.setResultReportUrl(url);
                 item.setStatus(LabOrderItemStatusEnum.COMPLETED);
@@ -540,10 +586,9 @@ public class LabOrderService {
                 LabOrder order = item.getLabOrder();
 
                 if (order.getOrderItems().stream()
-                                .allMatch(i -> i.getStatus().equals(LabOrderItemStatusEnum.COMPLETED))) {
+                                .allMatch(i -> i.getStatus().equals(LabOrderItemStatusEnum.COMPLETED) || i.getStatus().equals(LabOrderItemStatusEnum.CANCELLED))) {
 
                         order.setStatus(LabOrderStatusEnum.COMPLETED);
-                        generateInvoice(order.getId());
                 } else {
                         order.setStatus(LabOrderStatusEnum.IN_PROGRESS);
                 }
@@ -559,6 +604,21 @@ public class LabOrderService {
                         notificationService.createNotification(notifcation);
                 }
                 return "Successfully added results to Lab Test: " + item.getLabTest().getName();
+        }
+
+
+        public String getLabResultSignedUrl(UUID itemId){
+
+                LabOrderItem item = labOrderItemRepository.findById(itemId)
+                                .orElseThrow(() -> new ResourceNotFoundException("No such order item found."));
+
+                String objectKey = item.getResultReportUrl();
+
+                if(objectKey == null || objectKey.isBlank()){
+                        throw new ResourceNotFoundException("Lab Report is not available.");
+                }
+
+                return fileStorageService.generateSignedUrl(objectKey, Duration.ofSeconds(60));
         }
 
         @Auditable(action = "LAB_ORDER_ITEM_ADDED", entityType = "LAB_ORDER", entityId = "#labOrderId")

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
     useAddLabOrderItemMutation,
     useCancelLabOrderItemMutation,
+    useLazyGetLabTestResultQuery,
     useRemoveLabOrderItemMutation,
     useViewLabOrderQuery,
 } from "../../services/labOrderApi";
@@ -21,6 +22,8 @@ import {
     FiX,
     FiCheckCircle,
     FiClock,
+    FiFileText,
+    FiExternalLink,
 } from "react-icons/fi";
 import { LuFlaskConical } from "react-icons/lu";
 import { useGetAllTestsQuery, useGetLabStaffDetailsQuery } from "../../services/laboratoryApi";
@@ -127,6 +130,10 @@ function LabOrder({
         error: staffError,
         refetch: refetchStaff,
     } = useGetLabStaffDetailsQuery(selectedLabId, { skip: !selectedLabId });
+
+    const [getLabTestResult, {
+        isFetching: isOpeningReport
+    }] = useLazyGetLabTestResultQuery();
 
     const labTestOptions = tests && tests.map(test => ({ value: test.labTestId, label: test.name }));
 
@@ -243,6 +250,15 @@ function LabOrder({
             labStaffId: "",
         });
     };
+
+    const handleOpenReport = async (itemId) => {
+        try {
+            const response = await getLabTestResult(itemId).unwrap();
+            window.open(response.url, '_blank', 'noopener,noreferrer')
+        } catch (error) {
+            console.error('Unable to open lab report: ', error);
+        }
+    }
 
     const onSubmit = async (formData) => {
         setActionError("");
@@ -377,14 +393,14 @@ function LabOrder({
                         Refresh
                     </button>
 
-                    <button
+                    {appointmentStatus != 'COMPLETED' && <button
                         type="button"
                         onClick={showAddForm ? closeAddForm : openAddForm}
                         className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#174D49] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1A6A56]"
                     >
                         {showAddForm ? <FiX size={17} /> : <FiPlus size={17} />}
                         {showAddForm ? "Close Form" : "Add Test"}
-                    </button>
+                    </button>}
                 </div>
             </header>
 
@@ -571,20 +587,25 @@ function LabOrder({
                             <h3 className="mt-4 font-semibold text-slate-800">
                                 No laboratory tests yet
                             </h3>
-                            <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">
-                                Add an investigation to associate it with this laboratory
-                                order.
-                            </p>
-                            {!showAddForm && (
-                                <button
-                                    type="button"
-                                    onClick={openAddForm}
-                                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#174D49] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A6A56]"
-                                >
-                                    <FiPlus size={16} />
-                                    Add first test
-                                </button>
-                            )}
+                            {appointmentStatus != 'COMPLETED' &&
+                                <>
+                                    <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">
+                                        Add an investigation to associate it with this laboratory
+                                        order.
+                                    </p>
+                                    {(!showAddForm) && (
+                                        <button
+                                            type="button"
+                                            onClick={openAddForm}
+                                            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#174D49] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A6A56]"
+                                        >
+                                            <FiPlus size={16} />
+                                            Add first test
+                                        </button>
+
+                                    )}
+                                </>
+                            }
                         </div>
                     ) : (
                         <div className="overflow-hidden rounded-xl border border-[#DCE9E6] bg-white shadow-sm">
@@ -673,7 +694,7 @@ function LabOrder({
                                                                             </span>
                                                                         )}
 
-                                                                        {(isPending && !isCancelled) && (
+                                                                        {(isPending && !isCancelled && !isCompleted) && (
                                                                             <span className="inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs text-amber-800 bg-amber-50/50 border-amber-200">
                                                                                 In Progress
                                                                             </span>
@@ -682,10 +703,11 @@ function LabOrder({
                                                                         {isCompleted && (
                                                                             <button
                                                                                 type="button"
-                                                                                onClick={() => handleViewResults(item)}
-                                                                                className="inline-flex items-center text-sm font-medium px-2.5 py-1 rounded-2xl border shadow-xs text-emerald-800 bg-emerald-50/50 border-emerald-200 transition hover:bg-emerald-100/70"
+                                                                                onClick={() => handleOpenReport(item.itemId)}
+                                                                                disabled={isOpeningReport}
+                                                                                className="inline-flex items-center gap-1 text-md font-semibold text-[#1A6A56] hover:underline"
                                                                             >
-                                                                                View Results
+                                                                                <FiFileText size={14} /> View Report <FiExternalLink size={10} />
                                                                             </button>
                                                                         )}
                                                                     </>

@@ -523,35 +523,6 @@ function ProcessLabTestRequest({
                                 </form>
                             </div>
                         )}
-
-                    {/* Existing Report */}
-                    {selectedRequest.resultReportUrl && (
-                        <div className="rounded-xl border border-[#baf5f1] bg-[#e8f2f1] p-4">
-                            <div className="flex items-start gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#174D49]">
-                                    <FiCheckCircle size={21} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <h3 className="text-md font-semibold text-[#052e2b]">
-                                        Result Report Available
-                                    </h3>
-                                    <p className="mt-1 text-sm leading-5 text-[#1e4340]">
-                                        A result report has been uploaded for this request.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <a
-                                href={selectedRequest.resultReportUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="cursor-pointer mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#76b3af] bg-white px-3 py-2.5 text-sm font-semibold text-[#174D49] transition hover:bg-emerald-50"
-                            >
-                                <FiExternalLink size={15} />
-                                Open Result Report
-                            </a>
-                        </div>
-                    )}
                 </div>
 
                 {/* Modal Footer */}

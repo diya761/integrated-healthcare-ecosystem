@@ -297,7 +297,7 @@ function PharmacyDashboard() {
 
     if (isLoading) {
         return (
-            <div className="px-6 py-4">
+            <div className="px-6 pb-4">
                 <div className="h-44 animate-pulse rounded-2xl border border-slate-100 bg-white" />
             </div>
         );
@@ -305,7 +305,7 @@ function PharmacyDashboard() {
 
     if (isError) {
         return (
-            <div className="px-6 py-4">
+            <div className="px-6 pb-4">
                 <div className="rounded-2xl border border-rose-200 bg-white p-6 text-center">
                     <BsExclamationCircle className="mx-auto text-2xl text-rose-600" />
                     <p className="mt-2 text-sm font-semibold text-slate-900">
@@ -324,7 +324,7 @@ function PharmacyDashboard() {
     }
 
     return (
-        <div className="space-y-4 px-6 py-4">
+        <div className="space-y-4 px-6 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-2xl font-bold text-[#174d49]">

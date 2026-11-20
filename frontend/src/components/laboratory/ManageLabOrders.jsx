@@ -19,11 +19,12 @@ import { HiMiniAdjustmentsHorizontal } from "react-icons/hi2";
 import { MdOutlineEditCalendar, MdPersonOff } from "react-icons/md";
 import { TfiViewListAlt } from "react-icons/tfi";
 import {
-    useAddResultReportLabTestMutation,
     useGetLabTestRequestsQuery,
+    useLazyGetLabTestResultQuery,
     useMarkInProgressLabTestMutation,
     useMarkNoShowLabTestMutation,
-    useScheduleLabTestMutation
+    useScheduleLabTestMutation,
+    useUploadLabTestResultMutation
 } from '../../services/labOrderApi';
 import ProcessLabTestRequest from './ProcessLabTestRequest';
 import { IoMdAddCircle } from 'react-icons/io';
@@ -65,6 +66,10 @@ function ManageLabOrders() {
         skip: !user?.userId
     });
 
+    const [getLabTestResult, {
+        isFetching: isOpeningReport
+    }] = useLazyGetLabTestResultQuery();
+
     const labList = useMemo(
         () =>
             (labs || []).flatMap(lab =>
@@ -93,7 +98,7 @@ function ManageLabOrders() {
     const [scheduleTest] = useScheduleLabTestMutation();
     const [markInProgress] = useMarkInProgressLabTestMutation();
     const [markNoShow] = useMarkNoShowLabTestMutation();
-    const [addResults] = useAddResultReportLabTestMutation();
+    const [addResults] = useUploadLabTestResultMutation();
 
     const orders = useMemo(
         () => (Array.isArray(ordersData) ? ordersData : []),
@@ -346,6 +351,17 @@ function ManageLabOrders() {
         }
     }, [orders, selectedRequest?.itemId]);
 
+
+    const handleOpenReport = async (itemId) => {
+        try {
+            const response = await getLabTestResult(itemId).unwrap();
+
+            window.open(response.url, '_blank', 'noopener,noreferrer')
+        } catch (error) {
+            console.error('Unable to open lab report: ', error);
+        }
+    }
+
     const handleScheduleSubmit = async e => {
         e.preventDefault();
         setScheduleError('');
@@ -443,7 +459,12 @@ function ManageLabOrders() {
         setIsUploadingReport(true);
 
         try {
-            await addResults({ itemId: selectedRequest?.itemId, resultUrl: "Result Url" }).unwrap();
+            await addResults({ itemId: selectedRequest?.itemId, file: selectedFile }).unwrap();
+            await refetch();
+            setSelectedFile(null);
+            setSelectedRequest(null);
+            resetModalForms();
+            
         } catch (error) {
             setReportError(
                 error?.data?.message ||
@@ -829,14 +850,14 @@ function ManageLabOrders() {
                                                         <td className="px-6 py-4 whitespace-nowrap text-right">
                                                             <div className="flex items-center justify-end gap-4">
                                                                 {order.resultReportUrl ? (
-                                                                    <a
-                                                                        href={order.resultReportUrl}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleOpenReport(order.itemId)}
+                                                                        disabled={isOpeningReport}
                                                                         className="inline-flex items-center gap-1 text-md font-semibold text-[#1A6A56] hover:underline"
                                                                     >
                                                                         <FiFileText size={14} /> View Report <FiExternalLink size={10} />
-                                                                    </a>
+                                                                    </button>
                                                                 ) : (
                                                                     <button
                                                                         type="button"

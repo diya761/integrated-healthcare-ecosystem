@@ -2,6 +2,7 @@ package com.healthcare.backend.laborder.controller;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.healthcare.backend.laborder.dto.CreateLabOrderDto;
 import com.healthcare.backend.laborder.dto.CreateLabOrderItemDto;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
@@ -60,7 +62,7 @@ public class LabOrderController {
 
     @GetMapping("/view-pending")
     @PreAuthorize("@hospitalSecurity.canViewLabOrder(#createdById, 'VIEW_MY_DRAFT_ORDER')")
-    public ResponseEntity<LabOrderResponseDto> viewPendingLabOrder(@RequestParam UUID createdById ) {
+    public ResponseEntity<LabOrderResponseDto> viewPendingLabOrder(@RequestParam UUID createdById) {
 
         LabOrderResponseDto response = labOrderService.viewDraftLabOrder(createdById);
 
@@ -69,7 +71,7 @@ public class LabOrderController {
 
     @GetMapping("/staff/view-pending")
     @PreAuthorize("@hospitalSecurity.canViewLabOrder(#createdById, 'VIEW_LAB_DRAFT_ORDERS')")
-    public ResponseEntity<List<LabOrderResponseDto>> viewPendingLabOrdersByStaff(@RequestParam UUID createdById ) {
+    public ResponseEntity<List<LabOrderResponseDto>> viewPendingLabOrdersByStaff(@RequestParam UUID createdById) {
 
         List<LabOrderResponseDto> response = labOrderService.viewPendingLabOrdersByStaff(createdById);
 
@@ -159,11 +161,10 @@ public class LabOrderController {
         return ResponseEntity.ok(result);
     }
 
-
     @DeleteMapping("/delete")
     // Only lab staff can delete their lab's labOrder
     @PreAuthorize("@hospitalSecurity.canViewLabOrder(#labOrderId, 'DELETE_LAB_ORDER')")
-    public ResponseEntity<String> deleteLabOrder(@RequestParam UUID labOrderId){
+    public ResponseEntity<String> deleteLabOrder(@RequestParam UUID labOrderId) {
 
         labOrderService.deleteLabOrder(labOrderId);
 
@@ -173,11 +174,24 @@ public class LabOrderController {
     @PatchMapping("/item/add-results")
     // only lab-staff who handles order item can add add results to it
     @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'ADD_LAB_ITEM_RESULT')")
-    public ResponseEntity<Map<String, String>> addResults(@RequestParam UUID itemId, @RequestBody String resultUrl) {
+    public ResponseEntity<Map<String, String>> addResults(@RequestParam UUID itemId,
+            @RequestParam("file") MultipartFile file) {
 
-        String response = labOrderService.addResults(itemId, resultUrl);
+        String response = labOrderService.uploadLabResult(itemId, file);
         Map<String, String> result = new HashMap<>();
         result.put("message", response);
+
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/item/{itemId}/result")
+    // only lab-staff who handles order item can add add results to it
+    @PreAuthorize("@hospitalSecurity.canViewOrCancelLabOrderItem(#itemId, 'VIEW_LAB_ITEM_RESULT')")
+    public ResponseEntity<Map<String, String>> getLabResult(@PathVariable UUID itemId) {
+
+        String signedUrl = labOrderService.getLabResultSignedUrl(itemId);
+        Map<String, String> result = new HashMap<>();
+        result.put("url", signedUrl);
 
         return ResponseEntity.ok(result);
     }

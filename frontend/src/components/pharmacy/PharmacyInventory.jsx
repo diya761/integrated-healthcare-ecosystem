@@ -18,7 +18,7 @@ import {
   IoMdAdd,
   IoMdSearch
 } from "react-icons/io";
-import { FiPackage, FiMapPin, FiCalendar } from "react-icons/fi";
+import { FiPackage, FiMapPin, FiCalendar, FiArrowLeft } from "react-icons/fi";
 import InventoryItemModal from "./InventoryItemModal";
 import { FaStethoscope } from "react-icons/fa";
 import { AiFillMedicineBox } from "react-icons/ai";
@@ -192,6 +192,9 @@ function PharmacyInventory() {
     setSelectedItem(null);
   };
 
+  const handleBack = () => {
+    window.history.back();
+  };
 
   const handleModalSubmit = async (payload) => {
     try {
@@ -274,17 +277,27 @@ function PharmacyInventory() {
           <div className="flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#e8f2ef] px-3 py-1.5 text-sm font-semibold text-[#174d49]">
-                <FaStethoscope size={14} />
+                <FaStethoscope size={14} className="shrink-0" />
                 <span className="truncate">{hospitalName}</span>
               </div>
 
-              <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                {pharmacyName} Inventory
-              </h1>
+              {/* Flex row for Back button + Heading */}
+              <div className="mt-4 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  aria-label="Go back"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DCE9E6] bg-white text-[#174D49] transition hover:bg-[#E8F3EF]"
+                >
+                  <FiArrowLeft className="h-5 w-5" />
+                </button>
+                <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  {pharmacyName} Inventory
+                </h1>
+              </div>
 
-              <p className="mt-1 text-md text-slate-500">
-                Manage stock, monitor medicine availability, and keep
-                inventory up to date.
+              <p className="mt-1.5 text-base text-slate-500">
+                Manage stock, monitor medicine availability, and keep inventory up to date.
               </p>
             </div>
 
@@ -293,13 +306,13 @@ function PharmacyInventory() {
               onClick={() => setModalMode("add")}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#174d49] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123d39] focus:outline-none focus:ring-4 focus:ring-[#174d49]/20"
             >
-              <IoMdAdd size={20} />
-              Add item
+              <IoMdAdd size={20} /> Add item
             </button>
           </div>
 
           <div className="h-1 bg-gradient-to-r from-[#174d49] via-[#4c8a7d] to-[#dce9e6]" />
         </section>
+
 
         {/* Summary cards */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

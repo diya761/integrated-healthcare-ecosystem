@@ -15,6 +15,7 @@ import com.healthcare.backend.laborder.enums.LabOrderStatusEnum;
 import com.healthcare.backend.user.entity.Users;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -66,7 +67,7 @@ public class LabOrder {
     @Enumerated(EnumType.STRING)
     private LabOrderStatusEnum status = LabOrderStatusEnum.DRAFT;
 
-    @JoinColumn(nullable = true)
+    @Column(nullable = true)
     private BigDecimal totalAmount;
 
     @ManyToOne(fetch = FetchType.LAZY)

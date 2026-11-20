@@ -425,7 +425,7 @@ function PatientDashboard() {
                 <header className="flex flex-col gap-4 rounded-xl border border-[#DCE9E6] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
                     <div>
                         <h1 className="mt-1 text-xl font-bold tracking-tight text-green-900 sm:text-2xl">
-                            My Appointments
+                            Upcoming Appointments
                         </h1>
                         <p className="mt-1 text-sm text-gray-500">
                             Here is your upcoming schedule for doctor visits and diagnostic

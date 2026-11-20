@@ -429,7 +429,7 @@ console.log(appointment);
 
         {/* Prescription management */}
         {appointment.prescriptionId ? (
-          <Prescription prescriptionId={appointment.prescriptionId} />
+          <Prescription prescriptionId={appointment.prescriptionId} appointmentStatus={appointment.status}/>
         ) : (
           <section className="rounded-2xl border border-[#DCE9E6] bg-white p-6">
             <SectionHeader

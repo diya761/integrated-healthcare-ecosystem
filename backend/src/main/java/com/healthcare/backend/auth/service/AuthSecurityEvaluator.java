@@ -525,8 +525,9 @@ public class AuthSecurityEvaluator {
             if (identities == null || identities.isEmpty()) {
                 return false;
             }
+
             if (targetPermission.contains("MARK") || targetPermission.contains("SCHEDULE")
-                    || targetPermission.contains("RESULT")) {
+                    || targetPermission.contains("ADD_LAB_ITEM_RESULT")) {
                 return identities.stream().anyMatch(
                         identity -> identity.getRole().getRolePermissions().stream().anyMatch(
                                 permission -> ((permission.getRole().getName().equals("ROLE_LAB_STAFF"))
@@ -550,9 +551,12 @@ public class AuthSecurityEvaluator {
 
             return identities.stream().anyMatch(
                     identity -> identity.getRole().getRolePermissions().stream().anyMatch(
-                            permission -> ((((item.getLabOrder().getAppointment() != null && user.getId()
-                                    .equals(item.getLabOrder().getAppointment().getPatient().getUser().getId())) &&
-                                    permission.getRole().getName().equals("ROLE_PATIENT")) ||
+                            permission -> (((user.getEmail().equals(item.getLabOrder().getPatientEmail()) ||
+                                    (item.getLabOrder().getAppointment() != null && user.getId()
+                                            .equals(item.getLabOrder().getAppointment().getPatient().getUser().getId()))
+                                            &&
+                                            permission.getRole().getName().equals("ROLE_PATIENT"))
+                                    ||
                                     (permission.getRole().getName().equals("ROLE_LAB_STAFF")) ||
                                     (item.getLabOrder().getAppointment() != null &&
                                             user.getId().equals(
@@ -560,9 +564,9 @@ public class AuthSecurityEvaluator {
                                             &&
                                             permission.getRole().getName().equals("ROLE_DOCTOR")))
                                     &&
-                                    (hasHospitalPermission(
+                                    (item.getLabOrder().getAppointment() != null ? hasHospitalPermission(
                                             item.getLabOrder().getAppointment().getHospital().getId().toString(),
-                                            targetPermission)))));
+                                            targetPermission) : true))));
 
         } catch (IllegalArgumentException e) {
             return false;
